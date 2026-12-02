@@ -66,16 +66,36 @@
       <div id="etiquettes" class="calque"></div>
       <div class="info" id="info"></div>
       <div class="mini" id="mini" hidden><span><span data-t="dansLaJob">Dans la job</span> : <b id="miniNom"></b></span><button type="button" class="fermer" id="miniFermer" aria-label="Fermer">×</button></div>
+      <div class="fiche" id="fiche" hidden></div>
+      <svg id="triade" class="triade" viewBox="-46 -46 92 92" aria-hidden="true"></svg>
       <div class="aide" id="aide"></div>
+      <button id="bTout" type="button" class="chip" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.7"/></svg><span data-t="toutAfficher">Tout afficher</span></button>
+      <button id="bCrayon" type="button" class="fab" aria-label="Annoter">✏️</button>
+      <canvas id="annot" class="annot" hidden></canvas>
+      <div id="annotBarre" class="annotBarre" hidden>
+        <button id="aCouleur" type="button" class="pastille" aria-label="Couleur"></button>
+        <button id="aDroite" type="button" data-t="annDroite">╱ Ligne</button>
+        <button id="aAnnuler" type="button" data-t="annAnnuler">↶ Défaire</button>
+        <button id="aEffacer" type="button" data-t="annEffacer">Effacer</button>
+        <button id="aEnvoyer" type="button" class="on" data-t="annEnvoyer">Envoyer</button>
+        <button id="aFermer" type="button" aria-label="Fermer">×</button>
+      </div>
+      <div id="annotChoix" class="annotChoix" hidden>
+        <button id="aAClaude" type="button" class="on" data-t="annAClaude">À Claude</button>
+        <button id="aPartager" type="button" data-t="annPartager">Courriel · Texto · Messenger…</button>
+      </div>
+      <button id="a11" type="button" class="chip" style="z-index:7" data-t="ann11" hidden>1:1</button>
+      <div id="apercu" class="apercu" hidden><div class="apercuBoite"><img id="apercuImg" alt=""><p id="apercuTxt"></p><button id="apercuFermer" type="button" data-t="annFermer">Fermer</button></div></div>
     </div>
-    <div class="barre">
-      <select id="sel" aria-label="Assemblage"></select>
-      <button id="bCtx" type="button" data-t="dansLaJob">Dans la job</button>
-      <button id="bNum" type="button" class="on" data-t="numeros">Numéros</button>
-      <button id="bMes" type="button" data-t="mesurer">Mesurer</button>
-      <button id="bAng" type="button" data-t="angle">Angle</button>
-      <button id="bFit" type="button" data-t="recentrer">Recentrer</button>
-    </div>
+    <nav class="barre" aria-label="Outils">
+      <label class="outil vue" id="lSel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span id="selNom">Job</span><select id="sel" aria-label="Assemblage"></select></label>
+      <button id="bCtx" type="button" class="outil"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5" stroke-dasharray="3 3.2"/><rect x="9" y="9" width="6" height="6" rx="1.2"/></svg><span data-t="dansLaJob">Dans la job</span></button>
+      <button id="bNum" type="button" class="outil on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.6V5A1.5 1.5 0 0 1 5 3.5h6.6a1.5 1.5 0 0 1 1.06.44l7.4 7.4a1.5 1.5 0 0 1 0 2.12l-6.6 6.6a1.5 1.5 0 0 1-2.12 0l-7.4-7.4a1.5 1.5 0 0 1-.44-1.06z"/><circle cx="8" cy="8" r="1.1"/></svg><span data-t="numeros">Numéros</span></button>
+      <button id="bMurs" type="button" class="outil on" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="1.5"/><path d="M3 9.5h18M3 14.5h18M9 4.5v5M15 9.5v5M9 14.5v5"/></svg><span data-t="murs">Murs</span></button>
+      <button id="bMes" type="button" class="outil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 16.6L16.6 3.2l4.2 4.2L7.4 20.8z"/><path d="M7 13.1l1.9 1.9M9.9 10.2l1.9 1.9M12.8 7.3l1.9 1.9"/></svg><span data-t="mesurer">Mesurer</span></button>
+      <button id="bAng" type="button" class="outil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16M4 19.5L14.5 5"/><path d="M11.5 19.5a7.5 7.5 0 0 0-2.7-5.8"/></svg><span data-t="angle">Angle</span></button>
+      <button id="bFit" type="button" class="outil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/><circle cx="12" cy="12" r="2.2"/></svg><span data-t="recentrer">Recentrer</span></button>
+    </nav>
   </section>
 
   <!-- RÉGLAGES -->

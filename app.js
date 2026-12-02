@@ -1,7 +1,7 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.5";
+const VERSION_APP = "1.0.45";
 
 /* ================================================================ langues */
 const TXT = {
@@ -10,13 +10,13 @@ const TXT = {
     mesJobs: "Mes jobs", terminees: "Terminées",
     vide: "Aucune job pour l'instant. Scannez le code QR d'un plan d'assemblage SMJ.",
     viser: "Visez le code QR du plan", photo: "Prendre une photo", annuler: "Annuler",
-    dansLaJob: "Dans la job", numeros: "Numéros", mesurer: "Mesurer", recentrer: "Recentrer",
+    dansLaJob: "Dans la job", numeros: "Numéros", mesurer: "Mesurer", recentrer: "Recentrer", murs: "Murs", longueur: "Longueur", poids: "Poids", jobC: "Job", piecesC: "Pièces",
     autoSuppr: "Supprimer du téléphone les jobs pas ouvertes depuis (jours)", jamais: "Jamais",
     unites: "Mesures", imperial: "mm + pieds-pouces",
     noteTerminees: "Une job marquée « Terminée » est supprimée du téléphone 7 jours plus tard.",
     notePrive: "SMJ 3D ne demande aucun compte et n'envoie rien sur Internet : les jobs restent sur ce téléphone.",
-    aideTourner: "1 doigt : tourner · 2 doigts : zoomer et déplacer", aideMesurer: "Mesurer : touchez 2 points", angle: "Angle", aideAngle: "Angle : touchez 3 points, le 2e est le sommet",
-    sommet: "Touchez le sommet de l'angle (2e point).", troisieme: "Touchez le 3e point.", pente: "pente", complement: "complément", pentePiece: "Pente de la pièce", pieceLab: "Pièce", poidsAsm: "Poids de l'assemblage", isolerPiece: "Isoler la pièce", isolerAsm: "Isoler l'assemblage", toutAfficher: "Tout afficher",
+    aideTourner: "1 doigt : tourner · 2 doigts : zoomer et déplacer", annLent: "Envoi plus long que d’habitude… garde la page ouverte.", annEnvoi: "Envoi…", annEnvoye: "✓ Envoyé à Claude. Écris-lui : « photo »", annErreur: "L’image n’a pas pu être faite, réessaie.", annAnnuler: "↶ Défaire", annDroite: "╱ Ligne", ann11: "1:1 (vue entière)", annAide: "1 doigt : dessiner · 2 doigts : zoomer et déplacer", annEffacer: "Effacer", annEnvoyer: "Envoyer", annAClaude: "À Claude", annPartager: "Courriel · Texto · Messenger…", annEnregistre2: "Image enregistrée dans tes téléchargements : ouvre ton courriel, tes textos ou Messenger et joins le fichier SMJ_annotation.", annFermer: "Fermer", annApercu: "Ici, ni le partage ni l'enregistrement ne sont permis : fais une capture d'écran de cette image.", annEnregistre: "Image enregistrée dans tes téléchargements : dans la conversation avec Claude, touche + puis joins le fichier SMJ_annotation.", directe: "Directe", aideMesurer: "Mesurer : touchez 2 points", angle: "Angle", aideAngle: "Angle : touchez 3 points, le 2e est le sommet", ancrage: "Ancrage", boulon: "Boulon", dansLaJobN: n => n + " de ce type dans la vue",
+    sommet: "Touchez le sommet de l'angle (2e point).", troisieme: "Touchez le 3e point.", pente: "pente", complement: "complément", pentePiece: "Pente de la pièce", pieceLab: "Pièce", poidsAsm: "Poids de l'assemblage", planPiece: "Plan de la pièce", planAsm: "Plan de l'assemblage", planCharge: "Plan en téléchargement…", planIntrouvable: "Plan introuvable (republier la job dans SMJ).", fermer: "Fermer", imprimer: "Imprimer", fini: "Fini", finiAsm: "assemblage", isolerPiece: "Isoler la pièce", isolerAsm: "Isoler l'assemblage", masquerPiece: "Masquer la pièce", masquerAsm: "Masquer l'assemblage", toutAfficher: "Tout afficher", isolerC: "Isoler", masquerC: "Masquer", planC: "Plan", asmC: "Assemblage", details: "Détails", fermerFiche: "Fermer la fiche",
     jobComplete: "Job complète", assemblage: "Assemblage", toute: "Toute la job", pieces: "pièces",
     fois: "fois", ouvrir: "Ouvrir", terminee: "Terminée", reprendre: "Remettre en cours", supprimer: "Supprimer",
     confirmeSuppr: "Supprimer cette job du téléphone ?", ajoutee: "Ajoutée", vue: "Ouverte",
@@ -24,7 +24,7 @@ const TXT = {
     pasCamera: "La caméra n'est pas disponible. Essayez « Prendre une photo ».",
     pasLecteur: "Ce téléphone ne sait pas lire les codes QR dans l'application. Mettez à jour Chrome et les services Google Play.",
     rienTrouve: "Aucun code QR SMJ trouvé sur la photo.",
-    deuxiemePoint: "Touchez le 2e point (il s'accroche aux coins des pièces).",
+    deuxiemePoint: "Touchez le 2e point (il s'accroche aux coins, aux milieux et aux arêtes visibles).",
     copies: n => `Cet assemblage est fait ${n} fois : les ${n} endroits sont en rouge dans la petite fenêtre.`,
     sansJob: "Petite fenêtre : la job en traits. Ouvrez le fichier de la job pour la voir au complet.",
     horiz: "horiz.", vert: "vert.", piece: "Pièce", sansTitre: "Sans titre", jobFichier: "fichier de job",
@@ -37,13 +37,13 @@ const TXT = {
     mesJobs: "My jobs", terminees: "Completed",
     vide: "No jobs yet. Scan the QR code of an SMJ assembly drawing.",
     viser: "Aim at the drawing's QR code", photo: "Take a photo", annuler: "Cancel",
-    dansLaJob: "In the job", numeros: "Numbers", mesurer: "Measure", recentrer: "Recenter",
+    dansLaJob: "In the job", numeros: "Numbers", mesurer: "Measure", recentrer: "Recenter", murs: "Walls", longueur: "Length", poids: "Weight", jobC: "Job", piecesC: "Parts",
     autoSuppr: "Remove jobs from the phone when not opened for (days)", jamais: "Never",
     unites: "Measurements", imperial: "mm + feet-inches",
     noteTerminees: "A job marked “Completed” is removed from the phone 7 days later.",
     notePrive: "SMJ 3D needs no account and sends nothing over the Internet: jobs stay on this phone.",
-    aideTourner: "1 finger: rotate · 2 fingers: zoom and pan", aideMesurer: "Measure: tap 2 points", angle: "Angle", aideAngle: "Angle: tap 3 points, the 2nd is the vertex",
-    sommet: "Tap the vertex of the angle (2nd point).", troisieme: "Tap the 3rd point.", pente: "slope", complement: "complement", pentePiece: "Part slope", pieceLab: "Part", poidsAsm: "Assembly weight", isolerPiece: "Isolate part", isolerAsm: "Isolate assembly", toutAfficher: "Show all",
+    aideTourner: "1 finger: rotate · 2 fingers: zoom and pan", annLent: "Sending is taking longer than usual… keep the page open.", annEnvoi: "Sending…", annEnvoye: "✓ Sent to Claude. Write: “photo”", annErreur: "The image could not be made, try again.", annAnnuler: "↶ Undo", annDroite: "╱ Line", ann11: "1:1 (whole view)", annAide: "1 finger: draw · 2 fingers: zoom and pan", annEffacer: "Clear", annEnvoyer: "Send", annAClaude: "To Claude", annPartager: "Email · Text · Messenger…", annEnregistre2: "Image saved to your downloads: open your email, texts or Messenger and attach the SMJ_annotation file.", annFermer: "Close", annApercu: "Sharing and saving are not allowed here: take a screenshot of this image.", annEnregistre: "Image saved to your downloads: in the conversation with Claude, tap + and attach the SMJ_annotation file.", directe: "Direct", aideMesurer: "Measure: tap 2 points", angle: "Angle", aideAngle: "Angle: tap 3 points, the 2nd is the vertex", ancrage: "Anchor", boulon: "Bolt", dansLaJobN: n => n + " of this type in the view",
+    sommet: "Tap the vertex of the angle (2nd point).", troisieme: "Tap the 3rd point.", pente: "slope", complement: "complement", pentePiece: "Part slope", pieceLab: "Part", poidsAsm: "Assembly weight", planPiece: "Part drawing", planAsm: "Assembly drawing", planCharge: "Loading drawing…", planIntrouvable: "Drawing not found (republish the job in SMJ).", fermer: "Close", imprimer: "Print", fini: "Finish", finiAsm: "assembly", isolerPiece: "Isolate part", isolerAsm: "Isolate assembly", masquerPiece: "Hide part", masquerAsm: "Hide assembly", toutAfficher: "Show all", isolerC: "Isolate", masquerC: "Hide", planC: "Drawing", asmC: "Assembly", details: "Details", fermerFiche: "Close the card",
     jobComplete: "Complete job", assemblage: "Assembly", toute: "Whole job", pieces: "parts",
     fois: "times", ouvrir: "Open", terminee: "Completed", reprendre: "Back in progress", supprimer: "Delete",
     confirmeSuppr: "Delete this job from the phone?", ajoutee: "Added", vue: "Opened",
@@ -51,7 +51,7 @@ const TXT = {
     pasCamera: "The camera is not available. Try “Take a photo”.",
     pasLecteur: "This phone cannot read QR codes in the app. Update Chrome and Google Play services.",
     rienTrouve: "No SMJ QR code found in the photo.",
-    deuxiemePoint: "Tap the 2nd point (it snaps to part corners).",
+    deuxiemePoint: "Tap the 2nd point (it snaps to visible corners, midpoints and edges).",
     copies: n => `This assembly is made ${n} times: the ${n} locations are red in the small window.`,
     sansJob: "Small window: the job as lines. Open the job file to see all of it.",
     horiz: "horiz.", vert: "vert.", piece: "Part", sansTitre: "Untitled", jobFichier: "job file",
@@ -191,6 +191,22 @@ async function ouvrirStocke(o, asm){
 }
 /* LIEN DE JOB (prototype 2026-11-26) : le code QR contient https://smj-app.github.io/#j=<id>.<clé>.
    Le fichier j/<id> sur le site est chiffré ; la clé est après le #, elle n'est jamais envoyée sur Internet. */
+function b64octets(s){ const b = s.replace(/-/g, "+").replace(/_/g, "/"); return Uint8Array.from(atob(b + "===".slice((b.length + 3) % 4)), c => c.charCodeAt(0)); }
+async function dechiffrerOctets(tout, kb){
+  const ct = tout.slice(0, -16), tag = tout.slice(-16);
+  const k = await crypto.subtle.importKey("raw", kb, {name: "HMAC", hash: "SHA-256"}, false, ["sign"]);
+  const te = new TextEncoder(), avec = (p, d) => { const o = new Uint8Array(p.length + d.length); o.set(p); o.set(d, p.length); return o; };
+  const t2 = new Uint8Array(await crypto.subtle.sign("HMAC", k, avec(te.encode("smj-tag"), ct)));
+  for (let i = 0; i < 16; i++) if (t2[i] !== tag[i]) throw new Error("mauvaise clé");
+  const nb = Math.ceil(ct.length / 32), pt = new Uint8Array(ct.length), pre = te.encode("smj-flux");
+  for (let d0 = 0; d0 < nb; d0 += 4096){                       // par paquets (gros plans : pas 30 000 promesses d'un coup)
+    const blocs = [];
+    for (let i = d0; i < Math.min(nb, d0 + 4096); i++){ const c = new Uint8Array(8); new DataView(c.buffer).setUint32(4, i); blocs.push(crypto.subtle.sign("HMAC", k, avec(pre, c))); }
+    const fl = await Promise.all(blocs);
+    for (let j = 0; j < fl.length; j++){ const f = new Uint8Array(fl[j]), o = (d0 + j) * 32; for (let q = 0; q < 32 && o + q < ct.length; q++) pt[o + q] = ct[o + q] ^ f[q]; }
+  }
+  return pt;
+}
 async function telechargerJob(id, cle64){
   const b = cle64.replace(/-/g, "+").replace(/_/g, "/"), kb = Uint8Array.from(atob(b + "===".slice((b.length + 3) % 4)), c => c.charCodeAt(0));
   let r = await fetch("j/" + id, {cache: "no-store"}).catch(() => null);
@@ -212,8 +228,77 @@ async function telechargerJob(id, cle64){
   let bin = ""; for (let i = 0; i < pt.length; i += 8192) bin += String.fromCharCode.apply(null, pt.subarray(i, i + 8192));
   return "SMJ1." + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
+/* PLANS DE FAB (Jean-Julien 2026-11-27) : images chiffrées p/<id>/<nom>, clé = HMAC(clé de la job, nom) ;
+   gardées dans le téléphone une fois vues (chantier sans réseau) */
+async function imagePlan(PL, fn){
+  const chemin = "p/" + PL.id + "/" + fn;
+  let r = null, cache = null;
+  try { cache = await caches.open("smj3d-plans"); r = await cache.match(chemin); } catch (e) { cache = null; }
+  if (!r){
+    r = await fetch(chemin, {cache: "no-store"}).catch(() => null);
+    if (!r || !r.ok) r = await fetch("https://raw.githubusercontent.com/smj-app/smj-app.github.io/main/" + chemin, {cache: "no-store"}).catch(() => null);
+    if (!r || !r.ok) throw new Error("introuvable");
+    if (cache) try { await cache.put(chemin, r.clone()); } catch (e) {}
+  }
+  const tout = new Uint8Array(await r.arrayBuffer());
+  const kj = await crypto.subtle.importKey("raw", b64octets(PL.k), {name: "HMAC", hash: "SHA-256"}, false, ["sign"]);
+  const kp = new Uint8Array(await crypto.subtle.sign("HMAC", kj, new TextEncoder().encode("smj-plan:" + fn))).slice(0, 16);
+  return URL.createObjectURL(new Blob([await dechiffrerOctets(tout, kp)], {type: "image/jpeg"}));
+}
+async function ouvrirPlan(PL, pages, titre){
+  const ov = document.createElement("div"); ov.className = "plan";
+  const barre = document.createElement("div"); barre.className = "planBarre";
+  const tt = document.createElement("span"); tt.textContent = titre + (PL.rev ? " · Rév. " + PL.rev : "") + (PL.date ? " · " + PL.date : "");
+  const bx = document.createElement("button"); bx.type = "button"; bx.className = "petit"; bx.textContent = t("fermer");
+  const zone = document.createElement("div"); zone.className = "planZone";
+  const urls = [];
+  bx.onclick = () => { ov.remove(); urls.forEach(u => URL.revokeObjectURL(u)); document.body.classList.remove("impPlan"); };
+  // IMPRIMER LE PLAN (Jean-Julien 2026-11-27) : seulement les pages du plan, une par feuille, à la largeur de la
+  // feuille (orientation de l'image) ; la boîte d'impression du téléphone permet aussi « Enregistrer en PDF »
+  const bp = document.createElement("button"); bp.type = "button"; bp.className = "petit"; bp.textContent = t("imprimer");
+  bp.onclick = () => {
+    const paysage = imgs.some(im => im.naturalWidth > im.naturalHeight);
+    let st = document.getElementById("stylePage");
+    if (!st){ st = document.createElement("style"); st.id = "stylePage"; document.head.append(st); }
+    st.textContent = "@page{size:" + (paysage ? "landscape" : "portrait") + ";margin:6mm}";
+    document.body.classList.add("impPlan");
+    const fin = () => { document.body.classList.remove("impPlan"); window.removeEventListener("afterprint", fin); };
+    window.addEventListener("afterprint", fin);
+    setTimeout(() => { try { window.print(); } catch (e) { fin(); } }, 50);
+  };
+  const boutons = document.createElement("span"); boutons.className = "planBoutons"; boutons.append(bp, bx);
+  barre.append(tt, boutons); ov.append(barre, zone); document.body.append(ov);
+  toast(t("planCharge"), 2500);
+  let ech = 1; const imgs = [];
+  const largeur = () => zone.clientWidth;
+  const appliquer = () => imgs.forEach(im => { im.style.width = (largeur() * ech) + "px"; });
+  for (const pg of pages){
+    try {
+      const u = await imagePlan(PL, pg[0]); urls.push(u);
+      const im = document.createElement("img"); im.src = u; im.alt = titre; im.draggable = false; imgs.push(im); zone.append(im); appliquer();
+    } catch (e) { toast(t("planIntrouvable"), 5000); }
+  }
+  $("toast").hidden = true;
+  // 2 doigts : zoom autour du milieu des doigts ; 1 doigt : défiler ; double touche : 1x / 3x
+  let d0 = 0, e0 = 1, m0 = null;
+  const dist = ev => Math.hypot(ev.touches[0].clientX - ev.touches[1].clientX, ev.touches[0].clientY - ev.touches[1].clientY);
+  zone.addEventListener("touchstart", ev => { if (ev.touches.length === 2){ d0 = dist(ev); e0 = ech;
+    const r = zone.getBoundingClientRect(), cx = (ev.touches[0].clientX + ev.touches[1].clientX) / 2 - r.left, cy = (ev.touches[0].clientY + ev.touches[1].clientY) / 2 - r.top;
+    m0 = {cx, cy, x: (zone.scrollLeft + cx) / ech, y: (zone.scrollTop + cy) / ech}; } }, {passive: true});
+  zone.addEventListener("touchmove", ev => { if (ev.touches.length === 2 && d0){ ev.preventDefault();
+    ech = Math.max(1, Math.min(8, e0 * dist(ev) / d0)); appliquer();
+    zone.scrollLeft = m0.x * ech - m0.cx; zone.scrollTop = m0.y * ech - m0.cy; } }, {passive: false});
+  zone.addEventListener("touchend", ev => { if (ev.touches.length < 2) d0 = 0; });
+  zone.addEventListener("dblclick", ev => { const r = zone.getBoundingClientRect(), cx = ev.clientX - r.left, cy = ev.clientY - r.top;
+    const x = (zone.scrollLeft + cx) / ech, y = (zone.scrollTop + cy) / ech; ech = ech > 1.5 ? 1 : 3; appliquer();
+    zone.scrollLeft = x * ech - cx; zone.scrollTop = y * ech - cy; });
+  zone.addEventListener("wheel", ev => { if (!ev.ctrlKey && !ev.metaKey) return; ev.preventDefault();
+    ech = Math.max(1, Math.min(8, ech * (ev.deltaY < 0 ? 1.15 : 1 / 1.15))); appliquer(); }, {passive: false});
+}
 async function ouvrirTexte(texte){
   const lien = String(texte).match(/[#&]j=([0-9a-f]{8,32})\.([A-Za-z0-9_-]{16,})/);
+  // lien court d'un assemblage (code QR des plans, 2026-11-27) : …#j=<id>.<clé>&a=<assemblage>
+  const asmLien = (String(texte).match(/[#&]a=([^&#\s]+)/) || [])[1];
   if (lien){
     toast(t("telechargement"), 4000);
     try { texte = await telechargerJob(lien[1], lien[2]); $("toast").hidden = true; }
@@ -225,7 +310,10 @@ async function ouvrirTexte(texte){
   try { o = await enregistrer(J); } catch (e) { /* mémoire pleine : on montre quand même */ }
   let JOBo = J.a ? null : J;
   if (J.a && o && o.job){ try { JOBo = await lire(o.job); } catch (e) { JOBo = null; } }
-  await afficher(J, JOBo);
+  let asmV = "";
+  try { asmV = asmLien ? decodeURIComponent(asmLien) : ""; } catch (e) { asmV = ""; }
+  if (!J.a && asmV && J.A && J.A.includes(asmV)) await afficher(J, J, asmV);
+  else await afficher(J, JOBo);
   return true;
 }
 
@@ -291,8 +379,29 @@ $("fJob").addEventListener("change", e => {
 });
 
 /* ================================================================ géométrie : prisme (section x longueur), bouts coupés comme dans SMJ */
+/* HSS creux (vraie forme) : cercle [cx, cy, r, -t] ; polygone dont le dernier nombre est -t (sinon 0) */
+function paroiSec(s){
+  if (s.length === 4) return -s[3] / 10;
+  if (s.length > 4 && s.length % 2 === 1 && s[s.length - 1] < 0) return -s[s.length - 1] / 10;
+  return 0;
+}
+/* contour intérieur d'un tube : même nombre de points, décalé de t vers l'intérieur (coins arrondis : rayon - t) */
+function interieur(P, t){
+  const m = P.length; let A = 0; for (let i = 0; i < m; i++){ const p = P[i], q = P[(i + 1) % m]; A += p[0] * q[1] - q[0] * p[1]; }
+  const sg = A >= 0 ? 1 : -1;
+  return P.map((p, i) => {
+    const a = P[(i + m - 1) % m], c = P[(i + 1) % m];
+    const n1 = [sg * (p[1] - a[1]), -sg * (p[0] - a[0])], n2 = [sg * (c[1] - p[1]), -sg * (c[0] - p[0])];
+    const l1 = Math.hypot(...n1) || 1, l2 = Math.hypot(...n2) || 1;
+    const u1 = [n1[0] / l1, n1[1] / l1], u2 = [n2[0] / l2, n2[1] / l2];
+    const b = [u1[0] + u2[0], u1[1] + u2[1]], lb = Math.hypot(...b);
+    if (lb < 1e-6) return [p[0] - u1[0] * t, p[1] - u1[1] * t];
+    const k = t / Math.max(0.3, (b[0] * u1[0] + b[1] * u1[1]) / lb);     // (normales vers l'extérieur : on rentre)
+    return [p[0] - b[0] / lb * k, p[1] - b[1] / lb * k];
+  });
+}
 function section(s){
-  if (s.length === 3){
+  if (s.length === 3 || s.length === 4){
     const [cx, cy, r] = s.map(v => v / 10), P = [];
     for (let i = 0; i < 16; i++){ const a = i / 16 * Math.PI * 2; P.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
     return P;
@@ -306,7 +415,10 @@ function trianguler(P){                     // oreilles (polygone simple, convex
   let A = 0; for (let i = 0; i < n; i++){ const a = P[i], b = P[(i + 1) % n]; A += a[0] * b[1] - b[0] * a[1]; }
   const sg = A >= 0 ? 1 : -1;
   const cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-  const dans = (p, a, b, c) => sg * cr(a, b, p) > 0 && sg * cr(b, c, p) > 0 && sg * cr(c, a, p) > 0;
+  // un point SUR le bord de l'oreille la bloque aussi (ponts des trous), sauf s'il est un de ses 3 coins
+  const meme = (p, q) => Math.abs(p[0] - q[0]) < 1e-9 && Math.abs(p[1] - q[1]) < 1e-9;
+  const dans = (p, a, b, c) => !meme(p, a) && !meme(p, b) && !meme(p, c)
+    && sg * cr(a, b, p) >= -1e-9 && sg * cr(b, c, p) >= -1e-9 && sg * cr(c, a, p) >= -1e-9;
   let garde = 0;
   while (idx.length > 3 && garde++ < 5000){
     let fait = false;
@@ -317,6 +429,12 @@ function trianguler(P){                     // oreilles (polygone simple, convex
       if (idx.some(j => j !== i0 && j !== i1 && j !== i2 && dans(P[j], a, b, c))) continue;
       T.push([i0, i1, i2]); idx.splice(k, 1); fait = true; break;
     }
+    if (!fait){                              // bloqué (ponts des trous superposés) : enlever un sommet aligné
+      for (let k = 0; k < idx.length && !fait; k++){
+        const a = P[idx[(k + idx.length - 1) % idx.length]], b = P[idx[k]], c = P[idx[(k + 1) % idx.length]];
+        if (Math.abs(cr(a, b, c)) <= 1e-7){ idx.splice(k, 1); fait = true; }
+      }
+    }
     if (!fait) break;
   }
   if (idx.length === 3) T.push([idx[0], idx[1], idx[2]]);
@@ -324,6 +442,67 @@ function trianguler(P){                     // oreilles (polygone simple, convex
   return T;
 }
 const cacheTri = new Map();
+/* VRAIS TROUS (Jean-Julien 2026-11-30) : la face plane est percée (polygone avec trous) et le perçage a sa paroi.
+   Tout bout de trou qui tombe sur une face plane perpendiculaire à son axe ; sinon, le disque foncé d'avant. */
+const NTR = 16;
+/* OBLONG (Jean-Julien 2026-12-01 : plaque de bout des marches en caillebotis, 12.7 x 22.2) : trou [8] = longueur
+   hors-tout x 10, [9..11] = son axe (x 1000). Repère du trou : u le long de l'oblong (ou au hasard pour un rond), v. */
+function formeTrou(h, nn, r){
+  let a = Math.abs(nn[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0], hl = 0;
+  if (h.length > 11 && h[8] / 10 > 2 * r + 0.01){
+    const s = [h[9], h[10], h[11]], ps = s[0] * nn[0] + s[1] * nn[1] + s[2] * nn[2];
+    const t = [s[0] - ps * nn[0], s[1] - ps * nn[1], s[2] - ps * nn[2]];
+    if (Math.hypot(...t) > 1){ hl = h[8] / 20 - r; a = null; var u0 = t; }
+  }
+  let u = a ? [nn[1] * a[2] - nn[2] * a[1], nn[2] * a[0] - nn[0] * a[2], nn[0] * a[1] - nn[1] * a[0]] : u0;
+  const lu = Math.hypot(...u) || 1; u = u.map(x => x / lu);
+  const v = [nn[1] * u[2] - nn[2] * u[1], nn[2] * u[0] - nn[0] * u[2], nn[0] * u[1] - nn[1] * u[0]];
+  return { u, v, hl };
+}
+/* point k sur N du bord du trou (u, v) : cercle, ou oblong (2 demi-cercles écartés de 2 hl) */
+function ptTrou(k, N, r, hl){
+  const t = (hl > 0 ? (k + 0.5) : k) / N * Math.PI * 2, c = Math.cos(t);
+  return [r * c + (hl > 0 ? Math.sign(c) * hl : 0), r * Math.sin(t)];
+}
+const STAT_TROUS = {reels: 0, disques: 0, quoi: {}};      // vérification (SMJ : tous les trous typiques doivent être percés)
+function aireS(Q){ let A = 0; for (let i = 0; i < Q.length; i++){ const a = Q[i], b = Q[(i + 1) % Q.length]; A += a[0] * b[1] - b[0] * a[1]; } return A / 2; }
+function dansPoly(Q, x, y){ let r = false; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++){ const a = Q[i], b = Q[j];
+  if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) r = !r; } return r; }
+function distSeg(p, a, b){ const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); }
+function coupe(a, b, c, d){ const cr = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  const d1 = cr(c, d, a), d2 = cr(c, d, b), d3 = cr(a, b, c), d4 = cr(a, b, d);
+  return ((d1 > 1e-9 && d2 < -1e-9) || (d1 < -1e-9 && d2 > 1e-9)) && ((d3 > 1e-9 && d4 < -1e-9) || (d3 < -1e-9 && d4 > 1e-9)); }
+/* polygone (sommets [x, y, ...]) + anneaux intérieurs -> triangles (sommets), ou null si ça ne ferme pas juste */
+function percerFace(outer, rings){
+  const sgO = aireS(outer) >= 0 ? 1 : -1;
+  let poly = outer.slice();
+  const R = rings.map(r => (aireS(r) >= 0 ? 1 : -1) === sgO ? r.slice().reverse() : r.slice());
+  R.sort((a, b) => Math.max(...b.map(p => p[0])) - Math.max(...a.map(p => p[0])));
+  for (let h = 0; h < R.length; h++){
+    const ring = R[h]; let im = 0; for (let i = 1; i < ring.length; i++) if (ring[i][0] > ring[im][0]) im = i;
+    const M = ring[im], autres = R.slice(h + 1);
+    const cand = poly.map((v, k) => [Math.hypot(v[0] - M[0], v[1] - M[1]), k]).sort((a, b) => a[0] - b[0]);
+    let kb = -1;
+    for (const [, k] of cand){
+      const V = poly[k]; let ok = true;
+      for (let i = 0; i < poly.length && ok; i++){ const a = poly[i], b = poly[(i + 1) % poly.length]; if (coupe(M, V, a, b)) ok = false; }
+      for (const r of [ring].concat(autres)) for (let i = 0; i < r.length && ok; i++){ const a = r[i], b = r[(i + 1) % r.length]; if (coupe(M, V, a, b)) ok = false; }
+      const mx = (M[0] + V[0]) / 2, my = (M[1] + V[1]) / 2;
+      if (ok && (!dansPoly(outer, mx, my) || autres.some(r => dansPoly(r, mx, my)) || rings.some(r => dansPoly(r, mx, my)))) ok = false;
+      if (ok){ kb = k; break; }
+    }
+    if (kb < 0) return null;
+    const tour = []; for (let i = 0; i <= ring.length; i++) tour.push(ring[(im + i) % ring.length]);
+    poly = poly.slice(0, kb + 1).concat(tour, [poly[kb]], poly.slice(kb + 1));
+  }
+  const T = trianguler(poly);
+  const vise = Math.abs(aireS(outer)) - rings.reduce((s, r) => s + Math.abs(aireS(r)), 0);
+  let somme = 0;
+  for (const [a, b, c] of T){ const A = sgO * aireS([poly[a], poly[b], poly[c]]); if (A < -1e-6) return null; somme += A; }
+  if (Math.abs(somme - vise) > Math.max(0.5, vise * 1e-3)) return null;
+  return T.map(t => t.map(i => poly[i]));
+}
 /* ajoute la pièce « it » (déplacée de dx, moins l'origine O) ; rend ses coins */
 function solide(J, it, dx, O, out){
   const f = J.F[it[0]], s = J.S[f[0]], P = section(s), d = f[1];
@@ -339,7 +518,13 @@ function solide(J, it, dx, O, out){
     if (c1 && d > 0) zz += (z / d) * (c1[0] * x + c1[1] * y);
     return [ox + X[0] * x + Y[0] * y + Z[0] * zz, oy + X[1] * x + Y[1] * y + Z[1] * zz, oz + X[2] * x + Y[2] * y + Z[2] * zz];
   };
-  const n = P.length, bas = P.map(p => W(p[0], p[1], 0)), haut = P.map(p => W(p[0], p[1], d));
+  const n = P.length, Zc = (f[8] && f[8][0] && f[8][0].length === n) ? f[8] : null;
+  const tP = paroiSec(s), Pi = tP > 0 ? interieur(P, tP) : null;       // HSS creux : contour intérieur   // copes (selles) : bout de chaque génératrice
+  const Wb = (x, y, zz) => [ox + X[0] * x + Y[0] * y + Z[0] * zz, oy + X[1] * x + Y[1] * y + Z[1] * zz, oz + X[2] * x + Y[2] * y + Z[2] * zz];
+  const bas = Zc ? P.map((p, i) => Wb(p[0], p[1], Zc[0][i] / 10)) : P.map(p => W(p[0], p[1], 0));
+  const haut = Zc ? P.map((p, i) => Wb(p[0], p[1], Zc[1][i] / 10)) : P.map(p => W(p[0], p[1], d));
+  const basI = Pi ? (Zc ? Pi.map((p, i) => Wb(p[0], p[1], Zc[0][i] / 10)) : Pi.map(p => W(p[0], p[1], 0))) : null;
+  const hautI = Pi ? (Zc ? Pi.map((p, i) => Wb(p[0], p[1], Zc[1][i] / 10)) : Pi.map(p => W(p[0], p[1], d))) : null;
   const tri = (a, b, c) => {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     let nx_ = uy * vz - uz * vy, ny_ = uz * vx - ux * vz, nz_ = ux * vy - uy * vx;
@@ -348,21 +533,323 @@ function solide(J, it, dx, O, out){
     out.n.push(nx_, ny_, nz_, nx_, ny_, nz_, nx_, ny_, nz_);
     if (out.id) out.id.push(out.k[0], out.k[1], out.k[2], out.k[0], out.k[1], out.k[2], out.k[0], out.k[1], out.k[2]);
   };
-  for (let i = 0; i < n; i++){ const j = (i + 1) % n; tri(bas[i], bas[j], haut[j]); tri(bas[i], haut[j], haut[i]); }
+  // ---- vrais trous : quelles faces planes sont percées, et par quels anneaux
+  const zLoc = (x, y, bout) => bout === 0 ? (c0 && d > 0 ? c0[0] * x + c0[1] * y : 0) : d + (c1 && d > 0 ? c1[0] * x + c1[1] * y : 0);
+  const zb = P.map((p, i) => Zc ? Zc[0][i] / 10 : zLoc(p[0], p[1], 0)), zh = P.map((p, i) => Zc ? Zc[1][i] / 10 : zLoc(p[0], p[1], 1));
+  let A2p = 0; for (let i = 0; i < n; i++){ const a = P[i], c = P[(i + 1) % n]; A2p += a[0] * c[1] - c[0] * a[1]; }
+  const sgP = A2p >= 0 ? 1 : -1;
+  const capR = [[], []], sideR = new Map(), murs = [], reels = new Set();
+  if (Array.isArray(f[10]) && f[10].length){
+    f[10].forEach((h, ih) => {
+      const c = [h[0] / 10, h[1] / 10, h[2] / 10], nl = Math.hypot(h[3], h[4], h[5]) || 1, nn = [h[3] / nl, h[4] / nl, h[5] / nl];
+      const r = h[6] / 20, dp = h[7] / 10;
+      if (!(r > 0.5) || !(dp > 0)) return;
+      const { u, v, hl } = formeTrou(h, nn, r);
+      const anneau = q => { const L = []; for (let k = 0; k < NTR; k++){ const [cu, cv] = ptTrou(k, NTR, r, hl);
+        L.push([0, 1, 2].map(i => q[i] + u[i] * cu + v[i] * cv)); } return L; };
+      const bouts = [c, [c[0] + nn[0] * dp, c[1] + nn[1] * dp, c[2] + nn[2] * dp]], trouve = [];
+      for (const q of bouts){
+        let ok = null;
+        // bouts du prisme (faces du contour) : seulement un bout plan non coupé
+        if (Math.abs(nn[2]) > 0.98 && !Zc) for (const bt of [0, 1]){
+          if ((bt === 0 ? c0 : c1) || Math.abs(q[2] - (bt ? d : 0)) > 1) continue;
+          const Ln = anneau(q).map(p => [p[0], p[1], bt ? d : 0]);
+          if (!Ln.every(p => dansPoly(P, p[0], p[1]) && P.every((a, i) => distSeg(p, a, P[(i + 1) % n]) > 0.3))) continue;
+          ok = { f: "c" + bt, L: Ln }; break;
+        }
+        // côtés du prisme (bande bas-haut le long d'une arête du contour)
+        if (!ok && Math.abs(nn[2]) < 0.02) for (let i = 0; i < n && !ok; i++){
+          const A = P[i], B = P[(i + 1) % n], Lg = Math.hypot(B[0] - A[0], B[1] - A[1]); if (Lg < 2 * r) continue;
+          const e = [(B[0] - A[0]) / Lg, (B[1] - A[1]) / Lg], no = [sgP * e[1], -sgP * e[0]];
+          if (Math.abs(nn[0] * no[0] + nn[1] * no[1]) < 0.98) continue;
+          if (Math.abs((q[0] - A[0]) * no[0] + (q[1] - A[1]) * no[1]) > 1) continue;
+          const j = (i + 1) % n, Q = [[0, zb[i]], [Lg, zb[j]], [Lg, zh[j]], [0, zh[i]]];
+          const Ln = anneau(q).map(p => { const sx = (p[0] - A[0]) * e[0] + (p[1] - A[1]) * e[1]; return [A[0] + e[0] * sx, A[1] + e[1] * sx, p[2], sx]; });
+          if (!Ln.every(p => dansPoly(Q, p[3], p[2]) && Q.every((a, k) => distSeg([p[3], p[2]], a, Q[(k + 1) % 4]) > 0.3))) continue;
+          ok = { f: i, L: Ln };
+        }
+        trouve.push(ok);
+      }
+      if (!trouve[0] || !trouve[1] || trouve[0].f === trouve[1].f) return;
+      reels.add(ih);
+      for (const t of trouve){
+        const Rg = typeof t.f === "string" ? t.L.map(p => [p[0], p[1], p[0], p[1], p[2]]) : t.L.map(p => [p[3], p[2], p[0], p[1], p[2]]);
+        Rg.ih = ih;
+        if (typeof t.f === "string") capR[+t.f[1]].push(Rg);
+        else { if (!sideR.has(t.f)) sideR.set(t.f, []); sideR.get(t.f).push(Rg); }
+      }
+      murs.push([trouve[0].L, trouve[1].L, c, nn, ih, u, hl]);
+    });
+  }
+  const triP = (a, b, c) => tri(Wb(a[2], a[3], a[4]), Wb(b[2], b[3], b[4]), Wb(c[2], c[3], c[4]));
+  const bordTrou = L => { if (out.e && !out.sa) for (let k = 0; k < L.length; k++){ const a = Wb(L[k][2], L[k][3], L[k][4]), b = Wb(L[(k + 1) % L.length][2], L[(k + 1) % L.length][3], L[(k + 1) % L.length][4]);
+    out.e.push(a[0], a[1], a[2], b[0], b[1], b[2]); } };
+  const perceSide = new Set();
+  for (const [i, rings] of sideR){
+    const j = (i + 1) % n, A = P[i], B = P[j], Lg = Math.hypot(B[0] - A[0], B[1] - A[1]), e = [(B[0] - A[0]) / Lg, (B[1] - A[1]) / Lg];
+    const O3 = (sx, z) => [sx, z, A[0] + e[0] * sx, A[1] + e[1] * sx, z];
+    const T = percerFace([O3(0, zb[i]), O3(Lg, zb[j]), O3(Lg, zh[j]), O3(0, zh[i])], rings);
+    if (!T) continue;
+    perceSide.add(i); for (const [a, b, c] of T) triP(a, b, c); rings.forEach(bordTrou);
+  }
+  for (let i = 0; i < n; i++){ if (perceSide.has(i)) continue; const j = (i + 1) % n; tri(bas[i], bas[j], haut[j]); tri(bas[i], haut[j], haut[i]); }
+  if (Pi) for (let i = 0; i < n; i++){ const j = (i + 1) % n; tri(basI[j], basI[i], hautI[i]); tri(basI[j], hautI[i], hautI[j]); }   // paroi intérieure
   const key = s.join(",");
   let T = cacheTri.get(key); if (!T){ T = trianguler(P); cacheTri.set(key, T); }
-  for (const [a, b, c] of T){ tri(haut[a], haut[b], haut[c]); tri(bas[c], bas[b], bas[a]); }
-  if (out.e){                                    // arêtes : les deux bouts + les coins vifs sur la longueur
+  const plat = k => !Zc || (Math.max(...Zc[k]) - Math.min(...Zc[k])) < 10 || (() => {   // bout coupé plan (onglet) : fermé
+    const z = Zc[k], m = z.length; let e = 0;                                            // selle : on voit la cope (bout ouvert)
+    for (let i = 0; i < m; i++) e = Math.max(e, Math.abs(z[i] + z[(i + m / 2) % m] - z[(i + m / 4) % m] - z[(i + 3 * m / 4) % m]));
+    return e < 10; })();
+  const fb = plat(0), fh = plat(1);
+  // BOUT COLLÉ à un autre solide de la même pièce (poutre encochée) : sa face de bout est rentrée de 0.3 dans la
+  // section -> son bord n'est plus dans le plan des faces de côté (il s'y battait en profondeur : une fine ligne au
+  // joint - Jean-Julien 2026-12-01 : « c'est une pièce pas deux, il n'y a pas de joint, enlève cette ligne »)
+  const jt0 = it.length > 12 ? it[12] : 0;
+  const rentrer = (Q, e) => {
+    const m = Q.length; let A = 0; for (let i = 0; i < m; i++){ const p = Q[i], q = Q[(i + 1) % m]; A += p[0] * q[1] - q[0] * p[1]; }
+    const sg = A >= 0 ? 1 : -1;
+    return Q.map((p, i) => {
+      const a = Q[(i + m - 1) % m], c = Q[(i + 1) % m];
+      const n1 = [sg * -(p[1] - a[1]), sg * (p[0] - a[0])], n2 = [sg * -(c[1] - p[1]), sg * (c[0] - p[0])];
+      const l1 = Math.hypot(...n1) || 1, l2 = Math.hypot(...n2) || 1;
+      const b = [n1[0] / l1 + n2[0] / l2, n1[1] / l1 + n2[1] / l2], lb = Math.hypot(...b);
+      if (lb < 1e-6) return p;
+      const k = Math.min(3 * e, e * 2 / lb);                  // (limité dans les coins très aigus)
+      return [p[0] + b[0] / lb * k, p[1] + b[1] / lb * k];
+    });
+  };
+  const capH = (!Zc && (jt0 & 2)) ? rentrer(P, 0.3).map(p => W(p[0], p[1], d)) : haut;
+  const capB = (!Zc && (jt0 & 1)) ? rentrer(P, 0.3).map(p => W(p[0], p[1], 0)) : bas;
+  const capT = [0, 1].map(bt => {
+    if (!capR[bt].length) return null;
+    const k2 = key + "|" + bt + "|" + JSON.stringify(capR[bt].map(L => L.map(p => [Math.round(p[0] * 10), Math.round(p[1] * 10)])));
+    let R_ = cacheTri.get(k2);
+    if (R_ === undefined){ R_ = percerFace(P.map(p => [p[0], p[1], p[0], p[1], bt ? d : 0]), capR[bt]); cacheTri.set(k2, R_); }
+    return R_;
+  });
+  if (Pi){                                     // bouts d'un tube creux : un anneau (l'épaisseur de la paroi)
+    for (let i = 0; i < n; i++){ const j = (i + 1) % n;
+      if (fh){ tri(haut[i], haut[j], hautI[j]); tri(haut[i], hautI[j], hautI[i]); }
+      if (fb){ tri(bas[j], bas[i], basI[i]); tri(bas[j], basI[i], basI[j]); } }
+  } else {
+  if (fh){ if (capT[1]){ for (const [a, b, c] of capT[1]) triP(a, b, c); capR[1].forEach(bordTrou); } else for (const [a, b, c] of T) tri(capH[a], capH[b], capH[c]); }
+  if (fb){ if (capT[0]){ for (const [a, b, c] of capT[0]) triP(c, b, a); capR[0].forEach(bordTrou); } else for (const [a, b, c] of T) tri(capB[c], capB[b], capB[a]); }
+  }
+  // un trou dont une face n'a pas pu être percée (ou bout non dessiné) : retour au disque foncé
+  for (const [i, rings] of sideR) if (!perceSide.has(i)) rings.forEach(L => reels.delete(L.ih));
+  [fb, fh].forEach((vu, bt) => { if (!vu || !capT[bt]) capR[bt].forEach(L => reels.delete(L.ih)); });
+  // paroi du perçage (normales vers l'axe)
+  const mursT = [];
+  murs.forEach(m_ => {                         // tube creux : le perçage ne traverse que les parois (pas le vide)
+    if (!Pi) { mursT.push(m_); return; }
+    const [L0, L1] = m_, lr = (A, B, k) => A.map((p, i) => [0, 1, 2].map(x => p[x] + (B[i][x] - p[x]) * k));
+    const dp_ = Math.hypot(...[0, 1, 2].map(x => L1[0][x] - L0[0][x])) || 1, k = Math.min(0.5, tP * 1.05 / dp_);
+    mursT.push([L0, lr(L0, L1, k), ...m_.slice(2)], [lr(L1, L0, k), L1, ...m_.slice(2)]);
+  });
+  mursT.forEach(([L0, L1, c, nn, ih, uu, hl]) => {
+    if (!reels.has(ih)) return;
+    for (let k = 0; k < NTR; k++){
+      const q = (k + 1) % NTR, a0 = Wb(...L0[k].slice(0, 3)), b0 = Wb(...L0[q].slice(0, 3)), a1 = Wb(...L1[k].slice(0, 3)), b1 = Wb(...L1[q].slice(0, 3));
+      const t = (k + 0.5) / NTR * Math.PI * 2;
+      const mid = [0, 1, 2].map(i => (a0[i] + b0[i]) / 2), C = Wb(c[0], c[1], c[2]);
+      const ax = [0, 1, 2].map(i => X[i] * nn[0] + Y[i] * nn[1] + Z[i] * nn[2]);
+      let rd = [0, 1, 2].map(i => mid[i] - C[i]); const pr = rd[0] * ax[0] + rd[1] * ax[1] + rd[2] * ax[2];
+      rd = rd.map((x, i) => x - pr * ax[i]);
+      if (hl > 0){                                // oblong : normale vers le SEGMENT de l'axe (côtés droits plats)
+        const uw = [0, 1, 2].map(i => X[i] * uu[0] + Y[i] * uu[1] + Z[i] * uu[2]);
+        const pu = Math.max(-hl, Math.min(hl, rd[0] * uw[0] + rd[1] * uw[1] + rd[2] * uw[2]));
+        rd = rd.map((x, i) => x - pu * uw[i]);
+      }
+      const lr = Math.hypot(...rd) || 1; const N = rd.map(x => -x / lr);
+      out.p.push(...a0, ...b0, ...b1, ...a0, ...b1, ...a1);
+      for (let j = 0; j < 6; j++) out.n.push(N[0], N[1], N[2]);
+      if (out.id) for (let j = 0; j < 6; j++) out.id.push(out.k[0], out.k[1], out.k[2]);
+    }
+  });
+  if (out.e && !out.sa){                         // arêtes : les deux bouts + les coins vifs sur la longueur
+                                                 // (grosse job entière : pas d'arêtes, mais le motif strié reste)
     const L = (a, b) => out.e.push(a[0], a[1], a[2], b[0], b[1], b[2]);
-    for (let i = 0; i < n; i++){ const j = (i + 1) % n; L(bas[i], bas[j]); L(haut[i], haut[j]); }
-    if (s.length !== 3) for (let i = 0; i < n; i++){
+    const jt = it.length > 12 ? it[12] : 0;        // bouts collés à un autre solide de la même pièce : pas de ligne
+    for (let i = 0; i < n; i++){ const j = (i + 1) % n; if (!(jt & 1)) L(bas[i], bas[j]); if (!(jt & 2)) L(haut[i], haut[j]); }
+    if (Pi) for (let i = 0; i < n; i++){ const j = (i + 1) % n; if (!(jt & 1)) L(basI[i], basI[j]); if (!(jt & 2)) L(hautI[i], hautI[j]); }
+    if (s.length !== 3 && !Pi) for (let i = 0; i < n; i++){   // (tube creux : coins arrondis, pas d'arêtes)
       const a = P[(i + n - 1) % n], b = P[i], c = P[(i + 1) % n];
       const u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - b[0], c[1] - b[1]];
       const cos = (u[0] * v[0] + u[1] * v[1]) / ((Math.hypot(...u) * Math.hypot(...v)) || 1);
       if (cos < 0.93) L(bas[i], haut[i]);
     }
   }
+  // PLAQUE STRIÉE (Jean-Julien 2026-11-27) : le motif des plans (chevrons alternés) sur les faces du dessus
+  if (out.e && f[11] >= 1){
+    // normales EXTÉRIEURES exactes (pas par le centre : faux pour un L ou un U) : côté i du contour, et les 2 bouts
+    let A2 = 0; for (let i = 0; i < n; i++){ const a = P[i], c = P[(i + 1) % n]; A2 += a[0] * c[1] - c[0] * a[1]; }
+    const sg = A2 >= 0 ? 1 : -1;
+    const nCote = i => { const a = P[i], c = P[(i + 1) % n], dx = c[0] - a[0], dy = c[1] - a[1], l = Math.hypot(dx, dy) || 1;
+      const nx = sg * dy / l, ny = -sg * dx / l; return [0, 1, 2].map(k => X[k] * nx + Y[k] * ny); };
+    const cote = i => [bas[i], bas[(i + 1) % n], haut[(i + 1) % n], haut[i]];
+    // tôle pliée (f[11] = épaisseur x 10) : toute la face striée (les 2 bouts de la tôle séparent ses 2 faces)
+    let ch = null;
+    if (f[11] > 1){
+      const t = f[11] / 10, b = [];
+      for (let i = 0; i < n; i++){ const a = P[i], c = P[(i + 1) % n]; if (Math.abs(Math.hypot(c[0] - a[0], c[1] - a[1]) - t) < 0.35) b.push(i); }
+      if (b.length === 2){
+        const c1 = [], c2 = [];
+        for (let k = b[0] + 1; k < b[1]; k++) c1.push(k);
+        for (let k = b[1] + 1; k < b[0] + n; k++) c2.push(k % n);
+        const z1 = Math.max(-2, ...c1.map(i => nCote(i)[2])), z2 = Math.max(-2, ...c2.map(i => nCote(i)[2]));
+        if (c1.length && c2.length && Math.max(z1, z2) > 0.7) ch = z1 >= z2 ? c1 : c2;
+      }
+    }
+    if (ch) for (const i of ch) strie(cote(i), nCote(i), out.e);
+    else {
+      if (fh && Z[2] >= 0.7) strie(haut, Z, out.e);
+      if (fb && -Z[2] >= 0.7) strie(bas, Z.map(v => -v), out.e);
+      for (let i = 0; i < n; i++){ const N = nCote(i); if (N[2] >= 0.7) strie(cote(i), N, out.e); }
+    }
+  }
+  // TROUS (Jean-Julien 2026-11-27) : un disque foncé sur chaque face de la pièce, à l'entrée et à la sortie du trou
+  if (out.tr && Array.isArray(f[10]) && f[10].length){
+    for (let ih = 0; ih < f[10].length; ih++){
+      if (reels.has(ih)){ STAT_TROUS.reels++; continue; }      // vrai trou percé plus haut
+      STAT_TROUS.disques++; STAT_TROUS.quoi[f[6]] = (STAT_TROUS.quoi[f[6]] || 0) + 1;
+      const h = f[10][ih];
+      const c = [h[0] / 10, h[1] / 10, h[2] / 10], nn = [h[3] / 1000, h[4] / 1000, h[5] / 1000], r = h[6] / 20, dp = h[7] / 10;
+      const { u, v, hl } = formeTrou(h, nn, r);
+      for (const [z0, sg] of [[-0.4, -1], [dp + 0.4, 1]]){
+        const P0 = [c[0] + nn[0] * z0, c[1] + nn[1] * z0, c[2] + nn[2] * z0], ring = [];
+        for (let k = 0; k < 12; k++){
+          const [cu, cv] = ptTrou(k, 12, r, hl), q = [0, 1, 2].map(i => P0[i] + u[i] * cu + v[i] * cv);
+          ring.push(Wb(q[0], q[1], q[2]));
+        }
+        const C = Wb(P0[0], P0[1], P0[2]), NW = [X[0] * nn[0] + Y[0] * nn[1] + Z[0] * nn[2], X[1] * nn[0] + Y[1] * nn[1] + Z[1] * nn[2], X[2] * nn[0] + Y[2] * nn[1] + Z[2] * nn[2]].map(x => x * sg);
+        for (let k = 0; k < 12; k++){
+          const A = ring[k], B = ring[(k + 1) % 12];
+          out.tr.p.push(C[0], C[1], C[2], A[0], A[1], A[2], B[0], B[1], B[2]);
+          for (let j = 0; j < 3; j++) out.tr.n.push(NW[0], NW[1], NW[2]);
+        }
+      }
+    }
+  }
   return bas.concat(haut);
+}
+/* motif strié d'une face (même règle que strie3d.py de SMJ) : traits en chevrons, pas 32, rangées à 24 */
+function strie(Q, N, e){
+  const m = Q.length; if (m < 3) return;
+  let best = 0, U = null;
+  for (let i = 0; i < m; i++){
+    const a = Q[i], b = Q[(i + 1) % m], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d);
+    if (L > best){ best = L; U = d.map(x => x / L); }
+  }
+  if (!U || best < 1) return;
+  const V = [N[1] * U[2] - N[2] * U[1], N[2] * U[0] - N[0] * U[2], N[0] * U[1] - N[1] * U[0]], o = Q[0];
+  const P2 = Q.map(p => { const d = [p[0] - o[0], p[1] - o[1], p[2] - o[2]]; return [d[0] * U[0] + d[1] * U[1] + d[2] * U[2], d[0] * V[0] + d[1] * V[1] + d[2] * V[2]]; });
+  const u0 = Math.min(...P2.map(p => p[0])), u1 = Math.max(...P2.map(p => p[0]));
+  const v0 = Math.min(...P2.map(p => p[1])), v1 = Math.max(...P2.map(p => p[1]));
+  const PAS = 32, DEMI = 0.24 * PAS, LEVE = 0.4;
+  if (u1 - u0 < PAS || v1 - v0 < 2 * DEMI + 1) return;
+  const dans = (x, y) => { let r = false; for (let i = 0; i < m; i++){ const [ax, ay] = P2[i], [bx, by] = P2[(i + 1) % m];
+    if (Math.abs(by - ay) < 1e-12) continue; if ((ay > y) !== (by > y) && x < ax + (y - ay) * (bx - ax) / (by - ay)) r = !r; } return r; };
+  const W3 = (uu, vv) => [o[0] + uu * U[0] + vv * V[0] + LEVE * N[0], o[1] + uu * U[1] + vv * V[1] + LEVE * N[1], o[2] + uu * U[2] + vv * V[2] + LEVE * N[2]];
+  let j = 0;
+  for (let vv = v0 + PAS * 0.375; vv < v1; vv += PAS * 0.75, j++){
+    for (let uu = u0 + PAS / 2 + (j % 2 ? PAS / 2 : 0); uu < u1; uu += PAS){
+      const sg = ((Math.round((uu - u0) / PAS) + j) % 2 === 1) ? 1 : -1;
+      const ax = uu - DEMI, ay = vv - sg * DEMI, bx = uu + DEMI, by = vv + sg * DEMI;
+      if (!dans(ax, ay) || !dans(bx, by)) continue;
+      const A = W3(ax, ay), B = W3(bx, by);
+      e.push(A[0], A[1], A[2], B[0], B[1], B[2]);
+    }
+  }
+}
+/* ANCRAGES (rouge) et BOULONS (gris foncé), comme la 3D de SMJ : J.H = [sorte, c (3), axe x1000 (3), ø, long., plaque] */
+function cone(o, a, b, ra, rb, cotes){             // tronc de cône (faces : côté, bout a, bout b)
+  const ax = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...ax) || 1, n = ax.map(x => x / L);
+  const t = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+  let u = [n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]];
+  const lu = Math.hypot(...u) || 1; u = u.map(x => x / lu);
+  const v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
+  const pt = (c, r, i) => { const q = i / cotes * Math.PI * 2; return [0, 1, 2].map(j => c[j] + (u[j] * Math.cos(q) + v[j] * Math.sin(q)) * r); };
+  const pente = (ra - rb) / L;
+  for (let i = 0; i < cotes; i++){
+    const a0 = pt(a, ra, i), a1 = pt(a, ra, i + 1), b0 = pt(b, rb, i), b1 = pt(b, rb, i + 1), m = (i + 0.5) / cotes * Math.PI * 2;
+    const rad = [0, 1, 2].map(j => u[j] * Math.cos(m) + v[j] * Math.sin(m)), nr0 = rad.map((x, j) => x + n[j] * pente), ln = Math.hypot(...nr0) || 1;
+    const nr = nr0.map(x => x / ln);
+    o.p.push(...a0, ...a1, ...b1, ...a0, ...b1, ...b0); for (let j = 0; j < 6; j++) o.n.push(...nr);
+    o.p.push(...a, ...a1, ...a0, ...b, ...b0, ...b1); for (let j = 0; j < 3; j++) o.n.push(-n[0], -n[1], -n[2]); for (let j = 0; j < 3; j++) o.n.push(...n);
+  }
+}
+function cylindre(o, a, b, r, k, cotes){
+  const ax = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...ax) || 1, n = ax.map(x => x / L);
+  const t = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+  let u = [n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]];
+  const lu = Math.hypot(...u) || 1; u = u.map(x => x / lu);
+  const v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
+  const pt = (c, i) => { const q = i / cotes * Math.PI * 2; return [0, 1, 2].map(j => c[j] + (u[j] * Math.cos(q) + v[j] * Math.sin(q)) * r); };
+  for (let i = 0; i < cotes; i++){
+    const a0 = pt(a, i), a1 = pt(a, i + 1), b0 = pt(b, i), b1 = pt(b, i + 1), m = (i + 0.5) / cotes * Math.PI * 2;
+    const nr = [0, 1, 2].map(j => u[j] * Math.cos(m) + v[j] * Math.sin(m));
+    o.p.push(...a0, ...a1, ...b1, ...a0, ...b1, ...b0); for (let j = 0; j < 6; j++) o.n.push(...nr);
+    o.p.push(...a, ...a1, ...a0, ...b, ...b0, ...b1); for (let j = 0; j < 3; j++) o.n.push(-n[0], -n[1], -n[2]); for (let j = 0; j < 3; j++) o.n.push(...n);
+  }
+}
+function biseau(o, p0, n, d, sg, ang){
+  const t = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+  let u = [n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]];
+  const lu = Math.hypot(...u) || 1; u = u.map(x => x / lu);
+  const v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
+  const a = (ang < 0 ? 0 : ang) * Math.PI / 180, pe = ang < 0 ? 0 : 1 / 6;
+  const w = [0, 1, 2].map(j => u[j] * Math.cos(a) + v[j] * Math.sin(a));
+  const q = [n[1] * w[2] - n[2] * w[1], n[2] * w[0] - n[0] * w[2], n[0] * w[1] - n[1] * w[0]];
+  const s = 1.2 * d, tm = 0.4 * d, sq = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  const P = sq.map(([x, y]) => [0, 1, 2].map(j => p0[j] + n[j] * sg * x * s * pe + w[j] * x * s + q[j] * y * s))
+    .concat(sq.map(([x, y]) => [0, 1, 2].map(j => p0[j] + n[j] * sg * tm + w[j] * x * s + q[j] * y * s)));
+  const c = [0, 1, 2].map(j => P.reduce((z, p) => z + p[j], 0) / 8);
+  for (const f of [[0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]]){
+    let Q = f.map(k => P[k]);
+    const e1 = [0, 1, 2].map(j => Q[1][j] - Q[0][j]), e2 = [0, 1, 2].map(j => Q[2][j] - Q[0][j]);
+    let nr = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+    const ln = Math.hypot(...nr) || 1; nr = nr.map(x => x / ln);
+    const m = [0, 1, 2].map(j => (Q[0][j] + Q[1][j] + Q[2][j] + Q[3][j]) / 4 - c[j]);
+    if (nr[0] * m[0] + nr[1] * m[1] + nr[2] * m[2] < 0){ Q = Q.reverse(); nr = nr.map(x => -x); }
+    o.p.push(...Q[0], ...Q[1], ...Q[2], ...Q[0], ...Q[2], ...Q[3]); for (let j = 0; j < 6; j++) o.n.push(...nr);
+  }
+}
+function quincaillerie(J, O, boite){
+  const anc = {p: [], n: []}, bou = {p: [], n: []}, ron = {p: [], n: []}, H = J.H || [];
+  for (let i = 0; i + 9 < H.length; i += 10){
+    const c = [H[i + 1] - O[0], H[i + 2] - O[1], H[i + 3] - O[2]], ax = [H[i + 4] / 1000, H[i + 5] / 1000, H[i + 6] / 1000];
+    if (boite && !(c[0] > boite[0][0] - 80 && c[0] < boite[1][0] + 80 && c[1] > boite[0][1] - 80 && c[1] < boite[1][1] + 80 && c[2] > boite[0][2] - 80 && c[2] < boite[1][2] + 80)) continue;
+    const d = H[i + 7], L = H[i + 8], tp = H[i + 9], at = k => [c[0] + ax[0] * k, c[1] + ax[1] * k, c[2] + ax[2] * k];
+    if (H[i] === 4){
+      /* TAPCON : TÊTE FRAISÉE (chanfreinée) à ras de la plaque, SANS RONDELLE (Jean-Julien 2026-12-01, photo) :
+         tête Ø 2 x Ø, cône à 82° jusqu'à la tige */
+      const hc = (d - d / 2) / Math.tan(41 * Math.PI / 180);
+      cone(anc, at(-tp), at(-tp + hc), d, d / 2, 12);
+      cylindre(anc, at(-tp + hc), at(L), d / 2, 0, 8);
+    } else if (H[i] === 0){
+      /* RONDELLE PLATE sous la tête de l'ancrage (2026-11-30) : ø ext. 2.1 x ø, épaisseur 0.2 x ø (min 3) */
+      const tw = Math.max(3, 0.2 * d);
+      cylindre(ron, at(-(tp + tw)), at(-tp), 1.05 * d, 0, 16);
+      cylindre(anc, at(-(tp + tw + 0.45 * d)), at(-(tp + tw)), 0.85 * d, 0, 6);
+      cylindre(anc, at(-tp), at(L), d / 2, 0, 6);
+    } else {
+      /* sorte 2 / 3 : RONDELLE BISEAUTÉE (bevel washer) du côté de l'écrou / de la tête (aile en pente 1:6 d'un C),
+         + 10 x (angle + 1) : sens vers l'âme du C ; la rondelle suit le C, côté épais vers le bout de l'aile */
+      const so = H[i] % 10, ang = Math.floor(H[i] / 10) - 1;
+      const hh = 0.65 * d, bv = (so === 2 || so === 3) ? 0.4 * d : 0, bt = so === 3 ? bv : 0;
+      let bn = so === 2 ? bv : 0;
+      cylindre(bou, at(-hh - bt), at(-bt), 0.85 * d, 0, 6);
+      if (bv) biseau(ron, so === 2 ? at(tp) : at(0), ax, d, so === 2 ? 1 : -1, ang);
+      cylindre(bou, at(-bt), at(tp + bn + 1.4 * d), d / 2, 0, 8);
+      if (!bn){ bn = Math.max(3, 0.2 * d); cylindre(ron, at(tp), at(tp + bn), 1.05 * d, 0, 16); }   /* rondelle plate sous l'écrou */
+      cylindre(bou, at(tp + bn), at(tp + bn + 0.9 * d), 0.85 * d, 0, 6);
+    }
+  }
+  const L_ = [];
+  if (anc.p.length) L_.push(lot(anc, [0.85, 0.2, 0.2], 1));
+  if (bou.p.length) L_.push(lot(bou, [0.33, 0.35, 0.38], 1));
+  if (ron.p.length) L_.push(lot(ron, [0.58, 0.61, 0.64], 1));
+  return L_;
 }
 
 /* ================================================================ WebGL : un petit moteur 3D maison */
@@ -382,7 +869,15 @@ const PG = gl ? {
   ligne: prog(`attribute vec3 p;uniform mat4 M;void main(){gl_Position=M*vec4(p,1.);}`,
               `precision mediump float;uniform vec3 col;uniform float a;void main(){gl_FragColor=vec4(col,a);}`),
   choix: prog(`attribute vec3 p;attribute vec3 k;uniform mat4 M;varying vec3 vk;void main(){vk=k;gl_Position=M*vec4(p,1.);}`,
-              `precision mediump float;varying vec3 vk;void main(){gl_FragColor=vec4(vk,1.);}`)
+              `precision mediump float;varying vec3 vk;void main(){gl_FragColor=vec4(vk,1.);}`),
+  // profondeur (distance à l'œil / loin) emballée sur 24 bits : pour savoir si un coin est caché (accrochage des mesures)
+  prof: prog(`attribute vec3 p;uniform mat4 M;varying float w;void main(){gl_Position=M*vec4(p,1.);w=gl_Position.w;}`,
+             `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform float loin;varying float w;void main(){float v=clamp(w/loin,0.,.999999);vec3 e=fract(v*vec3(1.,255.,65025.));e-=e.yzz*vec3(1./255.,1./255.,0.);gl_FragColor=vec4(e,1.);}`)
 } : null;
 function tampon(arr){ const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return b; }
 function lot(out, col, alpha){
@@ -407,7 +902,17 @@ function mul(a, b){ const o = new Array(16).fill(0); for (let i = 0; i < 4; i++)
 /* caméra : orbite autour de la cible, Z en haut */
 const CAM = {T: [0, 0, 0], D: 5000, yaw: Math.atan2(-1.25, 1), pitch: 0.47, fov: 35 * Math.PI / 180};
 function oeil(c){ const cp = Math.cos(c.pitch); return [c.T[0] + c.D * cp * Math.cos(c.yaw), c.T[1] + c.D * cp * Math.sin(c.yaw), c.T[2] + c.D * Math.sin(c.pitch)]; }
-function matrice(c, as){ return mul(persp(c.fov, as, c.D / 300, c.D * 40), regard(oeil(c), c.T, [0, 0, 1])); }
+/* ZOOM DU CRAYON (Jean-Julien 2026-12-01 : « je ne peux pas zoomer proche ») : la 3D est RE-DESSINÉE agrandie (zoom 2D
+   exact de la vue figée : s, et décalage en coordonnées de l'écran -1..1) - nette à tous les zooms */
+let ZOOM2D = null;
+function matrice(c, as){
+  const M = mul(persp(c.fov, as, c.D / 300, c.D * 40), regard(oeil(c), c.T, [0, 0, 1]));
+  if (c === CAM && ZOOM2D){
+    const {s, tx, ty} = ZOOM2D;
+    for (let j = 0; j < 4; j++){ const w = M[4 * j + 3]; M[4 * j] = s * M[4 * j] + tx * w; M[4 * j + 1] = s * M[4 * j + 1] + ty * w; }
+  }
+  return M;
+}
 function projeter(M, p, W, H){
   const x = M[0] * p[0] + M[4] * p[1] + M[8] * p[2] + M[12], y = M[1] * p[0] + M[5] * p[1] + M[9] * p[2] + M[13];
   const w = M[3] * p[0] + M[7] * p[1] + M[11] * p[2] + M[15];
@@ -416,14 +921,14 @@ function projeter(M, p, W, H){
 }
 
 /* ================================================================ ce qu'on regarde */
-let VUE = null, JOB = null, O = [0, 0, 0];
-let lots = [], fantomes = [], lotsMini = [], piecesL = [], etiqs = [], lotSel = null;
-const etat = {asm: "", ctx: true, num: true, mes: false, pts: [], sel: null, iso: null};
+let VUE = null, JOB = null, O = [0, 0, 0], betonsL = [];
+let extras = [], lots = [], fantomes = [], lotsMini = [], piecesL = [], etiqs = [], lotSel = null, betons = [];
+const etat = {asm: "", ctx: true, num: true, murs: reglage("murs", "1") !== "0", mes: false, pts: [], sel: null, iso: null, masq: null, cible: "p"};
 let miniOn = false, miniC = [0, 0, 0], miniR = 1000, miniZ = 1, miniRouge = [0, 0, 0], sphere = {c: [0, 0, 0], r: 1000};
 
 async function afficher(J, jobOuvert, asmDansJob){
   VUE = J; JOB = jobOuvert && jobOuvert.t === J.t ? jobOuvert : (J.a ? null : J);
-  etat.asm = asmDansJob || ""; etat.pts = []; etat.mes = false; etat.sel = null; etat.iso = null;
+  etat.asm = asmDansJob || ""; etat.pts = []; etat.mes = false; etat.sel = null; etat.iso = null; etat.masq = null;
   O = J.I.length ? [J.I[0][2], J.I[0][3], J.I[0][4]] : [0, 0, 0];
   const tv = $("titreVue"); tv.textContent = "";
   const s = document.createElement("strong");
@@ -443,10 +948,11 @@ function remplirListe(){
   if (!VUE.a){ const o = document.createElement("option"); o.value = ""; o.textContent = t("toute") + " (" + VUE.I.length + " " + t("pieces") + ")"; sel.append(o); }
   const noms = VUE.a ? [VUE.a] : [...new Set(VUE.A)].sort(triNat);
   for (const n of noms){ const o = document.createElement("option"); o.value = VUE.a ? "" : n; o.textContent = t("assemblage") + " " + n; sel.append(o); }
-  sel.value = etat.asm; sel.hidden = !!VUE.a;
+  sel.value = etat.asm; $("lSel").hidden = !!VUE.a; majSelNom();
 }
+function majSelNom(){ $("selNom").textContent = etat.asm || t("jobC"); }       // (outil « vue » : ce qu'on regarde)
 function construire(){
-  libererLots(lots); libererLots(fantomes); lots = []; fantomes = []; piecesL = [];
+  libererLots(lots); libererLots(fantomes); libererLots(extras); libererLots(betons); lots = []; fantomes = []; extras = []; betons = []; piecesL = []; betonsL = [];
   const J = VUE, cible = J.a || etat.asm;
   const avecJob = !!(J.a && etat.ctx && JOB && JOB.A.includes(J.a));
   const base = avecJob ? JOB : J;
@@ -456,22 +962,61 @@ function construire(){
   let mn = [1e18, 1e18, 1e18], mx = [-1e18, -1e18, -1e18];
   for (const nom in parNom){
     const actifNom = !cible || nom === cible;
-    const out = {p: [], n: [], id: [], e: !(gros && !cible && !etat.iso) ? [] : null, k: [0, 0, 0]}, gh = {p: [], n: []};
+    const out = {p: [], n: [], id: [], e: [], sa: gros && !cible && !etat.iso, k: [0, 0, 0], tr: {p: [], n: []}}, gh = {p: [], n: []};
+    const cvo = {p: [], n: [], e: [], tr: {p: [], n: []}};   // plaques de recouvrement (posées au chantier) : transparentes
+    const parPiece = {};                          // UNE pièce en plusieurs solides (poutre encochée, tige pliée) = UNE pièce
     for (const it of parNom[nom]){
+      if (etat.masq && etat.masq.has(it)) continue;   // MASQUÉ (Jean-Julien 2026-11-28) : pas dessiné du tout
       // ISOLER (Jean-Julien 2026-11-26) : seulement la pièce ou l'assemblage choisi ; le reste en fantôme pâle
       const actif = etat.iso ? etat.iso.has(it) : actifNom;
-      if (actif){ const q = piecesL.length + 1; out.k = [(q & 255) / 255, (q >> 8 & 255) / 255, (q >> 16 & 255) / 255]; }
-      const coins = solide(base, it, null, O, actif ? out : gh);
+      const pid = it.length > 11 ? it[11] : null, deja = actif && pid !== null ? parPiece[pid] : null;
+      if (actif){ const q = deja ? deja.q : piecesL.length + 1; out.k = [(q & 255) / 255, (q >> 8 & 255) / 255, (q >> 16 & 255) / 255]; }
+      const couv = actif && base.F[it[0]][6] === "Cover plate";
+      const coins = solide(base, it, null, O, actif ? (couv ? cvo : out) : gh);
       if (actif){
-        piecesL.push({J: base, it, coins, nom});
+        // arêtes de la pièce (accrochage des mesures : milieux et points sur les arêtes) : le long de la pièce et
+        // le contour des 2 bouts
+        const nh_ = coins.length / 2, ar_ = [];
+        for (let i = 0; i < nh_; i++){ ar_.push([coins[i], coins[i + nh_]], [coins[i], coins[(i + 1) % nh_]], [coins[i + nh_], coins[(i + 1) % nh_ + nh_]]); }
+        if (deja){ deja.p.coins = deja.p.coins.concat(coins); deja.p.its.push(it); deja.p.ar = deja.p.ar.concat(ar_); }
+        else {
+          const p = {J: base, it, its: [it], coins, nom, ar: ar_}; piecesL.push(p);
+          if (pid !== null) parPiece[pid] = {q: piecesL.length, p};
+        }
         for (const c of coins) for (let i = 0; i < 3; i++){ mn[i] = Math.min(mn[i], c[i]); mx[i] = Math.max(mx[i], c[i]); }
       }
     }
     const col = PAL[base.A.indexOf(nom) % PAL.length];
     if (out.p.length) lots.push(lot(out, col, 1));
+    if (out.tr.p.length) extras.push(lot(out.tr, [0.07, 0.08, 0.10], 1));
     if (gh.p.length) fantomes.push(lot(gh, [0.56, 0.63, 0.71], etat.iso ? 0.07 : 0.10));
+    if (cvo.p.length) fantomes.push(lot(cvo, col, 0.35));
+    if (cvo.tr.p.length) extras.push(lot(cvo.tr, [0.07, 0.08, 0.10], 1));
   }
   sphere = {c: mn.map((v, i) => (v + mx[i]) / 2), r: Math.max(200, Math.hypot(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]) / 2)};
+  if (base.H && !etat.iso) extras.push(...quincaillerie(base, O, cible ? [mn, mx] : null));
+  /* DALLES DE BÉTON, MURS ET EXISTANT (Jean-Julien 2026-11-30 : « montre les dalles de béton et murs sur le 3D de
+     l'application ») : en gris, pas choisissables ; cachés quand on isole une pièce */
+  /* bouton « Murs » (Jean-Julien 2026-11-30 : « je veux pouvoir cacher les murs facilement ») : seulement s'il y a des murs ;
+     le choix est gardé sur l'appareil */
+  { const bm_ = document.getElementById("bMurs"); if (bm_) bm_.hidden = !(base.B && base.B.some(b => b[11] === 1)); }
+  if (base.B && base.B.length && !etat.iso && etat.beton !== false){
+    const gb = {p: [], n: []}, gm = {p: [], n: []}, ge = {p: [], n: [], e: []};
+    for (const b of base.B){
+      const Jb = {F: [[b[0], b[1], 0, 0]], S: base.S};
+      const cb_ = solide(Jb, [0, 0, b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10]], null, O, [gb, gm, ge][b[11]] || gb);
+      // MESURER SUR LES DALLES ET LES MURS (Jean-Julien 2026-12-01) : leurs coins et arêtes servent à l'accrochage
+      // (les murs seulement quand ils sont affichés)
+      if (cb_ && cb_.length && (b[11] !== 1 || etat.murs)){
+        const nh_ = cb_.length / 2, ar_ = [];
+        for (let i = 0; i < nh_; i++) ar_.push([cb_[i], cb_[i + nh_]], [cb_[i], cb_[(i + 1) % nh_]], [cb_[i + nh_], cb_[(i + 1) % nh_ + nh_]]);
+        betonsL.push({coins: cb_, ar: ar_, mur: b[11] === 1});
+      }
+    }
+    if (gb.p.length) betons.push(lot(gb, [0.60, 0.61, 0.62], cible ? 0.30 : 1));
+    if (gm.p.length && etat.murs) betons.push(lot(gm, [0.70, 0.67, 0.62], cible ? 0.08 : 0.16));
+    if (ge.p.length) betons.push(lot(ge, [0.55, 0.58, 0.62], cible ? 0.30 : 0.75));
+  }
   grouper();
   construireSel();
   // étiquettes : numéros des pièces, ou noms d'assemblages pour une grosse job entière
@@ -526,7 +1071,9 @@ function construireSel(){
   const p = etat.sel && piecesL.find(q => q.it === etat.sel);
   if (!p){ etat.sel = null; return; }
   const out = {p: [], n: [], e: []};
-  solide(p.J, p.it, null, O, out);
+  // pastille « Assemblage » de la fiche : tout l'assemblage en jaune (on voit ce que les boutons vont isoler / masquer)
+  const Ls = etat.cible === "a" ? piecesL.filter(q => q.nom === p.nom && q.grp === p.grp) : [p];
+  for (const q of Ls) for (const it of q.its || [q.it]) solide(q.J, it, null, O, out);
   lotSel = lot(out, [1, 0.84, 0.15], 1);
 }
 function centre(L){ const c = [0, 0, 0]; L.forEach(p => { c[0] += p[0]; c[1] += p[1]; c[2] += p[2]; }); return c.map(v => v / (L.length || 1)); }
@@ -634,6 +1181,30 @@ function passe(M, L, lumiere, avecAretes, ghost){
   }
 }
 function lumiereDe(c){ const e = oeil(c), d = [e[0] - c.T[0], e[1] - c.T[1], e[2] - c.T[2] + c.D * 0.6], l = Math.hypot(...d) || 1; return d.map(v => v / l); }
+/* repère XYZ dans le coin (Jean-Julien 2026-11-29 : « rajoute un XYZ dans un coin, comme le logiciel ») */
+function majTriade(){
+  const sv = $("triade"); if (!sv) return;
+  const e = oeil(CAM), f = norm3([CAM.T[0] - e[0], CAM.T[1] - e[1], CAM.T[2] - e[2]]);
+  let r = norm3([f[1], -f[0], 0]); if (!isFinite(r[0])) r = [1, 0, 0];
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  // X+ / X- etc. (Jean-Julien 2026-11-29 : « rajoute un + et - au XYZ » - ex. « déplace M15 en X+34mm ») :
+  // le côté + en trait plein, le côté - en pointillé
+  const ax = [];
+  for (const [n, a, c] of [["X", [1, 0, 0], "#ff5a5a"], ["Y", [0, 1, 0], "#5ad25a"], ["Z", [0, 0, 1], "#5aa0ff"]])
+    for (const s of [1, -1])
+      ax.push({n: n + (s > 0 ? "+" : "−"), c, s, x: s * (a[0] * r[0] + a[1] * r[1] + a[2] * r[2]),
+               y: -s * (a[0] * u[0] + a[1] * u[1] + a[2] * u[2]), d: s * (a[0] * f[0] + a[1] * f[1] + a[2] * f[2])});
+  ax.sort((p, q) => q.d - p.d);                       // les axes qui s'éloignent d'abord (derrière)
+  let h = '<circle r="3" fill="#c8ccd2"/>';
+  for (const a of ax){
+    const L = 24, X = a.x * L, Y = a.y * L, op = a.d > 0.2 ? 0.5 : 1;
+    if (Math.hypot(a.x, a.y) < 0.12 && a.s < 0) continue;    // (le - pile derrière le + : on ne le montre pas)
+    h += `<line x1="0" y1="0" x2="${X.toFixed(1)}" y2="${Y.toFixed(1)}" stroke="${a.c}" stroke-width="${a.s > 0 ? 3 : 2}" stroke-linecap="round"${a.s > 0 ? "" : ' stroke-dasharray="3 3"'} opacity="${op}"/>`
+       + `<text x="${(a.x * (L + 11)).toFixed(1)}" y="${(a.y * (L + 11) + 4).toFixed(1)}" fill="${a.c}" opacity="${op}" font-size="${a.s > 0 ? 12 : 11}" font-weight="700" text-anchor="middle">${a.n}</text>`;
+  }
+  sv.innerHTML = h;
+}
+function norm3(v){ const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; }
 function rendu(){
   aDessiner = false;
   if (!gl || $("ecranVue").hidden) return;
@@ -645,6 +1216,13 @@ function rendu(){
   gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
   passe(M, lots, lumiereDe(CAM), true);
   gl.disable(gl.POLYGON_OFFSET_FILL);
+  if (extras.length) passe(M, extras, lumiereDe(CAM), false);     // trous, ancrages, boulons
+  if (betons.length){                                              // dalles opaques, puis murs / existant transparents
+    passe(M, betons.filter(o => o.a >= 1), lumiereDe(CAM), false);
+    const tr_ = betons.filter(o => o.a < 1);
+    if (tr_.length){ gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+      passe(M, tr_, lumiereDe(CAM), false); gl.depthMask(true); gl.disable(gl.BLEND); }
+  }
   if (fantomes.length){
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     passe(M, fantomes, lumiereDe(CAM), false);
@@ -658,6 +1236,7 @@ function rendu(){
     passe(M, [Object.assign({}, lotSel, {a: 0.30})], lumiereDe(CAM), false);       // à travers ce qui la cache
     gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
   }
+  majTriade();
   // petite fenêtre
   const el = $("mini");
   if (miniOn && !el.hidden){
@@ -677,7 +1256,7 @@ function rendu(){
   // étiquettes et mesures (calques HTML / SVG au-dessus)
   const cw = cv.clientWidth, ch = cv.clientHeight;
   const pris = [];                                // une étiquette ne cache jamais une autre : celles de trop attendent le zoom
-  for (const id of ["mini", "info"]){             // ni la petite fenêtre, ni les cartes d'info
+  for (const id of ["mini", "info", "fiche"]){             // ni la petite fenêtre, ni les cartes d'info
     const el = $(id); if (el.hidden || !el.childElementCount && id === "info") continue;
     const r = el.getBoundingClientRect(), rc = cv.getBoundingClientRect();
     pris.push([r.left - rc.left, r.top - rc.top, r.right - rc.left, r.bottom - rc.top]);
@@ -700,9 +1279,10 @@ function rendu(){
 const doigts = new Map();
 let geste = null, tap = null;
 cv.addEventListener("pointerdown", e => {
-  cv.setPointerCapture(e.pointerId);
+  try { cv.setPointerCapture(e.pointerId); } catch (_){}
   doigts.set(e.pointerId, {x: e.clientX, y: e.clientY});
   tap = doigts.size === 1 ? {x: e.clientX, y: e.clientY, t: Date.now(), bouge: false} : null;
+  if (doigts.size === 2){ const [a, b] = [...doigts.values()]; pivotSous((a.x + b.x) / 2, (a.y + b.y) / 2); }
   geste = null;
 });
 cv.addEventListener("pointermove", e => {
@@ -718,7 +1298,7 @@ cv.addEventListener("pointermove", e => {
   } else if (P.length >= 2){
     const m0 = [(avant[0].x + avant[1].x) / 2, (avant[0].y + avant[1].y) / 2], m1 = [(P[0].x + P[1].x) / 2, (P[0].y + P[1].y) / 2];
     const d0 = Math.hypot(avant[0].x - avant[1].x, avant[0].y - avant[1].y), d1 = Math.hypot(P[0].x - P[1].x, P[0].y - P[1].y);
-    if (d0 > 0 && d1 > 0) CAM.D = Math.max(50, Math.min(5e6, CAM.D * d0 / d1));
+    if (d0 > 0 && d1 > 0) zoomVers(d0 / d1, m1[0], m1[1]);
     pan(m1[0] - m0[0], m1[1] - m0[1]);
   }
   dessiner();
@@ -732,7 +1312,61 @@ function finDoigt(e){
 cv.addEventListener("pointerup", finDoigt);
 cv.addEventListener("pointercancel", e => { doigts.delete(e.pointerId); tap = null; });
 cv.addEventListener("contextmenu", e => e.preventDefault());
-cv.addEventListener("wheel", e => { e.preventDefault(); CAM.D = Math.max(50, Math.min(5e6, CAM.D * Math.exp(e.deltaY * 0.0012))); dessiner(); }, {passive: false});
+cv.addEventListener("wheel", e => { e.preventDefault(); if (performance.now() - tRoue > 400) pivotSous(e.clientX, e.clientY); tRoue = performance.now(); zoomVers(Math.exp(e.deltaY * 0.0012), e.clientX, e.clientY); dessiner(); }, {passive: false});
+/* ZOOM VERS LES DOIGTS (Jean-Julien 2026-12-01 : « je ne peux pas zoomer proche ») : on zoome vers le point sous les
+   doigts (avant : vers le centre de rotation - on n'arrivait jamais près de ce qu'on regardait) ; arrivé tout près
+   (80 mm), on AVANCE dans la direction du regard au lieu de s'arrêter. f < 1 : plus près. */
+/* ZOOM SUR CE QU'IL Y A SOUS LES DOIGTS (Jean-Julien 2026-12-01 : « le zoom est vraiment lent avec l'outil
+   mesurer ») : au début d'un pincement, le centre de rotation passe sur la pièce / la dalle VUE sous les doigts
+   (profondeur lue à ce pixel), sans bouger la vue - le zoom s'en approche à la bonne vitesse. Avant, en mesurant (pas
+   de pièce choisie), le centre restait loin devant ou derrière et le zoom avançait à petits pas. */
+function pivotSous(cx, cy){
+  if (!gl) return;
+  try {
+    const W = cv.width, H = cv.height, r = cv.getBoundingClientRect(), k = W / r.width;
+    const M = matrice(CAM, W / H), loin = CAM.D * 40;
+    const px = Math.round((cx - r.left) * k), py = Math.round(H - (cy - r.top) * k);
+    if (px < 0 || py < 0 || px >= W || py >= H) return;
+    rendreProfondeur(W, H, M, loin);
+    const q = new Uint8Array(4); gl.readPixels(px, py, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, q);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (!q[3]) return;                                 // le fond : rien sous les doigts
+    const w = (q[0] / 255 + q[1] / 65025 + q[2] / 16581375) * loin;
+    if (!(w > 1)) return;
+    const e = oeil(CAM), fw = [CAM.T[0] - e[0], CAM.T[1] - e[1], CAM.T[2] - e[2]], lf = Math.hypot(...fw);
+    for (let i = 0; i < 3; i++) fw[i] /= lf;
+    const rt = [fw[1], -fw[0], 0], lr = Math.hypot(...rt) || 1; rt[0] /= lr; rt[1] /= lr;
+    const up = [rt[1] * fw[2] - rt[2] * fw[1], rt[2] * fw[0] - rt[0] * fw[2], rt[0] * fw[1] - rt[1] * fw[0]];
+    const kk = 2 * Math.tan(CAM.fov / 2) / (r.height || 1), ox = (cx - r.left) - r.width / 2, oy = (cy - r.top) - r.height / 2;
+    let best = null;                                   // (sens des axes de l'écran : on garde celui qui retombe sous le doigt)
+    for (const sx of [1, -1]) for (const sy of [1, -1]){
+      const P = [0, 1, 2].map(i => e[i] + w * (fw[i] + rt[i] * ox * kk * sx + up[i] * oy * kk * sy));
+      const S = projeter(M, P, r.width, r.height); if (!S) continue;
+      const d = Math.hypot(S[0] - (cx - r.left), S[1] - (cy - r.top));
+      if (!best || d < best.d) best = {d, P};
+    }
+    if (!best || best.d > 4) return;
+    const P = best.P, d = [e[0] - P[0], e[1] - P[1], e[2] - P[2]], D = Math.hypot(...d);
+    if (D < 1) return;
+    CAM.T = P; CAM.D = D; CAM.yaw = Math.atan2(d[1], d[0]); CAM.pitch = Math.asin(Math.max(-1, Math.min(1, d[2] / D)));
+  } catch (_){}
+}
+let tRoue = 0;
+function zoomVers(f, cx, cy){
+  const r = cv.getBoundingClientRect(), ox = cx - (r.left + r.width / 2), oy = cy - (r.top + r.height / 2);
+  const DMIN = 80, D0 = CAM.D;
+  let D1 = Math.min(5e6, D0 * f);
+  if (D1 < DMIN){                                  // tout près : on avance (le centre de rotation avance aussi)
+    const av = (f < 1 ? Math.max(D0, DMIN) - D1 : 0), e = oeil(CAM);
+    const z = [CAM.T[0] - e[0], CAM.T[1] - e[1], CAM.T[2] - e[2]], l = Math.hypot(...z) || 1;
+    for (let i = 0; i < 3; i++) CAM.T[i] += z[i] / l * av;
+    D1 = Math.max(DMIN, Math.min(D0, D1));
+    if (D0 < DMIN) D1 = D0;
+  }
+  CAM.D = D1;
+  const g = D0 / D1;                               // le point sous les doigts reste sous les doigts
+  if (isFinite(g) && Math.abs(g - 1) > 1e-6) pan(ox * (1 - g), oy * (1 - g));
+}
 function pan(dx, dy){
   const k = 2 * CAM.D * Math.tan(CAM.fov / 2) / (cv.clientHeight || 1);
   const e = oeil(CAM), z = [e[0] - CAM.T[0], e[1] - CAM.T[1], e[2] - CAM.T[2]], l = Math.hypot(...z);
@@ -741,20 +1375,22 @@ function pan(dx, dy){
   for (let i = 0; i < 3; i++) CAM.T[i] += (-dx * x[i] + dy * y[i]) * k;
 }
 let fbo = null;
+function assurerFbo(W, H){
+  if (fbo && fbo.w === W && fbo.h === H) return;
+  if (fbo){ gl.deleteFramebuffer(fbo.f); gl.deleteTexture(fbo.t); gl.deleteRenderbuffer(fbo.d); }
+  const f = gl.createFramebuffer(), tx = gl.createTexture(), d = gl.createRenderbuffer();
+  gl.bindTexture(gl.TEXTURE_2D, tx); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, W, H);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tx, 0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d);
+  fbo = {f, t: tx, d, w: W, h: H};
+}
 function viser(cx, cy){                          // quelle pièce est sous le doigt (rendu des numéros en couleurs)
   if (!gl || !piecesL.length) return null;
   const W = cv.width, H = cv.height;
-  if (!fbo || fbo.w !== W || fbo.h !== H){
-    if (fbo){ gl.deleteFramebuffer(fbo.f); gl.deleteTexture(fbo.t); gl.deleteRenderbuffer(fbo.d); }
-    const f = gl.createFramebuffer(), tx = gl.createTexture(), d = gl.createRenderbuffer();
-    gl.bindTexture(gl.TEXTURE_2D, tx); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, W, H);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tx, 0);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d);
-    fbo = {f, t: tx, d, w: W, h: H};
-  }
+  assurerFbo(W, H);
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbo.f);
   gl.viewport(0, 0, W, H); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -774,12 +1410,164 @@ function viser(cx, cy){                          // quelle pièce est sous le do
 }
 function toucher(cx, cy){
   const p = viser(cx, cy);
-  if (etat.mes){ if (p) mesurer(p, cx, cy); return; }
-  etat.sel = p ? p.it : null; construireSel(); dessiner();
+  if (etat.mes){ mesurer(p, cx, cy); return; }
+  if (quincTouchee(cx, cy)) return;          // (accroche aussi à côté d'une pièce)
+  etat.sel = p ? p.it : null; etat.cible = "p"; construireSel(); dessiner();   // (une pièce touchée : fiche de la PIÈCE)
   carte(p);
+  if (p) pivoter(centre(p.coins));
+}
+/* TOUCHER UN ANCRAGE / UN BOULON (Jean-Julien 2026-12-01 : « pouvoir cliquer et savoir la sorte des ancrages ») : sa
+   tête à moins de 22 px du doigt -> une carte : « Ancrage : HILTI KWIK HUS-EZ 3/8"Ø x 3" » + combien de ce type */
+function quincTouchee(cx, cy){
+  if (!VUE || etat.iso) return false;
+  const J = (VUE.a && etat.ctx && JOB && JOB.A.includes(VUE.a)) ? JOB : VUE;     // (même base que construire())
+  if (!J.H || !J.HT) return false;
+  const r = cv.getBoundingClientRect(), M = matrice(CAM, cv.width / cv.height), H = J.H;
+  let best = null;
+  for (let i = 0, n = 0; i + 9 < H.length; i += 10, n++){
+    const ax = [H[i + 4] / 1000, H[i + 5] / 1000, H[i + 6] / 1000], tp = H[i + 9], d = H[i + 7];
+    const anc_ = H[i] === 0 || H[i] === 4;
+    const k = H[i] === 0 ? -(tp + Math.max(3, 0.2 * d)) : H[i] === 4 ? -tp : -0.3 * d;      // la tête (côté visible)
+    const P = projeter(M, [H[i + 1] - O[0] + ax[0] * k, H[i + 2] - O[1] + ax[1] * k, H[i + 3] - O[2] + ax[2] * k], r.width, r.height);
+    if (!P) continue;
+    // (seulement s'il est ASSEZ GROS à l'écran : vue d'ensemble, toucher donne la pièce comme avant)
+    const kd = -k + 2 * d, Q = projeter(M, [H[i + 1] - O[0] + ax[0] * kd, H[i + 2] - O[1] + ax[1] * kd, H[i + 3] - O[2] + ax[2] * kd], r.width, r.height);
+    const C = projeter(M, [H[i + 1] - O[0] + (ax[1] ? d : 0), H[i + 2] - O[1] + (ax[1] ? 0 : d), H[i + 3] - O[2]], r.width, r.height);
+    const Pc = projeter(M, [H[i + 1] - O[0], H[i + 2] - O[1], H[i + 3] - O[2]], r.width, r.height);
+    const taille = Pc && C ? Math.hypot(C[0] - Pc[0], C[1] - Pc[1]) : 0;
+    if (taille < 6) continue;
+    const dd = Math.hypot(P[0] - (cx - r.left), P[1] - (cy - r.top));
+    if (dd < Math.max(12, Math.min(22, 2 * taille)) && (!best || dd < best.dd)) best = {dd, n, so: anc_ ? 0 : 1};
+  }
+  if (!best) return false;
+  const nom = (J.HN || [])[J.HT[best.n]] || "?";
+  const memes = J.HT.filter((x, j) => x === J.HT[best.n] && ((H[j * 10] === 0 || H[j * 10] === 4) === (best.so === 0))).length;
+  etat.sel = null; construireSel(); carte(null);
+  carteTexte((best.so === 0 ? t("ancrage") : t("boulon")) + " : " + nom);
+  carteTexte(t("dansLaJobN")(memes), true);
+  dessiner();
+  return true;
+}
+/* POINT DE ROTATION AU CENTRE DE LA SÉLECTION (Jean-Julien 2026-11-27) : l'œil reste en place, la vue se tourne
+   doucement vers la pièce choisie, qui devient le centre de rotation et de zoom */
+let animPiv = 0;
+function pivoter(c){
+  const e = oeil(CAM), d = [e[0] - c[0], e[1] - c[1], e[2] - c[2]], D = Math.hypot(...d);
+  if (D < 1) return;
+  const fin = {T: c.slice(), D, yaw: Math.atan2(d[1], d[0]), pitch: Math.asin(Math.max(-1, Math.min(1, d[2] / D)))};
+  const dep = {T: CAM.T.slice(), D: CAM.D, yaw: CAM.yaw, pitch: CAM.pitch};
+  let dy = fin.yaw - dep.yaw; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI;
+  const t0 = performance.now(), id = ++animPiv;
+  const pas = now => {
+    if (id !== animPiv) return;
+    const k = Math.min(1, (now - t0) / 280), s = k * k * (3 - 2 * k);
+    // on garde l'œil fixe : on interpole la direction regardée, puis on replace la cible
+    const T = [0, 1, 2].map(i => dep.T[i] + (fin.T[i] - dep.T[i]) * s);
+    const yaw = dep.yaw + dy * s, pitch = dep.pitch + (fin.pitch - dep.pitch) * s, Dk = dep.D + (fin.D - dep.D) * s;
+    CAM.yaw = yaw; CAM.pitch = pitch; CAM.D = Dk;
+    const cp = Math.cos(pitch);
+    CAM.T = [e[0] - Dk * cp * Math.cos(yaw), e[1] - Dk * cp * Math.sin(yaw), e[2] - Dk * Math.sin(pitch)];
+    if (k >= 1) CAM.T = T.map((v, i) => fin.T[i]);
+    dessiner();
+    if (k < 1) requestAnimationFrame(pas);
+  };
+  requestAnimationFrame(pas);
 }
 
 /* ================================================================ mesurer (accroché aux coins) */
+/* ACCROCHAGE DES MESURES (Jean-Julien 2026-11-29 : « les snaps quand je mesure ne fonctionnent pas très bien ») :
+   - on cherche autour du doigt (≈ 34 px) sur TOUTES les pièces, pas seulement celle touchée ;
+   - SEULEMENT CE QUI EST VU : un coin caché derrière une aile, une âme ou une autre pièce est ignoré
+     (rendu de la profondeur hors écran, comparé à la distance du coin) ;
+   - priorité : coin, puis milieu d'arête, puis point sur une arête ; à distance égale le coin gagne ;
+   - rien d'assez proche : le coin le plus proche de la pièce touchée (comme avant). */
+function rendreProfondeur(W, H, M, loin){
+  assurerFbo(W, H);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo.f);
+  gl.viewport(0, 0, W, H); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(PG.prof);
+  gl.uniformMatrix4fv(gl.getUniformLocation(PG.prof, "M"), false, M);
+  gl.uniform1f(gl.getUniformLocation(PG.prof, "loin"), loin);
+  for (const o of lots){ attrib(PG.prof, "p", o.p); gl.drawArrays(gl.TRIANGLES, 0, o.nv); }
+  for (const o of betons){ if (o.a >= 0.9){ attrib(PG.prof, "p", o.p); gl.drawArrays(gl.TRIANGLES, 0, o.nv); } }
+}
+function accrocher(cx, cy, pTouche){
+  if (!gl || !(piecesL.length || betonsL.length)) return null;
+  const W = cv.width, H = cv.height, r = cv.getBoundingClientRect(), k = W / r.width;
+  const M = matrice(CAM, W / H), loin = CAM.D * 40;
+  const tout_ = piecesL.concat(betonsL);                   // pièces + dalles et murs
+  const R = 34, Rd = Math.ceil((R + 4) * k);                // rayon de recherche (px CSS) et du bloc lu (px réels)
+  const tx = (cx - r.left), ty = (cy - r.top);
+  const bx0 = Math.max(0, Math.round(tx * k) - Rd), by0 = Math.max(0, Math.round(H - ty * k) - Rd);
+  const bw = Math.min(W - bx0, 2 * Rd + 1), bh = Math.min(H - by0, 2 * Rd + 1);
+  let prof = null;
+  try {
+    rendreProfondeur(W, H, M, loin);
+    prof = new Uint8Array(bw * bh * 4);
+    gl.readPixels(bx0, by0, bw, bh, gl.RGBA, gl.UNSIGNED_BYTE, prof);
+  } catch (e){ prof = null; }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  dessiner();
+  // distance (à l'œil) vue à l'écran au pixel (x, y CSS) ; Infinity = rien (le fond)
+  const vue = (x, y) => {
+    const px = Math.round(x * k) - bx0, py = Math.round(H - y * k) - by0;
+    if (px < 0 || py < 0 || px >= bw || py >= bh) return null;
+    const i = (py * bw + px) * 4;
+    if (!prof[i + 3]) return Infinity;
+    return (prof[i] / 255 + prof[i + 1] / 65025 + prof[i + 2] / 16581375) * loin;
+  };
+  const wDe = c => M[3] * c[0] + M[7] * c[1] + M[11] * c[2] + M[15];
+  const visible = (c, s) => {
+    if (!prof) return true;
+    const w = wDe(c); let pire = -1;
+    for (const [dx, dy] of [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]){     // (un coin est sur un bord : on
+      const v = vue(s[0] + dx, s[1] + dy);                                              //  regarde aussi à côté)
+      if (v === null) return true;
+      pire = Math.max(pire, v);
+    }
+    return w <= pire + Math.max(3, w * 0.004);
+  };
+  let best = null;
+  const essai = (c, s, dd, genre, pen) => {
+    const sc = dd + pen;
+    if (dd > R || (best && sc >= best.sc)) return;
+    if (!visible(c, s)) return;
+    best = {c, sc, genre};
+  };
+  for (const p of tout_){
+    for (const c of p.coins){
+      const s = projeter(M, c, r.width, r.height); if (!s) continue;
+      const dd = Math.hypot(s[0] - tx, s[1] - ty); if (dd <= R) essai(c, s, dd, "coin", 0);
+    }
+  }
+  const coin = best;
+  for (const p of tout_){
+    for (const [a, b] of p.ar || []){
+      const sa = projeter(M, a, r.width, r.height), sb = projeter(M, b, r.width, r.height); if (!sa || !sb) continue;
+      const ex = sb[0] - sa[0], ey = sb[1] - sa[1], L2 = ex * ex + ey * ey;
+      if (L2 < 4) continue;
+      // boîte rapide : l'arête passe-t-elle près du doigt ?
+      if (Math.min(sa[0], sb[0]) > tx + R || Math.max(sa[0], sb[0]) < tx - R || Math.min(sa[1], sb[1]) > ty + R || Math.max(sa[1], sb[1]) < ty - R) continue;
+      const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], sm = projeter(M, m, r.width, r.height);
+      if (sm) essai(m, sm, Math.hypot(sm[0] - tx, sm[1] - ty), "milieu", 6);
+      let t = ((tx - sa[0]) * ex + (ty - sa[1]) * ey) / L2; t = Math.max(0, Math.min(1, t));
+      const wa = wDe(a), wb = wDe(b), t3 = t * wa / (t * wa + (1 - t) * wb || 1);     // (perspective : t écran -> t 3D)
+      const q = [a[0] + (b[0] - a[0]) * t3, a[1] + (b[1] - a[1]) * t3, a[2] + (b[2] - a[2]) * t3], sq = projeter(M, q, r.width, r.height);
+      if (sq) essai(q, sq, Math.hypot(sq[0] - tx, sq[1] - ty), "arete", 14);
+    }
+  }
+  if (coin && best && best.genre !== "coin" && coin.sc <= best.sc + 10) best = coin;   // un coin proche gagne
+  if (best) return best;
+  if (!pTouche) return null;
+  let bc = null, bd = 1e9;                                  // rien de vu assez près : coin le plus proche de la pièce
+  for (const c of pTouche.coins){
+    const s = projeter(M, c, r.width, r.height); if (!s) continue;
+    const dd = Math.hypot(s[0] - tx, s[1] - ty); if (dd < bd){ bd = dd; bc = c; }
+  }
+  return bc ? {c: bc, sc: bd, genre: "coin"} : null;
+}
+
 function pieds(mm){
   const tt = Math.round(Math.abs(mm) / 25.4 * 16), pi = Math.floor(tt / 192), r = tt - pi * 192;
   const po = Math.floor(r / 16); let n = r % 16, d = 16;
@@ -790,21 +1578,17 @@ const imp = () => reglage("unites", "imp") === "imp";
 function mesurer(p, cx, cy){
   const n = etat.mes === "a" ? 3 : 2;
   if (etat.pts.length >= n) etat.pts = [];
-  const r = cv.getBoundingClientRect(), M = matrice(CAM, cv.width / cv.height);
-  let best = null, bd = 1e9;
-  for (const c of p.coins){
-    const s = projeter(M, c, r.width, r.height); if (!s) continue;
-    const dd = Math.hypot(s[0] - (cx - r.left), s[1] - (cy - r.top));
-    if (dd < bd){ bd = dd; best = c; }
-  }
-  if (!best) return;
+  const acc = accrocher(cx, cy, p);
+  if (!acc) return;
+  const best = acc.c;
   etat.pts.push(best);
+  etat.accs = (etat.pts.length === 1 ? [] : (etat.accs || [])).concat([acc.genre]);
   if (n === 3){
     if (etat.pts.length === 3) carteAngle(angle3(etat.pts));
     else carteTexte(t(etat.pts.length === 1 ? "sommet" : "troisieme"));
   } else if (etat.pts.length === 2){
     const [a, b] = etat.pts, d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-    carteMesure(d, Math.hypot(b[0] - a[0], b[1] - a[1]), Math.abs(b[2] - a[2]));
+    carteMesure(d, Math.hypot(b[0] - a[0], b[1] - a[1]), Math.abs(b[2] - a[2]), [b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
   } else carteTexte(t("deuxiemePoint"));
   dessiner();
 }
@@ -835,7 +1619,16 @@ function dessinerMesure(M, cw, ch){
     pa.setAttribute("d", `M${B[0] + rr * Math.cos(a0)},${B[1] + rr * Math.sin(a0)} A${rr},${rr} 0 0 ${da > 0 ? 1 : 0} ${B[0] + rr * Math.cos(a0 + da)},${B[1] + rr * Math.sin(a0 + da)}`);
     pa.setAttribute("fill", "none"); pa.setAttribute("stroke", "#fff"); pa.setAttribute("stroke-width", "2"); s.append(pa);
   }
-  for (const q of P){ if (!q) continue; const c = document.createElementNS(NS, "circle"); c.setAttribute("cx", q[0]); c.setAttribute("cy", q[1]); c.setAttribute("r", "6"); c.setAttribute("fill", "#d67a3a"); c.setAttribute("stroke", "#fff"); c.setAttribute("stroke-width", "1.5"); s.append(c); }
+  // marque selon l'accrochage (comme AutoCAD) : carré = coin, triangle = milieu, losange = sur l'arête
+  P.forEach((q, i) => {
+    if (!q) return;
+    const g = (etat.accs || [])[i] || "coin", x = q[0], y = q[1], e = 7;
+    const pts = g === "milieu" ? [[x, y - e], [x + e, y + e * 0.8], [x - e, y + e * 0.8]]
+      : g === "arete" ? [[x, y - e], [x + e, y], [x, y + e], [x - e, y]]
+      : [[x - e * 0.8, y - e * 0.8], [x + e * 0.8, y - e * 0.8], [x + e * 0.8, y + e * 0.8], [x - e * 0.8, y + e * 0.8]];
+    const c = document.createElementNS(NS, "polygon"); c.setAttribute("points", pts.map(p => p.join(",")).join(" "));
+    c.setAttribute("fill", "#d67a3a"); c.setAttribute("stroke", "#fff"); c.setAttribute("stroke-width", "1.5"); s.append(c);
+  });
   if (etat.mes === "a" && P.length === 3 && P[0] && P[1] && P[2]){
     if (!lab){ lab = document.createElement("div"); lab.id = "etqMes"; lab.className = "etq mes"; $("etiquettes").append(lab); }
     lab.textContent = deg(angle3(etat.pts));
@@ -843,40 +1636,450 @@ function dessinerMesure(M, cw, ch){
     lab.style.transform = `translate(${B[0] + m[0] / lm * 52}px,${B[1] + m[1] / lm * 52}px) translate(-50%,-50%)`;
   } else if (etat.mes !== "a" && P.length === 2 && P[0] && P[1]){
     if (!lab){ lab = document.createElement("div"); lab.id = "etqMes"; lab.className = "etq mes"; $("etiquettes").append(lab); }
-    const [a, b] = etat.pts; lab.textContent = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])) + " mm";
+    const [a, b] = etat.pts; lab.textContent = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])) + " mm";   // (X, Y, Z : dans la carte)
     lab.style.transform = `translate(${(P[0][0] + P[1][0]) / 2}px,${(P[0][1] + P[1][1]) / 2}px) translate(-50%,-140%)`;
   } else if (lab) lab.remove();
 }
 
+/* ================================================================ ANNOTER ET ENVOYER (Jean-Julien 2026-11-29 :
+   « une fonction toujours disponible dans la navigation 3D pour faire des annotations et un bouton Envoyer ») :
+   le crayon (en bas à droite) fige la vue ; on dessine au doigt ; « Envoyer » fait UNE image (la 3D + les numéros
+   + les cotes + les traits) et ouvre le menu Partager du téléphone (choisir Claude). Si le partage n'est pas
+   permis (dans claude.ai), l'image s'affiche : appui long dessus pour la partager ou l'enregistrer. */
+(function initAnnot(){
+  const bC = $("bCrayon"), ca = $("annot"), barre = $("annotBarre"); if (!bC || !ca || !barre) return;
+  const V_ANN = "1.0.45";
+  const COUL = ["#ff3b30", "#ffd60a", "#32d74b", "#0a84ff", "#ffffff"];
+  /* ZOOM, DÉFAIRE, LIGNE DROITE (Jean-Julien 2026-12-01 : « quand j'annote, j'aimerais pouvoir zoomer, faire
+     undo, une ligne droite ») : à l'ouverture du crayon, la vue est FIGÉE dans une image en haute définition (3D +
+     numéros + cotes + repère) ; 1 doigt dessine, 2 doigts zooment (jusqu'à 6x) et déplacent cette image ; les traits
+     sont gardés dans les coordonnées de l'image (ils suivent le zoom) ; « ↶ Défaire » enlève le dernier trait ;
+     « ╱ Ligne droite » : le trait va du point touché au point relâché (aimanté à l'horizontale, à la verticale et à
+     45° à 4° près). L'image envoyée est la vue complète, avec tous les traits. */
+  let traits = [], cour = null, ic = 0, actif = false, droite = false;
+  let snap = null, snapK = 1, etqF = [];                     // image figée ; px de l'image par px CSS de la scène
+  const Z = {s: 1, x: 0, y: 0};                   // écran = Z.s * image + (Z.x, Z.y)   (px CSS)
+  const ptrs = new Map(); let pinch = null;
+  const ctx = ca.getContext("2d");
+  const taille = () => { const r = ca.getBoundingClientRect(), k = window.devicePixelRatio || 1;
+    ca.width = Math.max(1, Math.round(r.width * k)); ca.height = Math.max(1, Math.round(r.height * k)); peindre(); };
+  function peindre(){
+    const r = ca.getBoundingClientRect(), kd = ca.width / (r.width || 1);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, ca.width, ca.height);
+    ctx.setTransform(kd * Z.s, 0, 0, kd * Z.s, kd * Z.x, kd * Z.y);
+    for (const s of traits.concat(cour ? [cour] : [])) dessinerTrait(ctx, s, 1);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // la 3D, les numéros et les cotes sous le crayon : re-dessinés au zoom (nets)
+    const zn_ = Z.s > 1.001 ? {s: Z.s, tx: Z.s - 1 + 2 * Z.x / (r.width || 1), ty: 1 - Z.s - 2 * Z.y / (r.height || 1)} : null;
+    if (JSON.stringify(zn_) !== JSON.stringify(ZOOM2D)){ ZOOM2D = zn_; dessiner(); }
+    const b11 = $("a11"); if (b11) b11.hidden = Z.s < 1.01;
+  }
+  function dessinerTrait(c, s, k){
+    if (s.p.length < 1) return;
+    c.strokeStyle = s.c; c.lineWidth = (s.w || 4) * k; c.lineCap = "round"; c.lineJoin = "round";
+    c.beginPath(); c.moveTo(s.p[0][0] * k, s.p[0][1] * k);
+    for (const q of s.p.slice(1)) c.lineTo(q[0] * k, q[1] * k);
+    if (s.p.length === 1 || (s.p.length === 2 && s.p[0][0] === s.p[1][0] && s.p[0][1] === s.p[1][1])) c.lineTo(s.p[0][0] * k + 0.1, s.p[0][1] * k);
+    c.stroke();
+  }
+  // une étiquette de la vue figée : même taille à tous les zooms, son centre suit le zoom (les cartes d'info restent
+  // à leur place) ; k : px du canvas par px CSS
+  function dessinerEtq(c, e, k, z){
+    const cx = e.carte ? e.x + e.w / 2 : z.x + z.s * (e.x + e.w / 2), cy = e.carte ? e.y + e.h / 2 : z.y + z.s * (e.y + e.h / 2);
+    const x = (cx - e.w / 2) * k, y = (cy - e.h / 2) * k, w = e.w * k, h = e.h * k;
+    c.fillStyle = "rgba(20,23,28,.9)"; c.strokeStyle = e.bord; c.lineWidth = 1.5 * k;
+    c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, 6 * k); else c.rect(x, y, w, h); c.fill(); c.stroke();
+    c.fillStyle = e.coul; c.textBaseline = "middle";
+    const lh = Math.min(h / Math.max(1, e.lignes.length), e.fs * 1.5 * k);
+    c.font = `600 ${e.fs * k}px ui-monospace, Menlo, monospace`;
+    e.lignes.forEach((l, i) => c.fillText(l, x + 6 * k, y + lh * (i + 0.5) + (h - lh * e.lignes.length) / 2, w - 10 * k));
+  }
+  // la vue figée, rendue en haute définition (3x l'écran, 2600 px max) : le zoom reste net
+  function figer(){
+    const sc = cv.parentElement.getBoundingClientRect(), w0 = cv.width, h0 = cv.height;
+    const R = Math.max(1, Math.min(3, 2048 / Math.max(sc.width || 1, sc.height || 1)));
+    try {
+      cv.width = Math.round(cv.clientWidth * R); cv.height = Math.round(cv.clientHeight * R);
+      // (le téléphone peut donner une image 3D PLUS PETITE que demandé : la 3D était alors coupée par le fond noir
+      //  au zoom - Jean-Julien 2026-12-01, photo. On se règle sur la taille vraiment obtenue.)
+      const bw_ = gl.drawingBufferWidth || cv.width, bh_ = gl.drawingBufferHeight || cv.height;
+      const f_ = Math.min(1, bw_ / cv.width, bh_ / cv.height);
+      if (f_ < 0.999){ cv.width = Math.max(1, Math.floor(cv.width * f_)); cv.height = Math.max(1, Math.floor(cv.height * f_)); }
+      etqF = []; snap = composer([], 1e9, etqF); ajouterRepere(snap); snapK = snap.width / (sc.width || 1);
+    } catch (e){ snap = null; snapK = 1; }
+    cv.width = w0; cv.height = h0; aDessiner = false; dessiner();
+  }
+  const majCouleur = () => { $("aCouleur").style.background = COUL[ic]; };
+  const majDroite = () => { $("aDroite").classList.toggle("on", droite); };
+  function ouvrir(o){
+    actif = o; bC.classList.toggle("on", o);
+    if (o){ Z.s = 1; Z.x = Z.y = 0; ZOOM2D = null; figer(); }
+    else { snap = null; ptrs.clear(); pinch = null; $("a11").hidden = true; $("annotChoix").hidden = true; ZOOM2D = null; dessiner(); }
+    ca.hidden = !o; barre.hidden = !o;
+    if (o){ taille(); majCouleur(); majDroite(); toastAnn(t("annAide"), 3500); }
+  }
+  // (la version du crayon, visible dans sa barre : pour savoir quelle version tourne sur le téléphone)
+  { const sv_ = document.createElement("span"); sv_.className = "aVer"; sv_.textContent = "v" + V_ANN; barre.append(sv_); }
+  // LES LIENS VERS CLAUDE SONT PRÉPARÉS DÈS LE CHARGEMENT DE LA PAGE (la 1re demande peut prendre plusieurs
+  // secondes : elle est faite bien avant qu'on touche « Envoyer ») ; tCap : le temps que chacun a pris
+  const DANS_CLAUDE = typeof claude !== "undefined" && !!claude.use;
+  const capP = {}, tCap = {}, tCharge = performance.now();
+  const cap = n => capP[n] || (capP[n] = DANS_CLAUDE
+    ? Promise.resolve().then(() => claude.use(n)).catch(() => null).then(v => { tCap[n] = [Math.round(performance.now() - tCharge), !!v]; return v; })
+    : Promise.resolve(null));
+  if (DANS_CLAUDE){ cap("db"); cap("assets"); }
+  bC.onclick = () => ouvrir(!actif);
+  $("aFermer").onclick = () => { traits = []; cour = null; ouvrir(false); };
+  $("aAnnuler").onclick = () => { traits.pop(); peindre(); };
+  $("aEffacer").onclick = () => { traits = []; peindre(); };
+  $("aCouleur").onclick = () => { ic = (ic + 1) % COUL.length; majCouleur(); };
+  $("aDroite").onclick = () => { droite = !droite; majDroite(); };
+  $("a11").onclick = () => { Z.s = 1; Z.x = Z.y = 0; peindre(); };
+  const ecran = e => { const r = ca.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const img = P => [(P[0] - Z.x) / Z.s, (P[1] - Z.y) / Z.s];
+  function aimanter(a, b){                        // ligne droite : horizontale, verticale ou à 45° à 4° près
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 1) return b;
+    const ang = Math.atan2(dy, dx), pas = Math.PI / 4, r = Math.round(ang / pas) * pas;
+    return Math.abs(ang - r) < 4 * Math.PI / 180 ? [a[0] + L * Math.cos(r), a[1] + L * Math.sin(r)] : b;
+  }
+  function borner(){                              // l'image couvre toujours l'écran
+    const r = ca.getBoundingClientRect();
+    Z.s = Math.min(25, Math.max(1, Z.s));
+    Z.x = Math.min(0, Math.max(r.width * (1 - Z.s), Z.x)); Z.y = Math.min(0, Math.max(r.height * (1 - Z.s), Z.y));
+  }
+  function debutPinch(){
+    const [a, b] = [...ptrs.values()], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    return {d0: Math.max(10, Math.hypot(b[0] - a[0], b[1] - a[1])), s0: Z.s, q: img(m)};
+  }
+  function majPinch(){
+    const [a, b] = [...ptrs.values()], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    Z.s = pinch.s0 * Math.hypot(b[0] - a[0], b[1] - a[1]) / pinch.d0;
+    Z.s = Math.min(25, Math.max(1, Z.s));
+    Z.x = m[0] - Z.s * pinch.q[0]; Z.y = m[1] - Z.s * pinch.q[1]; borner();
+  }
+  ca.addEventListener("pointerdown", e => {
+    try { ca.setPointerCapture(e.pointerId); } catch (_){}
+    ptrs.set(e.pointerId, ecran(e));
+    if (ptrs.size >= 2){                          // 2e doigt : zoom (le trait commencé est abandonné)
+      cour = null; if (snap && ptrs.size === 2) pinch = debutPinch(); peindre(); return;
+    }
+    const p = img(ecran(e));
+    cour = {c: COUL[ic], w: 4 / Z.s, d: droite, p: droite ? [p, p] : [p]}; peindre();
+  });
+  ca.addEventListener("pointermove", e => {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, ecran(e));
+    if (pinch && ptrs.size >= 2){ majPinch(); peindre(); return; }
+    if (!cour) return;
+    const p = img(ecran(e));
+    if (cour.d) cour.p[1] = aimanter(cour.p[0], p); else cour.p.push(p);
+    peindre();
+  });
+  const fin = e => {
+    ptrs.delete(e.pointerId);
+    if (pinch){ if (ptrs.size < 2) pinch = null; return; }
+    if (cour && ptrs.size === 0){ traits.push(cour); cour = null; peindre(); }
+  };
+  ca.addEventListener("pointerup", fin); ca.addEventListener("pointercancel", fin);
+  window.addEventListener("resize", () => { if (actif){ borner(); taille(); } });
+  // l'image : 3D (rendue maintenant) + étiquettes + cotes + traits ; 1600 px max
+  let nEtq = 0;
+  function composer(mesTraits, maxPx, etqs){
+    const sc = cv.parentElement.getBoundingClientRect(), rc = cv.getBoundingClientRect(), k = cv.width / rc.width;
+    const W = Math.round(sc.width * k), H = Math.round(sc.height * k);
+    const s_ = Math.min(1, (maxPx || 1600) / Math.max(W, H));
+    const out = document.createElement("canvas"); out.width = Math.round(W * s_); out.height = Math.round(H * s_);
+    const c = out.getContext("2d"); c.scale(s_, s_);
+    c.fillStyle = "#14171c"; c.fillRect(0, 0, W, H);
+    try { aDessiner = true; rendu(); c.drawImage(cv, (rc.left - sc.left) * k, (rc.top - sc.top) * k, cv.width, cv.height); } catch (e){}
+    // cotes (lignes de mesure)
+    try {
+      const M = matrice(CAM, cv.width / cv.height), P = (etat.pts || []).map(p => projeter(M, p, rc.width, rc.height));
+      c.strokeStyle = "#d67a3a"; c.lineWidth = 2.5 * k;
+      for (let i = 0; i + 1 < P.length; i++) if (P[i] && P[i + 1]){ c.beginPath(); c.moveTo((P[i][0] + rc.left - sc.left) * k, (P[i][1] + rc.top - sc.top) * k); c.lineTo((P[i + 1][0] + rc.left - sc.left) * k, (P[i + 1][1] + rc.top - sc.top) * k); c.stroke(); }
+    } catch (e){}
+    // étiquettes (numéros des pièces, cote) et cartes d'info VISIBLES (une étiquette cachée par une autre a
+    // « visibility: hidden » : elle n'est pas dessinée - elles se superposaient dans l'image)
+    c.textBaseline = "middle";
+    const stC = {};                                   // (style lu une fois par sorte d'étiquette)
+    nEtq = 0;
+    for (const el of document.querySelectorAll("#etiquettes .etq, #info .card")){
+      if (el.hidden || el.style.visibility === "hidden") continue;
+      const r = el.getBoundingClientRect(); if (!r.width || el.offsetParent === null) continue;
+      const x = (r.left - sc.left) * k, y = (r.top - sc.top) * k, w = r.width * k, h = r.height * k;
+      if (x + w < 0 || y + h < 0 || x > W || y > H) continue;
+      nEtq++;
+      const carte = el.classList.contains("card");
+      const st = stC[el.className] || (stC[el.className] = getComputedStyle(el));
+      if (etqs){                                  // (vue figée du crayon : dessinées par-dessus, à leur taille)
+        etqs.push({x: r.left - sc.left, y: r.top - sc.top, w: r.width, h: r.height, carte, bord: st.borderTopColor || "#4fb3ff",
+                   coul: st.color || "#e7e9ec", fs: parseFloat(st.fontSize) || 12,
+                   lignes: ((carte ? el.innerText : el.textContent) || "").split("\n").filter(Boolean)});
+        continue;
+      }
+      c.fillStyle = "rgba(20,23,28,.9)"; c.strokeStyle = st.borderTopColor || "#4fb3ff"; c.lineWidth = 1.5 * k;
+      c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, 6 * k); else c.rect(x, y, w, h); c.fill(); c.stroke();
+      c.fillStyle = st.color || "#e7e9ec";
+      const lignes = ((carte ? el.innerText : el.textContent) || "").split("\n").filter(Boolean);
+      const fs = parseFloat(st.fontSize) || 12, lh = Math.min(h / Math.max(1, lignes.length), fs * 1.5 * k);
+      c.font = `600 ${fs * k}px ui-monospace, Menlo, monospace`;
+      lignes.forEach((l, i) => c.fillText(l, x + 6 * k, y + lh * (i + 0.5) + (h - lh * lignes.length) / 2, w - 10 * k));
+    }
+    // les traits
+    for (const s of mesTraits) dessinerTrait(c, s, k);
+    return out;
+  }
+  // le repère XYZ (X+, Y-...) aussi dans l'image : pour dire « déplace en X+34 » sans se tromper de côté
+  function ajouterRepere(out){
+    try {
+      const sv = $("triade"); if (!sv || !sv.innerHTML) return;
+      const sc = cv.parentElement.getBoundingClientRect(), r = sv.getBoundingClientRect(), k = out.width / sc.width;
+      const c = out.getContext("2d"), vb = sv.viewBox.baseVal, f = r.width / vb.width * k;
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+      const ox = (r.left - sc.left) * k - vb.x * f, oy = (r.top - sc.top) * k - vb.y * f;
+      c.fillStyle = "rgba(20,23,28,.6)"; c.beginPath(); c.arc(ox, oy, r.width / 2 * k, 0, 7); c.fill();
+      for (const e of sv.children){
+        c.globalAlpha = parseFloat(e.getAttribute("opacity") || "1");
+        if (e.tagName === "line"){
+          c.strokeStyle = e.getAttribute("stroke"); c.lineWidth = parseFloat(e.getAttribute("stroke-width") || "2") * f; c.lineCap = "round";
+          const da = e.getAttribute("stroke-dasharray"); c.setLineDash(da ? da.split(/[ ,]+/).map(v => parseFloat(v) * f) : []);
+          c.beginPath(); c.moveTo(ox + parseFloat(e.getAttribute("x1")) * f, oy + parseFloat(e.getAttribute("y1")) * f);
+          c.lineTo(ox + parseFloat(e.getAttribute("x2")) * f, oy + parseFloat(e.getAttribute("y2")) * f); c.stroke();
+        } else if (e.tagName === "text"){
+          c.fillStyle = e.getAttribute("fill"); c.font = `700 ${parseFloat(e.getAttribute("font-size") || "12") * f}px sans-serif`;
+          c.textAlign = "center"; c.textBaseline = "alphabetic";
+          c.fillText(e.textContent, ox + parseFloat(e.getAttribute("x")) * f, oy + parseFloat(e.getAttribute("y")) * f);
+        }
+      }
+      c.restore();
+    } catch (e){}
+  }
+  // l'image envoyée : la vue figée (vue complète) + tous les traits, 1600 px max
+  function avecTraits(base, mesTraits, etq_){
+    const s_ = Math.min(1, 1600 / Math.max(base.width, base.height));
+    const out = document.createElement("canvas"); out.width = Math.round(base.width * s_); out.height = Math.round(base.height * s_);
+    const c = out.getContext("2d"); c.drawImage(base, 0, 0, out.width, out.height);
+    for (const e of etq_) dessinerEtq(c, e, snapK * s_, {s: 1, x: 0, y: 0});
+    for (const s of mesTraits) dessinerTrait(c, s, snapK * s_);
+    return out;
+  }
+  // JPEG en texte (data URL) d'au plus ~215 000 caractères : il entre dans UN document de la base de la page
+  function encoder(out){
+    let cvs = out, q = 0.8, url = cvs.toDataURL("image/jpeg", q), n = 0;
+    while (url.length > 215000 && n++ < 8){
+      if (q > 0.55) q -= 0.15;
+      else { const c2 = document.createElement("canvas"); c2.width = Math.round(cvs.width * 0.8); c2.height = Math.round(cvs.height * 0.8);
+             c2.getContext("2d").drawImage(cvs, 0, 0, c2.width, c2.height); cvs = c2; }
+      url = cvs.toDataURL("image/jpeg", q);
+    }
+    return url;
+  }
+  function enBlob(url){
+    const b = atob(url.slice(url.indexOf(",") + 1)), u = new Uint8Array(b.length);
+    for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+    return new Blob([u], {type: "image/jpeg"});
+  }
+  const sec = ms => (ms / 1000).toFixed(1).replace(".", ",") + " s";
+  /* ENVOYER (Jean-Julien 2026-11-30 : « encore trop long, 10 s et plus », « le problème persiste ») :
+     1) AU CLIC, tout de suite : le crayon se ferme et « Envoi… » s'affiche (aucune attente avant) ;
+     2) à l'image suivante : la photo est faite (JPEG léger) ;
+     3) elle part vers Claude par DEUX CHEMINS EN MÊME TEMPS (la base de la page et le dépôt de fichiers) :
+        « ✓ Envoyé » s'affiche dès que le PREMIER a fini ;
+     4) les temps de chaque étape sont notés dans la base (annot/diag) : Claude les lit avec la photo. */
+  let envoiEnCours = false;
+  /* À QUI (Jean-Julien 2026-12-01 : « je veux que le bouton Envoyer offre d'envoyer la photo par courriel, par texto
+     ou par Messenger ») : « Envoyer » ouvre 2 choix - « À Claude » (dans Claude seulement) et « Courriel · Texto ·
+     Messenger… » = le menu Partager du téléphone avec l'image jointe (Gmail, Messages, Messenger...). Si le
+     téléphone refuse le partage (dans l'appli Claude), l'image est enregistrée et on dit de la joindre. */
+  const choix = $("annotChoix");
+  $("aEnvoyer").onclick = () => { if (envoiEnCours) return; $("aAClaude").hidden = !DANS_CLAUDE; choix.hidden = !choix.hidden; };
+  $("aAClaude").onclick = () => envoyer(false);
+  $("aPartager").onclick = () => envoyer(true);
+  function envoyer(partage){
+    choix.hidden = true;
+    if (envoiEnCours) return;
+    envoiEnCours = true;
+    const tClic = performance.now(), mesTraits = traits.slice(), snap_ = snap, etqS_ = etqF;
+    traits = []; cour = null; ouvrir(false); toastAnn(t("annEnvoi"), 60000);
+    requestAnimationFrame(() => {
+      let url, blob, dims;
+      const tA = performance.now();
+      try { const out = snap_ ? avecTraits(snap_, mesTraits, etqS_) : composer(mesTraits); if (!snap_) ajouterRepere(out); url = encoder(out); blob = enBlob(url); dims = [out.width, out.height]; }
+      catch (e){ envoiEnCours = false; toastAnn(t("annErreur")); return; }
+      const tB = performance.now();
+      envoiEnCours = false;
+      if (partage || !DANS_CLAUDE){ partagerOuEnregistrer(blob, true); return; }
+      envoyerAClaude(url, blob, {tClic, tA, tB, dims});
+    });
+  }
+  function envoyerAClaude(url, blob, T){
+    const titre = ($("titreVue") && $("titreVue").textContent) || document.title || "";
+    const depuis = () => Math.round(performance.now() - T.tClic);
+    const meta = {t: Date.now(), v: V_ANN, ko: Math.round(blob.size / 1024), dims: T.dims, job: String(titre).slice(0, 120)};
+    const D = Object.assign({}, meta, {attente_ms: Math.round(T.tA - T.tClic), image_ms: Math.round(T.tB - T.tA), etiquettes: nEtq,
+      cap: tCap, ecran: [innerWidth, innerHeight, window.devicePixelRatio || 1], ua: String(navigator.userAgent).slice(0, 220)});
+    let fini = false, diagP = Promise.resolve();
+    const diag = () => { const copie = JSON.parse(JSON.stringify(D));
+      diagP = diagP.then(() => cap("db")).then(db => db ? db.doc("annot/diag").set(copie)
+        : cap("assets").then(a => a && D.fin_ms && a.upload(new Blob([JSON.stringify(copie)], {type: "application/json"}), {type: "application/json"}))).catch(() => {}); };
+    const ok = par => { if (fini) return; fini = true; D.premier = par; D.premier_ms = depuis();
+      toastAnn(t("annEnvoye") + "  (" + sec(D.premier_ms) + ")", 12000); diag(); };
+    const err = (cle, e) => { D[cle + "_err"] = String((e && (e.code || e.message)) || e).slice(0, 80); D[cle + "_err_ms"] = depuis(); };
+    const pDb = cap("db").then(db => { D.db_pret_ms = depuis(); if (!db) throw {code: "indisponible"};
+        return db.doc("annot/derniere").set(Object.assign({img: url}, meta)); })
+      .then(() => { D.db_ms = depuis(); ok("db"); }, e => err("db", e));
+    const pAs = cap("assets").then(a => { D.as_pret_ms = depuis(); if (!a) throw {code: "indisponible"}; return a.upload(blob); })
+      .then(() => { D.as_ms = depuis(); ok("assets"); }, e => err("as", e));
+    const garde = setTimeout(() => { if (!fini) toastAnn(t("annLent"), 60000); }, 20000);
+    Promise.all([pDb, pAs]).then(() => {
+      clearTimeout(garde); D.fin_ms = depuis();
+      if (!fini){ toastAnn(null); partagerOuEnregistrer(blob); }   // aucun des 2 chemins : enregistrer l'image
+      diag();
+    });
+  }
+  // hors de Claude (app SMJ 3D installée) : menu Partager du téléphone ; sinon enregistrer l'image
+  async function partagerOuEnregistrer(b, pourAutres){
+    const nom = "SMJ_annotation_" + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "") + ".jpg";
+    const titre = ($("titreVue") && $("titreVue").textContent) || "SMJ 3D";
+    try {
+      const f = new File([b], nom, {type: "image/jpeg"});
+      if ((pourAutres || !DANS_CLAUDE) && navigator.canShare && navigator.canShare({files: [f]})){ toastAnn(null); await navigator.share({files: [f], title: titre, text: titre}); return; }
+    } catch (e){ if (e && e.name === "AbortError") return; }
+    toastAnn(null);
+    const u = URL.createObjectURL(b);
+    $("apercuImg").src = u;
+    let fait = false;
+    try { const dl = await cap("downloads"); if (dl){ await dl.save({filename: nom, data: b}); fait = true; } }
+    catch (e){ if (e && e.code === "declined") return; }
+    if (!fait && !DANS_CLAUDE){
+      try { const a = document.createElement("a"); a.href = u; a.download = nom; document.body.append(a); a.click(); a.remove(); fait = true; } catch (e){}
+    }
+    $("apercuTxt").textContent = fait ? t(pourAutres ? "annEnregistre2" : "annEnregistre") : t("annApercu");
+    $("apercu").hidden = false;
+  }
+  $("apercuFermer").onclick = () => { $("apercu").hidden = true; };
+  function toastAnn(m, ms){
+    let el = $("toastAnn");
+    if (!el){ el = document.createElement("div"); el.id = "toastAnn"; el.className = "toastAnn"; cv.parentElement.append(el); }
+    clearTimeout(el._t);
+    if (!m){ el.hidden = true; return; }
+    el.textContent = m; el.hidden = false; el._t = setTimeout(() => { el.hidden = true; }, ms || 10000);
+  }
+})();
 /* ================================================================ cartes d'info */
 function boite(){ const b = $("info"); b.textContent = ""; return b; }
 function carteTexte(x, ajouter){ const b = ajouter ? $("info") : boite(); const c = document.createElement("div"); c.className = "card"; c.textContent = x; b.append(c); }
+/* FICHE DE LA PIÈCE (v1.0.33, Jean-Julien 2026-12-01 : « mieux pensé, plus simple et plus beau visuellement, sans
+   nécessairement cliquer sur une flèche pour voir de l'information supplémentaire ») - ancrée au-dessus de la barre :
+     1) 2 pastilles « M11 PIÈCE » / « A1 ASSEMBLAGE » : ce que montre la fiche et sur quoi agissent les boutons
+     2) le nom de la pièce (en français) et son profilé, jamais coupés
+     3) les faits, tous visibles : longueur, pente, fini, poids de l'assemblage
+     4) 3 boutons pleine largeur : Isoler, Masquer, Plan
+   (2026-11-28 : « la fenêtre d'information prend trop de place, ça cache le modèle » -> elle reste basse : 4 rangées) */
+/* noms des pièces en français : les mêmes que la bulle de SMJ (gui.BULLE_NOMS - vérifié par la vérification complète) */
+const NOMS_FR = {"Post": "Poteau", "Top rail": "Rail du haut", "Bottom rail": "Rail du bas", "Middle rail": "Middle rail (lisse)", "Picket": "Barrotin",
+  "Handrail": "Main courante", "Handrail return": "Retour de main courante", "Handrail wall return": "Retour de main courante",
+  "Handrail end plate": "Bouchon de main courante", "Bracket rod": "Support de main courante", "Wall plate": "Plaque murale", "Stringer": "Limon",
+  "Tread": "Marche", "Grating tread": "Marche (caillebotis)", "Top nosing": "Nez du haut", "Cap": "Cap", "Cap plate": "Cap",
+  "Clip angle": "Cornière d'ancrage", "Clip plate": "Plaque d'attache", "Top angle": "Cornière du haut", "End plate": "Plaque du haut",
+  "Landing deck": "Platelage du palier", "Landing beam": "Poutre du palier", "Ledger": "Cornière du palier", "Joist": "Solive du palier",
+  "Column seat plate": "Plaque d'appui de colonne", "Landing post": "Poteau du palier", "Base plate": "Plaque de base",
+  "Post base plate": "Plaque de base", "Post plate": "Plaque du poteau", "Ladderprofile": "Limon d'échelle", "Ladderstep": "Échelon",
+  "Hoop": "Cerceau", "Large hoop": "Cerceau évasé", "Ladder band": "Bande", "Bent plate": "Support mural", "Wall tab": "Plaque murale",
+  "Door": "Porte", "Grating": "Caillebotis", "Splice plate": "Plaque de joint", "Rail sleeve": "Manchon", "Riser": "Contremarche",
+  "Pit frame": "Cadre du puisard", "Square bar": "Barre carrée", "Anchor hook": "Crochet d'ancrage", "Cover plate": "Couvercle",
+  "Stiffener": "Raidisseur", "Bollard": "Bollard", "Top plate": "Plaque du dessus", "Stirrup": "Étrier 10M", "Stirrup tie": "Attache 10M",
+  "Rebar": "Armature 10M", "Rebar chair": "Chaise d'armature", "Rebar spacer": "Espaceur (tige carrée 13)",
+  "Door notch stiffener": "Raidisseur de l'encoche (porte)", "Door notch angle": "Cornière de l'encoche (porte)"};
+const nomPiece = d => (LANGUE === "fr" && NOMS_FR[d]) || d || "";
+const ICONES = {
+  isoler: [["circle", {cx: 12, cy: 12, r: 3.2}], ["path", {d: "M12 2.8v3.4M12 17.8v3.4M2.8 12h3.4M17.8 12h3.4"}]],
+  masquer: [["path", {d: "M5.2 7.4C3.4 9.2 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.5 0 2.8-.4 4-1M9 6c.9-.3 1.9-.5 3-.5 6 0 9.5 6.5 9.5 6.5s-.7 1.3-2 2.8"}], ["path", {d: "M4 4l16 16"}]],
+  plan: [["path", {d: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"}], ["path", {d: "M14 3v5h5M9 13h6M9 17h4"}]],
+  fermer: [["path", {d: "M6.5 6.5l11 11M17.5 6.5l-11 11"}]]};
+function ico(nom){
+  const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg");
+  s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true");
+  for (const [tag, at] of ICONES[nom]){ const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); s.append(e); }
+  return s;
+}
 function carte(p){
-  const b = boite(); if (!p) return;
+  boite();
+  const F = $("fiche"); F.textContent = ""; F.hidden = !p;
+  const scene = F.parentElement;
+  if (!p){ scene.style.setProperty("--hf", "0px"); return; }
   const f = p.J.F[p.it[0]];
-  const c = document.createElement("div"); c.className = "card";
-  const mk = document.createElement("div"); mk.className = "mk";
-  const mk1 = document.createElement("span"); mk1.className = "lab"; mk1.textContent = t("pieceLab") + " ";
-  const mk2 = document.createElement("span"); mk2.textContent = f[4] || "—";
-  const mk3 = document.createElement("span"); mk3.className = "lab"; mk3.textContent = "  " + t("assemblage") + " ";
-  const mk4 = document.createElement("span"); mk4.className = "asmk"; mk4.textContent = p.nom;
-  mk.append(mk1, mk2, mk3, mk4);
   const ia = p.J.A.indexOf(p.nom), w = p.J.W && ia >= 0 ? p.J.W[ia] : 0;
-  const l1 = document.createElement("div"); l1.className = "num";
-  l1.textContent = (p.J.P[f[5]] || "") + " · " + Math.round(f[7]) + " mm" + (imp() ? " (" + pieds(f[7]) + ")" : "");
-  const l2 = document.createElement("div"); l2.className = "lab"; l2.textContent = (f[6] || t("piece")) + " · " + t("assemblage").toLowerCase() + " " + p.nom;
-  c.append(mk, l1);
-  const pp = pentePiece(p.coins);
-  if (pp !== null){ const l3 = document.createElement("div"); l3.className = "num"; l3.textContent = t("pentePiece") + " " + deg(pp); c.append(l3); }
-  if (w > 0){ const l4 = document.createElement("div"); l4.className = "num"; l4.textContent = t("poidsAsm") + " : " + w.toFixed(1) + " lb (" + Math.round(w * 0.45359) + " kg)"; c.append(l4); }
-  c.append(l2);
-  // isoler la pièce / l'assemblage (la copie touchée), ou tout réafficher
-  const rang = document.createElement("div"); rang.className = "rangCarte";
-  const bouton = (txt, fn) => { const x = document.createElement("button"); x.type = "button"; x.className = "petit"; x.textContent = txt; x.onclick = fn; rang.append(x); };
-  if (etat.iso) bouton(t("toutAfficher"), () => isoler(null));
-  bouton(t("isolerPiece"), () => isoler(new Set([p.it])));
-  bouton(t("isolerAsm"), () => isoler(new Set(piecesL.filter(q => q.nom === p.nom && q.grp === p.grp).map(q => q.it))));
-  c.append(rang); b.append(c);
+  const asm = etat.cible === "a";
+  const el = (tag, cl, txt) => { const e = document.createElement(tag); if (cl) e.className = cl; if (txt !== undefined) e.textContent = txt; return e; };
+  const piecesAsm = () => piecesL.filter(q => q.nom === p.nom && q.grp === p.grp);
+  const itsAsm = () => piecesAsm().flatMap(q => q.its || [q.it]);
+  // 1) pastilles pièce / assemblage, et × pour fermer
+  const tete = el("div", "fTete"), cibles = el("div", "fCibles");
+  const cible = (c, marque, lab) => {
+    const b = el("button", "fCible" + (c === "a" ? " asm" : "") + (c === etat.cible ? " on" : "")); b.type = "button";
+    b.setAttribute("aria-pressed", String(c === etat.cible));
+    b.append(el("b", "", marque), el("span", "", lab));
+    b.onclick = () => { if (etat.cible === c) return; etat.cible = c; construireSel(); dessiner(); carte(p); };
+    cibles.append(b);
+  };
+  cible("p", f[4] || "—", t("pieceLab")); cible("a", p.nom, t("asmC"));
+  const bX = el("button", "fX"); bX.type = "button"; bX.setAttribute("aria-label", t("fermerFiche")); bX.append(ico("fermer"));
+  bX.onclick = () => { etat.sel = null; construireSel(); dessiner(); carte(null); };
+  tete.append(cibles, bX);
+  // 2) nom + profilé
+  const nom = el("div", "fNom");
+  if (asm) nom.append(el("span", "fDesc", t("assemblage") + " " + p.nom));
+  else { nom.append(el("span", "fDesc", nomPiece(f[6]) || t("piece"))); if (p.J.P[f[5]]) nom.append(el("span", "fProfil", p.J.P[f[5]])); }
+  // 3) les faits : tout est visible, rien à déplier
+  const faits = el("div", "fFaits");
+  const fait = (lab, val, sous) => { const d = el("div", "fFait"); d.append(el("span", "", lab), el("b", "", val)); if (sous) d.append(el("i", "", sous)); faits.append(d); };
+  const fiA = p.J.FA && ia >= 0 ? p.J.FA[ia] : "", fiP = f[9] || "";
+  if (asm){
+    fait(t("piecesC"), String(piecesAsm().length));
+    if (fiA) fait(t("fini"), fiA);
+  } else {
+    fait(t("longueur"), Math.round(f[7]) + " mm", imp() ? pieds(f[7]) : "");
+    const pp = pentePiece(p.coins);
+    if (pp !== null && !/^(0|90)°$/.test(deg(pp))) fait(t("pente"), deg(pp));        // (de niveau / d'aplomb : rien à dire)
+    if (fiP || fiA) fait(t("fini"), fiP || fiA, fiP && fiA && fiP !== fiA ? t("finiAsm") + " : " + fiA : "");
+  }
+  if (w > 0) fait(asm ? t("poids") : t("poids") + " " + p.nom, w.toFixed(1) + " lb", Math.round(w * 0.45359) + " kg");
+  // 4) 3 boutons, sur la pièce ou sur l'assemblage (la pastille allumée) ; pas de plan : bouton grisé (rien ne bouge)
+  const act = el("div", "fActions");
+  const bouton = (icone, txt, fn, titre) => {
+    const b = el("button", "fAct"); b.type = "button"; b.append(ico(icone), el("span", "", txt));
+    if (titre) b.title = titre;
+    if (fn) b.onclick = fn; else b.disabled = true;
+    act.append(b);
+  };
+  const PL = (JOB && JOB.PL) || p.J.PL;
+  if (asm){
+    bouton("isoler", t("isolerC"), () => isoler(new Set(itsAsm())), t("isolerAsm"));
+    bouton("masquer", t("masquerC"), () => masquer(itsAsm()), t("masquerAsm"));
+    bouton("plan", t("planC"), PL && PL.a && PL.a[p.nom] ? () => ouvrirPlan(PL, PL.a[p.nom], t("planAsm") + " " + p.nom) : null, t("planAsm"));
+  } else {
+    bouton("isoler", t("isolerC"), () => isoler(new Set(p.its || [p.it])), t("isolerPiece"));
+    bouton("masquer", t("masquerC"), () => masquer(p.its || [p.it]), t("masquerPiece"));
+    bouton("plan", t("planC"), PL && f[4] && PL.p && PL.p[f[4]] ? () => ouvrirPlan(PL, PL.p[f[4]], t("planPiece") + " " + f[4]) : null, t("planPiece"));
+  }
+  F.append(tete, nom, faits, act);
+  scene.style.setProperty("--hf", F.offsetHeight + "px");
+}
+/* MASQUER la pièce / l'assemblage touché (Jean-Julien 2026-11-28) ; « Tout afficher » les remet */
+function masquer(L){
+  etat.masq = etat.masq || new Set();
+  L.forEach(it => etat.masq.add(it));
+  if (etat.iso) L.forEach(it => etat.iso.delete(it));
+  if (etat.iso && !etat.iso.size) etat.iso = null;
+  etat.sel = null; construire(); carte(null); majBoutons(); dessiner();
+}
+function toutAfficher(){
+  etat.masq = null; etat.iso = null;
+  construire(); cadrer();
+  const p = etat.sel && piecesL.find(q => q.it === etat.sel); carte(p || null);
+  majBoutons();
 }
 function isoler(S){
   etat.iso = S && S.size ? S : null;
@@ -885,13 +2088,26 @@ function isoler(S){
   if (!p && etat.iso === null) carte(null);
   majBoutons();
 }
-function carteMesure(d, dh, dv){
+/* MESURE EN X, Y, Z ET DIRECTE (Jean-Julien 2026-11-29 : « identifie la mesure en X, Y, Z et la distance directe
+   entre les 2 points ») : écarts SIGNÉS du 1er au 2e point (X+ / X− comme le repère), couleurs du repère */
+function carteMesure(d, dh, dv, D){
   const b = boite(), c = document.createElement("div"); c.className = "card";
-  const a = document.createElement("div"); a.className = "mk"; a.textContent = Math.round(d) + " mm";
-  const l = document.createElement("div"); l.className = "num";
-  l.textContent = (imp() ? pieds(d) + " · " : "") + t("horiz") + " " + Math.round(dh) + " · " + t("vert") + " " + Math.round(dv)
-    + " · " + t("pente") + " " + deg(Math.atan2(dv, dh) * 180 / Math.PI);
-  c.append(a, l); b.append(c);
+  const a = document.createElement("div"); a.className = "mk"; a.textContent = t("directe") + " " + Math.round(d) + " mm" + (imp() ? "  (" + pieds(d) + ")" : "");
+  c.append(a);
+  if (D){
+    const l = document.createElement("div"); l.className = "num xyz";
+    [["X", D[0], "#ff5a5a"], ["Y", D[1], "#5ad25a"], ["Z", D[2], "#5aa0ff"]].forEach(([n, v, col], i) => {
+      const r = Math.round(v), s = document.createElement("span");
+      s.style.color = col; s.style.fontWeight = "700";
+      s.textContent = n + (r > 0 ? "+" : r < 0 ? "−" : " ") + Math.abs(r) + (imp() && r ? " (" + pieds(v) + ")" : "");
+      if (i) l.append(document.createTextNode("   "));
+      l.append(s);
+    });
+    c.append(l);
+  }
+  const l2 = document.createElement("div"); l2.className = "num";
+  l2.textContent = t("horiz") + " " + Math.round(dh) + " · " + t("vert") + " " + Math.round(dv) + " · " + t("pente") + " " + deg(Math.atan2(dv, dh) * 180 / Math.PI);
+  c.append(l2); b.append(c);
 }
 function carteAngle(A){
   const b = boite(), c = document.createElement("div"); c.className = "card";
@@ -939,15 +2155,22 @@ function pentePiece(L){
 
 /* ================================================================ boutons */
 function majBoutons(){
-  $("bNum").classList.toggle("on", etat.num); $("bMes").classList.toggle("on", etat.mes === "d"); $("bAng").classList.toggle("on", etat.mes === "a"); $("bCtx").classList.toggle("on", etat.ctx);
+  $("bNum").classList.toggle("on", etat.num); $("bMes").classList.toggle("on", etat.mes === "d"); $("bAng").classList.toggle("on", etat.mes === "a"); $("bCtx").classList.toggle("on", etat.ctx); $("bMurs").classList.toggle("on", etat.murs);
+  $("bTout").hidden = !(etat.masq || etat.iso);
   $("aide").textContent = etat.mes === "a" ? t("aideAngle") : etat.mes ? t("aideMesurer") : t("aideTourner");
 }
-$("sel").onchange = e => { etat.asm = e.target.value; etat.iso = null; etat.sel = null; construire(); cadrer(); carte(null); };
+$("sel").onchange = e => { etat.asm = e.target.value; etat.iso = null; etat.masq = null; etat.sel = null; majSelNom(); construire(); cadrer(); carte(null); };
+{ // --hf : la hauteur de la fiche, pour garder le repère XYZ, le crayon et « Tout afficher » au-dessus d'elle
+  const F_ = $("fiche"), maj_ = () => F_.parentElement.style.setProperty("--hf", (F_.hidden ? 0 : F_.offsetHeight) + "px");
+  if (window.ResizeObserver) new ResizeObserver(maj_).observe(F_); else addEventListener("resize", maj_);
+}
 $("bNum").onclick = () => { etat.num = !etat.num; construire(); majBoutons(); };
 $("bMes").onclick = () => { etat.mes = etat.mes === "d" ? false : "d"; etat.pts = []; carte(null); majBoutons(); dessiner(); };
 $("bAng").onclick = () => { etat.mes = etat.mes === "a" ? false : "a"; etat.pts = []; carte(null); majBoutons(); dessiner(); };
-$("bCtx").onclick = () => { etat.ctx = !etat.ctx; etat.iso = null; construire(); cadrer(); majBoutons(); };
+$("bCtx").onclick = () => { etat.ctx = !etat.ctx; etat.iso = null; etat.masq = null; construire(); cadrer(); majBoutons(); };
+$("bMurs").onclick = () => { etat.murs = !etat.murs; garder("murs", etat.murs ? "1" : "0"); construire(); majBoutons(); };
 $("bFit").onclick = cadrer;
+$("bTout").onclick = toutAfficher;
 $("bScanner").onclick = scanner;
 $("bFinScan").onclick = () => history.back();
 $("bRetour").onclick = () => history.back();

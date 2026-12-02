@@ -70,13 +70,90 @@ select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var
 .mini>span{position:absolute;left:7px;right:7px;bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .mini b{color:#ff4d4d}
 .aide{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;font-size:12px;color:var(--muted);background:rgba(20,23,28,.85);padding:6px 11px;border-radius:999px;white-space:nowrap;pointer-events:none}
-.barre{display:flex;gap:7px;align-items:center;overflow-x:auto;padding-top:9px;padding-bottom:calc(9px + env(safe-area-inset-bottom,0px));padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px));border-top:1px solid var(--line);background:var(--panel)}
-.barre button{flex:none;padding:7px 9px;font-size:14px}
-@media (max-width:380px){.barre{gap:5px}.barre button{padding:7px 7px;font-size:13px}.barre select{min-width:96px;font-size:13px}}
-.barre select{flex:1 1 120px;min-width:110px;max-width:240px}
 .toast{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom,0px));background:#2a3038;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;max-width:min(90vw,420px);text-align:center;z-index:9}
 .scene:has(.mini.grand) .aide,.scene:has(.mini.grand) .info{display:none}
 .card .mk .lab{font:600 11px/1 system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .card .mk .asmk{color:#ffd426}
-.rangCarte{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.rangCarte button{min-height:34px;padding:5px 9px;font-size:12.5px}
+.scene:has(.fiche:not([hidden])) .aide,.scene:has(.mini.grand) .fiche{display:none}
+
+/* plans de fab (1.0.7) */
+.plan{position:fixed;inset:0;z-index:60;background:#14171c;display:flex;flex-direction:column}
+.planBarre{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.planZone{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;background:#fff}
+.planZone img{display:block;max-width:none;height:auto;margin:0 auto 6px}
+.planBoutons{display:flex;gap:8px;flex:none}
+@media print{
+  html,body.impPlan{background:#fff!important}
+  body.impPlan > *:not(.plan){display:none!important}
+  body.impPlan .plan{position:static;background:#fff;display:block}
+  body.impPlan .planBarre{display:none!important}
+  body.impPlan .planZone{overflow:visible;background:#fff}
+  body.impPlan .planZone img{width:100%!important;height:auto;max-height:none;margin:0;page-break-after:always;break-after:page}
+  body.impPlan .planZone img:last-child{page-break-after:auto;break-after:auto}
+}
+
+.triade{position:absolute;left:max(8px,env(safe-area-inset-left,0px));bottom:calc(max(var(--hf,0px),42px) + 10px);width:92px;height:92px;pointer-events:none;z-index:2;background:rgba(20,23,28,.6);border-radius:50%}
+
+.fab{position:absolute;right:max(10px,env(safe-area-inset-right,0px));bottom:calc(max(var(--hf,0px),42px) + 10px);width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:rgba(20,23,28,.88);font-size:22px;line-height:1;padding:0;z-index:6;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.fab.on{background:var(--accent);border-color:var(--accent)}
+.annot{position:absolute;inset:0;width:100%;height:100%;z-index:5;touch-action:none;cursor:crosshair}
+.annotBarre{position:absolute;left:50%;transform:translateX(-50%);top:10px;display:flex;gap:6px;z-index:7;background:rgba(20,23,28,.92);border:1px solid var(--line);border-radius:12px;padding:6px;max-width:calc(100% - 20px);overflow-x:auto}
+.annotBarre button{flex:none;padding:7px 8px;font-size:14px}
+.annotBarre .pastille{width:34px;padding:0;border-radius:50%;border:2px solid #fff}
+.apercu{position:absolute;inset:0;z-index:8;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:14px}
+.apercuBoite{display:flex;flex-direction:column;gap:10px;align-items:center;max-width:100%;max-height:100%}
+.apercuBoite img{max-width:100%;max-height:70vh;border-radius:8px;border:1px solid var(--line)}
+.apercuBoite p{margin:0;color:#e7e9ec;font-size:14px;text-align:center;max-width:36em}
+
+.toastAnn{position:absolute;left:50%;transform:translateX(-50%);top:64px;z-index:9;background:#1f6f3a;color:#fff;border-radius:10px;padding:10px 14px;font-size:14px;max-width:calc(100% - 24px);text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+
+.aVer{align-self:center;color:#8a93a0;font-size:11px;padding:0 4px;flex:none}
+
+/* ===== BAS DE L'APP (1.0.33, Jean-Julien 2026-12-01 : « mieux pensé, plus simple et plus beau visuellement, sans
+   nécessairement cliquer sur une flèche pour voir de l'information supplémentaire ») =====
+   BARRE D'OUTILS : icône + nom, tous de la même largeur, rien ne défile ni ne dépasse.
+   FICHE DE LA PIÈCE : ancrée au-dessus de la barre ; tout est visible d'un coup (nom, profilé, longueur, pente, fini,
+   poids) ; 2 pastilles « Pièce / Assemblage » = sur quoi agissent les 3 boutons (Isoler, Masquer, Plan).
+   --hf = hauteur de la fiche (posée par l'app) : le repère XYZ, le crayon et « Tout afficher » restent au-dessus. */
+.barre{display:flex;align-items:stretch;gap:2px;padding:5px max(6px,env(safe-area-inset-right,0px)) calc(5px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));border-top:1px solid var(--line);background:var(--panel)}
+.outil{position:relative;flex:1 1 0;min-width:0;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 2px 4px;border:0;border-radius:12px;background:transparent;color:var(--muted);font-size:10.5px;font-weight:600;line-height:1.15;cursor:pointer}
+.outil svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.outil span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.outil.on{background:transparent;color:var(--accent);border:0;font-weight:650}
+.outil.on::before{content:"";position:absolute;top:-5px;left:50%;width:22px;height:3px;margin-left:-11px;border-radius:0 0 3px 3px;background:var(--accent)}
+.outil:active{background:rgba(255,255,255,.07)}
+.outil.vue{color:var(--fg)}
+.outil.vue span::after{content:" ▾";color:var(--muted)}
+.outil.vue select{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;padding:0;border:0;cursor:pointer}
+.outil:focus-within{outline:2px solid var(--hi);outline-offset:-2px}
+.chip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(var(--hf,0px),42px) + 16px);z-index:5;display:flex;align-items:center;gap:7px;min-height:38px;padding:7px 15px;border-radius:999px;border:1px solid var(--accent);background:rgba(20,23,28,.93);color:var(--accent);font-size:13.5px;font-weight:650;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.chip svg,.fX svg,.fAct svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.fiche{position:absolute;left:0;right:0;bottom:0;z-index:4;pointer-events:auto;display:flex;flex-direction:column;gap:7px;padding:9px max(12px,env(safe-area-inset-right,0px)) 9px max(12px,env(safe-area-inset-left,0px));background:rgba(29,33,40,.97);border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.35);font-size:13px;line-height:1.3;animation:ficheMonte .16s ease-out}
+@keyframes ficheMonte{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.fiche{animation:none}}
+@media (min-width:640px){.fiche{left:50%;right:auto;width:560px;margin-left:-280px;bottom:10px;border:1px solid var(--line);border-radius:14px}}
+.fTete{display:flex;align-items:center;gap:8px}
+.fCibles{flex:1;min-width:0;display:flex;gap:6px}
+.fCible{min-width:0;min-height:34px;display:flex;align-items:baseline;gap:7px;padding:4px 10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--muted)}
+.fCible b{font:700 16px/1.15 ui-monospace,"SF Mono",Menlo,monospace;color:#aeb6c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fCible span{flex:none;font-size:10px;font-weight:650;letter-spacing:.06em;text-transform:uppercase}
+.fCible.on{background:rgba(255,255,255,.085);border-color:rgba(255,255,255,.32);color:var(--fg)}
+.fCible.on b{color:var(--accent)}
+.fCible.asm.on b{color:#ffd426}
+.fX{flex:none;width:32px;min-height:32px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.08);display:grid;place-items:center;color:var(--muted)}
+.fNom{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 9px;padding:0 2px}
+.fDesc{font-size:14.5px;font-weight:650}
+.fProfil{font:500 13px/1.3 ui-monospace,"SF Mono",Menlo,monospace;color:#c3cad3}
+.fFaits{display:flex;flex-wrap:wrap;row-gap:6px;background:rgba(255,255,255,.05);border-radius:10px;padding:6px 0}
+.fFait{flex:1 1 auto;min-width:0;max-width:100%;display:flex;flex-direction:column;gap:1px;padding:0 10px;border-left:1px solid var(--line)}
+.fFait:first-child{border-left:0}
+.fFait span{font-size:9.5px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fFait b{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fFait i{font-style:normal;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.fAct{min-height:38px;display:flex;align-items:center;justify-content:center;gap:7px;padding:6px 8px;border:0;border-radius:10px;background:rgba(255,255,255,.085);font-size:14px;font-weight:600}
+.fAct:active{background:rgba(255,255,255,.18)}
+.fAct:disabled{opacity:.38;cursor:default}
+
+.annotChoix{position:absolute;right:10px;top:62px;z-index:8;display:flex;flex-direction:column;gap:6px;background:rgba(20,23,28,.96);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.annotChoix button{padding:11px 14px;font-size:15px;text-align:left}
