@@ -82,6 +82,9 @@ select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var
 .planZone{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;background:#fff}
 .planZone img{display:block;max-width:none;width:100%;height:auto}
 .planPg{position:relative;margin:0 auto 6px}
+.loupe{position:fixed;width:140px;height:140px;border-radius:50%;overflow:hidden;border:3px solid #e8590c;box-shadow:0 4px 18px rgba(0,0,0,.55);z-index:80;pointer-events:none;background:#fff}
+.loupe canvas{width:140px;height:140px;display:block}
+.planManque{margin:24px 16px;padding:16px;border-radius:10px;background:#fff4e6;color:#7a3a00;font:600 17px/1.4 sans-serif}
 .planMes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .planMes .mesL{stroke:#e8590c;stroke-width:4;fill:none}
 .planMes .mesP{fill:#e8590c;stroke:#fff;stroke-width:2}
