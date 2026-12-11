@@ -1,7 +1,7 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.50";
+const VERSION_APP = "1.0.52";
 
 /* ================================================================ langues */
 const TXT = {
@@ -16,7 +16,7 @@ const TXT = {
     noteTerminees: "Une job marquée « Terminée » est supprimée du téléphone 7 jours plus tard.",
     notePrive: "SMJ 3D ne demande aucun compte et n'envoie rien sur Internet : les jobs restent sur ce téléphone.",
     aideTourner: "1 doigt : tourner · 2 doigts : zoomer et déplacer", annLent: "Envoi plus long que d’habitude… garde la page ouverte.", annEnvoi: "Envoi…", annEnvoye: "✓ Envoyé à Claude. Écris-lui : « photo »", annErreur: "L’image n’a pas pu être faite, réessaie.", annAnnuler: "↶ Défaire", annDroite: "╱ Ligne", ann11: "1:1 (vue entière)", annAide: "1 doigt : dessiner · 2 doigts : zoomer et déplacer", annEffacer: "Effacer", annEnvoyer: "Envoyer", annAClaude: "À Claude", annPartager: "Courriel · Texto · Messenger…", annEnregistre2: "Image enregistrée dans tes téléchargements : ouvre ton courriel, tes textos ou Messenger et joins le fichier SMJ_annotation.", annFermer: "Fermer", annApercu: "Ici, ni le partage ni l'enregistrement ne sont permis : fais une capture d'écran de cette image.", annEnregistre: "Image enregistrée dans tes téléchargements : dans la conversation avec Claude, touche + puis joins le fichier SMJ_annotation.", directe: "Directe", aideMesurer: "Mesurer : touchez 2 points", angle: "Angle", aideAngle: "Angle : touchez 3 points, le 2e est le sommet", ancrage: "Ancrage", boulon: "Boulon", dansLaJobN: n => n + " de ce type dans la vue",
-    sommet: "Touchez le sommet de l'angle (2e point).", troisieme: "Touchez le 3e point.", pente: "pente", complement: "complément", pentePiece: "Pente de la pièce", pieceLab: "Pièce", poidsAsm: "Poids de l'assemblage", planPiece: "Plan de la pièce", planAsm: "Plan de l'assemblage", planCharge: "Plan en téléchargement…", planIntrouvable: "Plan introuvable (republier la job dans SMJ).", fermer: "Fermer", imprimer: "Imprimer", fini: "Fini", finiAsm: "assemblage", isolerPiece: "Isoler la pièce", isolerAsm: "Isoler l'assemblage", masquerPiece: "Masquer la pièce", masquerAsm: "Masquer l'assemblage", toutAfficher: "Tout afficher", isolerC: "Isoler", masquerC: "Masquer", planC: "Plan", asmC: "Assemblage", details: "Détails", fermerFiche: "Fermer la fiche",
+    mesPlan: "Touchez 2 points du plan (accrochés au trait le plus proche).", mesHors: "Pas dans une vue à l'échelle (vue 3D ou texte) : mesure impossible ici.", sommet: "Touchez le sommet de l'angle (2e point).", troisieme: "Touchez le 3e point.", pente: "pente", complement: "complément", pentePiece: "Pente de la pièce", pieceLab: "Pièce", poidsAsm: "Poids de l'assemblage", planPiece: "Plan de la pièce", planAsm: "Plan de l'assemblage", planCharge: "Plan en téléchargement…", planIntrouvable: "Plan introuvable (republier la job dans SMJ).", fermer: "Fermer", imprimer: "Imprimer", fini: "Fini", finiAsm: "assemblage", isolerPiece: "Isoler la pièce", isolerAsm: "Isoler l'assemblage", masquerPiece: "Masquer la pièce", masquerAsm: "Masquer l'assemblage", toutAfficher: "Tout afficher", isolerC: "Isoler", masquerC: "Masquer", planC: "Plan", asmC: "Assemblage", details: "Détails", fermerFiche: "Fermer la fiche",
     jobComplete: "Job complète", assemblage: "Assemblage", toute: "Toute la job", pieces: "pièces",
     fois: "fois", ouvrir: "Ouvrir", terminee: "Terminée", reprendre: "Remettre en cours", supprimer: "Supprimer",
     confirmeSuppr: "Supprimer cette job du téléphone ?", ajoutee: "Ajoutée", vue: "Ouverte",
@@ -43,7 +43,7 @@ const TXT = {
     noteTerminees: "A job marked “Completed” is removed from the phone 7 days later.",
     notePrive: "SMJ 3D needs no account and sends nothing over the Internet: jobs stay on this phone.",
     aideTourner: "1 finger: rotate · 2 fingers: zoom and pan", annLent: "Sending is taking longer than usual… keep the page open.", annEnvoi: "Sending…", annEnvoye: "✓ Sent to Claude. Write: “photo”", annErreur: "The image could not be made, try again.", annAnnuler: "↶ Undo", annDroite: "╱ Line", ann11: "1:1 (whole view)", annAide: "1 finger: draw · 2 fingers: zoom and pan", annEffacer: "Clear", annEnvoyer: "Send", annAClaude: "To Claude", annPartager: "Email · Text · Messenger…", annEnregistre2: "Image saved to your downloads: open your email, texts or Messenger and attach the SMJ_annotation file.", annFermer: "Close", annApercu: "Sharing and saving are not allowed here: take a screenshot of this image.", annEnregistre: "Image saved to your downloads: in the conversation with Claude, tap + and attach the SMJ_annotation file.", directe: "Direct", aideMesurer: "Measure: tap 2 points", angle: "Angle", aideAngle: "Angle: tap 3 points, the 2nd is the vertex", ancrage: "Anchor", boulon: "Bolt", dansLaJobN: n => n + " of this type in the view",
-    sommet: "Tap the vertex of the angle (2nd point).", troisieme: "Tap the 3rd point.", pente: "slope", complement: "complement", pentePiece: "Part slope", pieceLab: "Part", poidsAsm: "Assembly weight", planPiece: "Part drawing", planAsm: "Assembly drawing", planCharge: "Loading drawing…", planIntrouvable: "Drawing not found (republish the job in SMJ).", fermer: "Close", imprimer: "Print", fini: "Finish", finiAsm: "assembly", isolerPiece: "Isolate part", isolerAsm: "Isolate assembly", masquerPiece: "Hide part", masquerAsm: "Hide assembly", toutAfficher: "Show all", isolerC: "Isolate", masquerC: "Hide", planC: "Drawing", asmC: "Assembly", details: "Details", fermerFiche: "Close the card",
+    mesPlan: "Tap 2 points on the drawing (snapped to the nearest line).", mesHors: "Not in a view drawn to scale (3D view or text): cannot measure here.", sommet: "Tap the vertex of the angle (2nd point).", troisieme: "Tap the 3rd point.", pente: "slope", complement: "complement", pentePiece: "Part slope", pieceLab: "Part", poidsAsm: "Assembly weight", planPiece: "Part drawing", planAsm: "Assembly drawing", planCharge: "Loading drawing…", planIntrouvable: "Drawing not found (republish the job in SMJ).", fermer: "Close", imprimer: "Print", fini: "Finish", finiAsm: "assembly", isolerPiece: "Isolate part", isolerAsm: "Isolate assembly", masquerPiece: "Hide part", masquerAsm: "Hide assembly", toutAfficher: "Show all", isolerC: "Isolate", masquerC: "Hide", planC: "Drawing", asmC: "Assembly", details: "Details", fermerFiche: "Close the card",
     jobComplete: "Complete job", assemblage: "Assembly", toute: "Whole job", pieces: "parts",
     fois: "times", ouvrir: "Open", terminee: "Completed", reprendre: "Back in progress", supprimer: "Delete",
     confirmeSuppr: "Delete this job from the phone?", ajoutee: "Added", vue: "Opened",
@@ -269,16 +269,74 @@ async function ouvrirPlan(PL, pages, titre){
   const boutons = document.createElement("span"); boutons.className = "planBoutons"; boutons.append(bp, bx);
   barre.append(tt, boutons); ov.append(barre, zone); document.body.append(ov);
   toast(t("planCharge"), 2500);
-  let ech = 1; const imgs = [];
+  let ech = 1; const imgs = [], pgs = [];
   const largeur = () => zone.clientWidth;
-  const appliquer = () => imgs.forEach(im => { im.style.width = (largeur() * ech) + "px"; });
+  const appliquer = () => imgs.forEach(im => { im.parentElement.style.width = (largeur() * ech) + "px"; });
   for (const pg of pages){
     try {
       const u = await imagePlan(PL, pg[0]); urls.push(u);
-      const im = document.createElement("img"); im.src = u; im.alt = titre; im.draggable = false; imgs.push(im); zone.append(im); appliquer();
+      const w = document.createElement("div"); w.className = "planPg";
+      const im = document.createElement("img"); im.src = u; im.alt = titre; im.draggable = false; imgs.push(im);
+      const sv = document.createElementNS("http://www.w3.org/2000/svg", "svg"); sv.setAttribute("class", "planMes");
+      sv.setAttribute("viewBox", "0 0 " + pg[1] + " " + pg[2]); sv.setAttribute("preserveAspectRatio", "none");
+      w.append(im, sv); zone.append(w); pgs.push({im, sv, w: pg[1], h: pg[2], z: pg[3] || []}); appliquer();
     } catch (e) { toast(t("planIntrouvable"), 5000); }
   }
   $("toast").hidden = true;
+  // MESURER SUR LE PLAN (Jean-Julien 2026-12-11 : « pouvoir prendre des mesures si jamais il en manque ») : 2 touches,
+  // chacune accrochée au trait le plus proche ; la vraie distance d'après l'échelle de la vue (zones envoyées par
+  // SMJ : [x0, y0, x1, y1, mm par pixel]) ; jamais dans une vue 3D (pas à l'échelle)
+  if (pgs.some(q => q.z.length)){
+    const bm = document.createElement("button"); bm.type = "button"; bm.className = "petit"; bm.textContent = t("mesurer");
+    boutons.prepend(bm);
+    let actif = false, pts = [], pgA = null;
+    bm.onclick = () => { actif = !actif; bm.classList.toggle("on", actif); pts = []; pgs.forEach(q => q.sv.textContent = "");
+      if (actif) toast(t("mesPlan"), 4000); };
+    const accroche = (q, x, y) => {                        // le pixel foncé (trait) le plus proche, à 14 px près
+      try {
+        if (!q.px){ const cv = document.createElement("canvas"); cv.width = q.w; cv.height = q.h;
+          const cx = cv.getContext("2d"); cx.drawImage(q.im, 0, 0, q.w, q.h); q.px = cx.getImageData(0, 0, q.w, q.h).data; }
+        let best = null, bd = 1e9; const R = 14;
+        for (let j = Math.max(0, Math.round(y) - R); j <= Math.min(q.h - 1, Math.round(y) + R); j++)
+          for (let i = Math.max(0, Math.round(x) - R); i <= Math.min(q.w - 1, Math.round(x) + R); i++){
+            const k = 4 * (j * q.w + i), lum = q.px[k] + q.px[k + 1] + q.px[k + 2];
+            if (lum > 300) continue;
+            const d = (i - x) ** 2 + (j - y) ** 2; if (d < bd){ bd = d; best = [i, j]; }
+          }
+        return best || [x, y];
+      } catch (e) { return [x, y]; }
+    };
+    const NS = "http://www.w3.org/2000/svg";
+    const trait = (sv, a, b, tx) => {
+      const l = document.createElementNS(NS, "line"); l.setAttribute("x1", a[0]); l.setAttribute("y1", a[1]);
+      l.setAttribute("x2", b[0]); l.setAttribute("y2", b[1]); l.setAttribute("class", "mesL"); sv.append(l);
+      for (const q of [a, b]){ const c = document.createElementNS(NS, "circle"); c.setAttribute("cx", q[0]); c.setAttribute("cy", q[1]);
+        c.setAttribute("r", 7); c.setAttribute("class", "mesP"); sv.append(c); }
+      if (tx){ const g = document.createElementNS(NS, "text"); g.setAttribute("x", (a[0] + b[0]) / 2 + 10); g.setAttribute("y", (a[1] + b[1]) / 2 - 12);
+        g.setAttribute("class", "mesT"); g.textContent = tx; sv.append(g); }
+    };
+    zone.addEventListener("click", ev => {
+      if (!actif) return;
+      const q = pgs.find(q_ => q_.im.contains(ev.target) || q_.sv.contains(ev.target) || q_.w === 0);
+      const qq = q || pgs.find(q_ => { const r = q_.im.getBoundingClientRect(); return ev.clientY >= r.top && ev.clientY <= r.bottom; });
+      if (!qq) return;
+      const r = qq.im.getBoundingClientRect();
+      const x = (ev.clientX - r.left) * qq.w / r.width, y = (ev.clientY - r.top) * qq.h / r.height;
+      const p_ = accroche(qq, x, y);
+      if (pts.length >= 2 || (pgA && pgA !== qq)){ pts = []; pgs.forEach(q_ => q_.sv.textContent = ""); }
+      pgA = qq; pts.push(p_);
+      if (pts.length === 1){ trait(qq.sv, p_, p_, ""); return; }
+      const [a, b] = pts, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      const dedans = z => (x_, y_) => x_ >= z[0] - 4 && x_ <= z[2] + 4 && y_ >= z[1] - 4 && y_ <= z[3] + 4;
+      const zz = qq.z.find(z => dedans(z)(a[0], a[1]) && dedans(z)(b[0], b[1])) || qq.z.find(z => dedans(z)(mx, my));
+      qq.sv.textContent = "";
+      if (!zz){ trait(qq.sv, a, b, ""); toast(t("mesHors"), 4000); return; }
+      const dx = Math.abs(b[0] - a[0]) * zz[4], dy = Math.abs(b[1] - a[1]) * zz[4], d = Math.hypot(dx, dy);
+      const txt = d.toFixed(1) + " mm" + (imp() ? "  (" + pieds(d) + ")" : "");
+      trait(qq.sv, a, b, txt);
+      toast(txt + (dx > 0.5 && dy > 0.5 ? "   ↔ " + dx.toFixed(1) + "   ↕ " + dy.toFixed(1) : ""), 8000);
+    });
+  }
   // 2 doigts : zoom autour du milieu des doigts ; 1 doigt : défiler ; double touche : 1x / 3x
   let d0 = 0, e0 = 1, m0 = null;
   const dist = ev => Math.hypot(ev.touches[0].clientX - ev.touches[1].clientX, ev.touches[0].clientY - ev.touches[1].clientY);
@@ -2193,7 +2251,12 @@ function carte(p){
     if (pp !== null && !/^(0|90)°$/.test(deg(pp))) fait(t("pente"), deg(pp));        // (de niveau / d'aplomb : rien à dire)
     if (fiP || fiA) fait(t("fini"), fiP || fiA, fiP && fiA && fiP !== fiA ? t("finiAsm") + " : " + fiA : "");
   }
-  if (w > 0) fait(asm ? t("poids") : t("poids") + " " + p.nom, w.toFixed(1) + " lb", Math.round(w * 0.45359) + " kg");
+  // POIDS : la pièce seule (fiche « pièce ») ou l'assemblage (fiche « assemblage ») - Jean-Julien 2026-12-11.
+  // [12] de chaque solide de la pièce (anciens liens : pas de poids de pièce -> celui de l'assemblage, nommé)
+  const wp = (p.its || [p.it]).reduce((s, it) => { const q = p.J.F[it[0]]; return s + (q && typeof q[12] === "number" ? q[12] : 0); }, 0);
+  if (asm){ if (w > 0) fait(t("poids") + " " + p.nom, w.toFixed(1) + " lb", Math.round(w * 0.45359) + " kg"); }
+  else if (wp > 0) fait(t("poids"), wp.toFixed(1) + " lb", Math.round(wp * 0.45359) + " kg");
+  else if (w > 0) fait(t("poids") + " " + p.nom, w.toFixed(1) + " lb", Math.round(w * 0.45359) + " kg");
   // 4) 3 boutons, sur la pièce ou sur l'assemblage (la pastille allumée) ; pas de plan : bouton grisé (rien ne bouge)
   const act = el("div", "fActions");
   const bouton = (icone, txt, fn, titre) => {

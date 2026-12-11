@@ -80,7 +80,13 @@ select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var
 .plan{position:fixed;inset:0;z-index:60;background:#14171c;display:flex;flex-direction:column}
 .planBarre{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
 .planZone{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;background:#fff}
-.planZone img{display:block;max-width:none;height:auto;margin:0 auto 6px}
+.planZone img{display:block;max-width:none;width:100%;height:auto}
+.planPg{position:relative;margin:0 auto 6px}
+.planMes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.planMes .mesL{stroke:#e8590c;stroke-width:4;fill:none}
+.planMes .mesP{fill:#e8590c;stroke:#fff;stroke-width:2}
+.planMes .mesT{fill:#e8590c;font:700 34px sans-serif;paint-order:stroke;stroke:#fff;stroke-width:8px}
+.petit.on{background:#e8590c;color:#fff}
 .planBoutons{display:flex;gap:8px;flex:none}
 @media print{
   html,body.impPlan{background:#fff!important}
@@ -88,8 +94,9 @@ select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var
   body.impPlan .plan{position:static;background:#fff;display:block}
   body.impPlan .planBarre{display:none!important}
   body.impPlan .planZone{overflow:visible;background:#fff}
-  body.impPlan .planZone img{width:100%!important;height:auto;max-height:none;margin:0;page-break-after:always;break-after:page}
-  body.impPlan .planZone img:last-child{page-break-after:auto;break-after:auto}
+  body.impPlan .planZone .planPg{width:100%!important;margin:0;page-break-after:always;break-after:page}
+  body.impPlan .planZone .planPg:last-child{page-break-after:auto;break-after:auto}
+  body.impPlan .planZone img{width:100%!important;height:auto;max-height:none;margin:0}
 }
 
 .triade{position:absolute;left:max(8px,env(safe-area-inset-left,0px));bottom:calc(max(var(--hf,0px),42px) + 10px);width:92px;height:92px;pointer-events:none;z-index:2;background:rgba(20,23,28,.6);border-radius:50%}
