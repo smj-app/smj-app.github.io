@@ -1,7 +1,7 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.45";
+const VERSION_APP = "1.0.50";
 
 /* ================================================================ langues */
 const TXT = {
@@ -814,13 +814,142 @@ function biseau(o, p0, n, d, sg, ang){
     o.p.push(...Q[0], ...Q[1], ...Q[2], ...Q[0], ...Q[2], ...Q[3]); for (let j = 0; j < 6; j++) o.n.push(...nr);
   }
 }
+function formesChimique(c, ax, d, L, tp, ds, ls, hef, mode){
+  /* (copie de ancrages_murs.formes_chimique de SMJ : UN SEUL DESSIN) [sorte, a, b, ra, rb, côtés, matière].
+     HY 270 + tige HAS + tamis HIT-SC dans le bloc creux, d'après Hilti : la tige entre jusqu'au BOUT DU TAMIS (ls),
+     jamais plus loin ; le reste dépasse de l'écrou. Tamis comme la photo de Hilti : cadre NOIR (collet carré, bague
+     de centrage, 4 nervures à dents, bague et pointe), toile BLANCHE ; chimique en champignon derrière la paroi. */
+  const din = Math.round(d / 25.4 * 16) / 16, tpi = {0.25: 20, 0.3125: 18, 0.375: 16, 0.5: 13, 0.625: 11, 0.75: 10}[din] || 13;
+  const at = k => [c[0] + ax[0] * k, c[1] + ax[1] * k, c[2] + ax[2] * k], add = (p, v, s) => [p[0] + v[0] * s, p[1] + v[1] * s, p[2] + v[2] * s];
+  const out = [], tw = Math.max(3, 0.2 * d), hn = 0.875 * d, pas = 25.4 / tpi;
+  if (hef === undefined || hef === null) hef = ls;
+  if (!mode) mode = 0;
+  const s0 = Math.min(hef - L, -(tp + tw + hn));
+  out.push(["cyl", at(-(tp + tw)), at(-tp), 1.05 * d, 1.05 * d, 16, "rondelle"]);
+  out.push(["cyl", at(-(tp + tw + hn)), at(-(tp + tw)), 0.85 * d, 0.85 * d, 6, "acier"]);
+  const r1 = d / 2, r0 = d / 2 - 0.6 * pas;
+  for (let k = s0; k < -1e-6; ){ const k2 = Math.min(0, k + pas); out.push(["cone", at(k), at((k + k2) / 2), r0, r1, 8, "acier"]); out.push(["cone", at((k + k2) / 2), at(k2), r1, r0, 8, "acier"]); k = k2; }
+  out.push(["cyl", at(0), at(Math.min(hef, ls - 0.55 * ds - 0.5)), (r0 + r1) / 2, (r0 + r1) / 2, 8, "acier"]);   /* jusqu'à la pointe fermée */
+  const rs = ds / 2, lp = 0.55 * ds, lb = ls - lp, bg = 0.3 * ds;
+  /* DIAMÈTRE RÉEL (Jean-Julien 2026-12-03) : tout le tamis tient dans son Ø nominal ds, rien ne dépasse rs */
+  out.push(["cyl", at(0), at(1.5), rs - 0.3, rs - 0.3, 16, "noir"]);
+  out.push(["cyl", at(0), at(1.4), rs, rs, 4, "noir"]);
+  out.push(["cyl", at(6), at(7.4), rs, rs, 4, "noir"]);
+  const t0 = Math.abs(ax[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+  let u = [ax[1] * t0[2] - ax[2] * t0[1], ax[2] * t0[0] - ax[0] * t0[2], ax[0] * t0[1] - ax[1] * t0[0]];
+  const lu = Math.hypot(...u) || 1; u = u.map(x => x / lu);
+  const v = [ax[1] * u[2] - ax[2] * u[1], ax[2] * u[0] - ax[0] * u[2], ax[0] * u[1] - ax[1] * u[0]];
+  for (let j = 0; j < 4; j++){
+    const q = (j + 0.5) / 4 * Math.PI * 2, o = [0, 1, 2].map(m => (u[m] * Math.cos(q) + v[m] * Math.sin(q)) * (rs - 1.2));
+    out.push(["cyl", add(at(1.4), o, 1), add(at(6), o, 1), 0.7, 0.7, 4, "noir"]);
+    const q2 = j / 4 * Math.PI * 2, e = [0, 1, 2].map(m => u[m] * Math.cos(q2) + v[m] * Math.sin(q2));
+    out.push(["cyl", add(at(7.4), e, rs - 0.6), add(at(lb), e, rs - 0.6), 0.55, 0.55, 4, "noir"]);
+    for (let z = 11; z < lb - bg - 1; z += 8.5) out.push(["cone", add(at(z), e, rs - 0.6), add(at(z - 1.5), e, rs - 0.25), 0.6, 0.1, 4, "noir"]);
+  }
+  if (mode === 2) out.push(["cyl", at(ls / 2 - 1.4), at(ls / 2 + 1.4), rs, rs, 4, "noir"]);   /* 2 tamis bout à bout */
+  out.push(["cyl", at(7.4), at(lb - bg), rs - 0.8, rs - 0.8, 16, "tamis"]);
+  out.push(["cyl", at(lb - bg), at(lb), rs - 0.3, rs - 0.3, 16, "noir"]);
+  out.push(["cone", at(lb), at(ls), rs - 0.3, 0.4, 16, "noir"]);
+  if (mode === 2){ out.push(["cyl", at(0), at(lb - 1), rs - 1, rs - 1, 16, "chimique"]); return out; }   /* brique pleine */
+  const paroi = mode === 0 ? 32 : 19, rb = rs * 1.12, m0 = paroi + 0.5, m1 = Math.max(paroi + 5, lb - 1);
+  out.push(["cyl", at(0), at(paroi), rs - 1, rs - 1, 16, "chimique"]);
+  out.push(["cone", at(m0), at(m0 + 2), rs - 1, rb, 16, "chimique"]);
+  out.push(["cyl", at(m0 + 2), at(m1 - 1.5), rb, rb, 16, "chimique"]);
+  out.push(["cone", at(m1 - 1.5), at(m1), rb, rs - 1, 16, "chimique"]);
+  return out;
+}
+/* TYPE DU MUR (Jean-Julien 2026-12-03 : « que les murs représentent le type de mur ») : copie de murs_types.motif_3d
+   de SMJ (UN SEUL DESSIN, contrôlé par verif_ancrages_murs) : traits [a, b, n] sur la face côté escalier et le dessus.
+   types : 0 béton, 1 bloc (vide), 8 bloc plein, 2 et 3 brique (un seul type depuis le 2026-12-06 : parement, vide d'air, isolant, montants,
+   gypse ; 2 et 3 = les anciennes briques creuse / pleine), 4 bois, 5 montants + gypse, 6 mur rideau, 7 meneau */
+const TYPES_MUR = ["beton", "bloc", "brique", "brique", "bois", "montants", "rideau", "meneau", "bloc_plein", "perso"];
+const COUL_MUR = {beton: [200, 198, 192], bloc: [165, 168, 168], bloc_plein: [118, 122, 124], brique: [160, 80, 58],
+  bois: [198, 160, 110], montants: [238, 236, 230], rideau: [150, 196, 222], meneau: [120, 126, 132], perso: [196, 188, 168]};
+const COUL_MOTIF = {beton: [120, 118, 112], bloc: [92, 94, 94], bloc_plein: [58, 60, 62], brique: [218, 210, 196],
+  bois: [120, 88, 52], montants: [150, 150, 146], rideau: [70, 80, 90], perso: [110, 104, 92]};
+function rangsMur(a0, a1, z0, z1, h, L, dec){
+  const H_ = [], V_ = [];
+  const k0 = Math.floor(z0 / h), k1 = Math.ceil(z1 / h);
+  for (let k = k0; k <= k1; k++){
+    const z = k * h;
+    if (z0 + 0.5 < z && z < z1 - 0.5) H_.push([a0, z, a1, z]);
+    const za = Math.max(z0, z), zb = Math.min(z1, z + h);
+    if (zb - za < 1) continue;
+    const o = (((k % 2) + 2) % 2) ? dec : 0;
+    const j0 = Math.floor((a0 - o) / L), j1 = Math.ceil((a1 - o) / L);
+    for (let j = j0; j <= j1; j++){ const u = j * L + o; if (a0 + 0.5 < u && u < a1 - 0.5) V_.push([u, za, u, zb]); }
+  }
+  return [H_, V_];
+}
+function motifMur(ty, box, face){
+  const [x0, x1, y0, y1, z0, z1] = box, hz = face === 0 || face === 1;
+  const a0 = hz ? x0 : y0, a1 = hz ? x1 : y1, b0 = hz ? y0 : x0, b1 = hz ? y1 : x1;
+  const fb = hz ? (face === 0 ? y0 : y1) : (face === 2 ? x0 : x1), sg = (face === 0 || face === 2) ? -1 : 1, LV = 0.6;
+  const out = [], P = (u, w, z) => hz ? [u, w, z] : [w, u, z];
+  const nz = [0, 0, 1], fo = b0 + b1 - fb;
+  const faces = [[fb + sg * LV, hz ? [0, sg, 0] : [sg, 0, 0]], [fo - sg * LV, hz ? [0, -sg, 0] : [-sg, 0, 0]]];
+  const fs = (u0, za, u1, zb) => { for (const [wf, nf] of faces) out.push([P(u0, wf, za), P(u1, wf, zb), nf]); };
+  const ts = (u0, w0, u1, w1) => out.push([P(u0, w0, z1 + LV), P(u1, w1, z1 + LV), nz]);
+  if (ty === "bloc" || ty === "bloc_plein" || ty === "brique"){
+    const h = ty !== "brique" ? 203.2 : 67.7, L = ty !== "brique" ? 406.4 : 203.2;
+    const [H_, V_] = rangsMur(a0, a1, z0, z1, h, L, L / 2);
+    for (const s of H_.concat(V_)) fs(...s);
+    const k = Math.floor((z1 - 1) / h), o = (((k % 2) + 2) % 2) ? L / 2 : 0;
+    const j0 = Math.floor((a0 - o) / L), j1 = Math.ceil((a1 - o) / L), ep = b1 - b0;
+    let rw, wp = 0;
+    if (ty !== "brique") rw = [[b0, b1]];
+    else {                                                     /* brique : le parement (1 rang), côté escalier */
+      wp = fb - sg * Math.min(92, ep);
+      rw = [[Math.min(fb, wp), Math.max(fb, wp)]];
+      ts(a0, wp, a1, wp);
+    }
+    for (let j = j0; j <= j1; j++){
+      const u = j * L + o;
+      if (a0 + 0.5 < u && u < a1 - 0.5){ if (ty === "brique") ts(u, fb, u, wp); else ts(u, b0, u, b1); }
+      if (ty === "brique") continue;
+      for (const [wa, wb] of rw){
+        const nc = ty !== "brique" ? 2 : 3, lc = ty !== "brique" ? 0.36 * L : 0.16 * L, ec = (wb - wa) * (ty !== "brique" ? 0.62 : 0.36), wm = (wa + wb) / 2;
+        for (let i = 0; i < nc; i++){
+          const um = u + (i + 0.5) * L / nc, ua = um - lc / 2, ub = um + lc / 2;
+          if (ua < a0 + 1 || ub > a1 - 1) continue;
+          ts(ua, wm - ec / 2, ub, wm - ec / 2); ts(ub, wm - ec / 2, ub, wm + ec / 2);
+          ts(ub, wm + ec / 2, ua, wm + ec / 2); ts(ua, wm + ec / 2, ua, wm - ec / 2);
+          if (ty === "bloc_plein") for (const f of [0.25, 0.5, 0.75]) ts(ua, wm - ec / 2 + f * ec, ub, wm - ec / 2 + f * ec);
+        }
+      }
+    }
+  } else if (ty === "bois"){
+    for (let k = Math.floor(z0 / 152.4); k <= Math.ceil(z1 / 152.4); k++){ const z = k * 152.4; if (z0 + 0.5 < z && z < z1 - 0.5) fs(a0, z, a1, z); }
+  } else if (ty === "montants"){
+    if (b1 - b0 > 2 * 15.9 + 10){
+      ts(a0, b0 + 15.9, a1, b0 + 15.9); ts(a0, b1 - 15.9, a1, b1 - 15.9);
+      for (let j = Math.floor(a0 / 406.4); j <= Math.ceil(a1 / 406.4); j++){
+        const u = j * 406.4, ua = u - 41 / 2, ub = u + 41 / 2;
+        if (ua < a0 + 1 || ub > a1 - 1) continue;
+        ts(ua, b0 + 15.9, ua, b1 - 15.9); ts(ub, b0 + 15.9, ub, b1 - 15.9);
+      }
+    }
+  }
+  return out.slice(0, 12000);
+}
 function quincaillerie(J, O, boite){
-  const anc = {p: [], n: []}, bou = {p: [], n: []}, ron = {p: [], n: []}, H = J.H || [];
+  const anc = {p: [], n: []}, bou = {p: [], n: []}, ron = {p: [], n: []}, tam = {p: [], n: []}, noi = {p: [], n: []}, chi = {p: [], n: []}, H = J.H || [];
   for (let i = 0; i + 9 < H.length; i += 10){
     const c = [H[i + 1] - O[0], H[i + 2] - O[1], H[i + 3] - O[2]], ax = [H[i + 4] / 1000, H[i + 5] / 1000, H[i + 6] / 1000];
     if (boite && !(c[0] > boite[0][0] - 80 && c[0] < boite[1][0] + 80 && c[1] > boite[0][1] - 80 && c[1] < boite[1][1] + 80 && c[2] > boite[0][2] - 80 && c[2] < boite[1][2] + 80)) continue;
     const d = H[i + 7], L = H[i + 8], tp = H[i + 9], at = k => [c[0] + ax[0] * k, c[1] + ax[1] * k, c[2] + ax[2] * k];
-    if (H[i] === 4){
+    if (H[i] < 0){
+      /* HY 270 + TIGE HAS-E + TAMIS HIT-SC DANS LE BLOC CREUX (Jean-Julien 2026-12-03, photo du site de Hilti) :
+         mêmes formes que ancrages_murs.formes_chimique de SMJ */
+      const din = Math.round(d / 25.4 * 16) / 16, ds = {0.25: 12, 0.3125: 16, 0.375: 16, 0.5: 18, 0.625: 22}[din] || 18;
+      /* sorte négative = -(longueur des tamis x 10 + support) ; vieux liens : -50 (bloc) */
+      const sn = -H[i], ls = sn < 400 ? sn : Math.floor(sn / 10), mode = sn < 400 ? 0 : sn % 10;
+      const hef = mode === 1 ? 79.4 : (mode === 2 ? 152.4 : ls);
+      for (const f of formesChimique(c, ax, d, L, tp, ds, ls, hef, mode)){
+        const o = {acier: anc, rondelle: ron, tamis: tam, noir: noi, chimique: chi}[f[6]];
+        if (f[0] === "cyl") cylindre(o, f[1], f[2], f[3], 0, f[5]); else cone(o, f[1], f[2], f[3], f[4], f[5]);
+      }
+    } else if (H[i] === 4){
       /* TAPCON : TÊTE FRAISÉE (chanfreinée) à ras de la plaque, SANS RONDELLE (Jean-Julien 2026-12-01, photo) :
          tête Ø 2 x Ø, cône à 82° jusqu'à la tige */
       const hc = (d - d / 2) / Math.tan(41 * Math.PI / 180);
@@ -849,6 +978,9 @@ function quincaillerie(J, O, boite){
   if (anc.p.length) L_.push(lot(anc, [0.85, 0.2, 0.2], 1));
   if (bou.p.length) L_.push(lot(bou, [0.33, 0.35, 0.38], 1));
   if (ron.p.length) L_.push(lot(ron, [0.58, 0.61, 0.64], 1));
+  if (tam.p.length) L_.push(lot(tam, [0.91, 0.91, 0.90], 1));       /* toile blanche du tamis HIT-SC */
+  if (noi.p.length) L_.push(lot(noi, [0.15, 0.16, 0.17], 1));       /* cadre noir du tamis HIT-SC */
+  if (chi.p.length) L_.push(lot(chi, [0.50, 0.53, 0.50], 1));       /* chimique HIT-HY 270 (gris) */
   return L_;
 }
 
@@ -923,7 +1055,7 @@ function projeter(M, p, W, H){
 /* ================================================================ ce qu'on regarde */
 let VUE = null, JOB = null, O = [0, 0, 0], betonsL = [];
 let extras = [], lots = [], fantomes = [], lotsMini = [], piecesL = [], etiqs = [], lotSel = null, betons = [];
-const etat = {asm: "", ctx: true, num: true, murs: reglage("murs", "1") !== "0", mes: false, pts: [], sel: null, iso: null, masq: null, cible: "p"};
+const etat = {asm: "", ctx: true, num: true, murs: reglage("murs", "0") === "1", mes: false, pts: [], sel: null, iso: null, masq: null, cible: "p"};
 let miniOn = false, miniC = [0, 0, 0], miniR = 1000, miniZ = 1, miniRouge = [0, 0, 0], sphere = {c: [0, 0, 0], r: 1000};
 
 async function afficher(J, jobOuvert, asmDansJob){
@@ -1001,10 +1133,17 @@ function construire(){
      le choix est gardé sur l'appareil */
   { const bm_ = document.getElementById("bMurs"); if (bm_) bm_.hidden = !(base.B && base.B.some(b => b[11] === 1)); }
   if (base.B && base.B.length && !etat.iso && etat.beton !== false){
-    const gb = {p: [], n: []}, gm = {p: [], n: []}, ge = {p: [], n: [], e: []};
+    const gb = {p: [], n: []}, gm = {p: [], n: []}, ge = {p: [], n: [], e: []}, gmt = {};
     for (const b of base.B){
+      let cible_ = [gb, gm, ge][b[11]] || gb;
+      if (b[11] === 1 && b.length >= 20){                       // mur typé : son lot + son motif
+        const k = TYPES_MUR[b[12]] || "beton";
+        cible_ = gmt[k] = gmt[k] || {p: [], n: [], m: []};
+        if (k !== "meneau" && k !== "rideau") for (const [a_, b_] of motifMur(k, b.slice(14, 20), b[13]))
+          cible_.m.push(a_[0] - O[0], a_[1] - O[1], a_[2] - O[2], b_[0] - O[0], b_[1] - O[1], b_[2] - O[2]);
+      }
       const Jb = {F: [[b[0], b[1], 0, 0]], S: base.S};
-      const cb_ = solide(Jb, [0, 0, b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10]], null, O, [gb, gm, ge][b[11]] || gb);
+      const cb_ = solide(Jb, [0, 0, b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10]], null, O, cible_);
       // MESURER SUR LES DALLES ET LES MURS (Jean-Julien 2026-12-01) : leurs coins et arêtes servent à l'accrochage
       // (les murs seulement quand ils sont affichés)
       if (cb_ && cb_.length && (b[11] !== 1 || etat.murs)){
@@ -1015,6 +1154,12 @@ function construire(){
     }
     if (gb.p.length) betons.push(lot(gb, [0.60, 0.61, 0.62], cible ? 0.30 : 1));
     if (gm.p.length && etat.murs) betons.push(lot(gm, [0.70, 0.67, 0.62], cible ? 0.08 : 0.16));
+    // TYPE DU MUR (2026-12-03) : chaque type a sa couleur, et son motif (joints, alvéoles, gypse...) en traits
+    if (etat.murs) for (const k of Object.keys(gmt)){
+      const c_ = COUL_MUR[k].map(v => v / 255), g_ = gmt[k];
+      if (g_.p.length) betons.push(lot(g_, c_, cible ? 0.10 : (k === "rideau" ? 0.22 : (k === "meneau" ? 0.85 : 0.30))));
+      if (g_.m.length) betons.push(Object.assign(lot({p: [], n: [], e: g_.m}, COUL_MOTIF[k].map(v => v / 255), 1), {lignes: true, al: cible ? 0.15 : 0.45}));
+    }
     if (ge.p.length) betons.push(lot(ge, [0.55, 0.58, 0.62], cible ? 0.30 : 0.75));
   }
   grouper();
@@ -1176,7 +1321,7 @@ function passe(M, L, lumiere, avecAretes, ghost){
     if (!o.e) continue;
     attrib(PG.ligne, "p", o.e);
     gl.uniform3fv(gl.getUniformLocation(PG.ligne, "col"), o.lignes ? o.col : [0.04, 0.05, 0.06]);
-    gl.uniform1f(gl.getUniformLocation(PG.ligne, "a"), 1);
+    gl.uniform1f(gl.getUniformLocation(PG.ligne, "a"), o.lignes && o.al ? o.al : 1);
     gl.drawArrays(gl.LINES, 0, o.ne);
   }
 }
@@ -1218,7 +1363,10 @@ function rendu(){
   gl.disable(gl.POLYGON_OFFSET_FILL);
   if (extras.length) passe(M, extras, lumiereDe(CAM), false);     // trous, ancrages, boulons
   if (betons.length){                                              // dalles opaques, puis murs / existant transparents
-    passe(M, betons.filter(o => o.a >= 1), lumiereDe(CAM), false);
+    passe(M, betons.filter(o => o.a >= 1 && !o.lignes), lumiereDe(CAM), false);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    passe(M, betons.filter(o => o.lignes), lumiereDe(CAM), true);   // motifs des murs (joints, alvéoles, gypse) : légers
+    gl.disable(gl.BLEND);
     const tr_ = betons.filter(o => o.a < 1);
     if (tr_.length){ gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
       passe(M, tr_, lumiereDe(CAM), false); gl.depthMask(true); gl.disable(gl.BLEND); }
@@ -1426,8 +1574,8 @@ function quincTouchee(cx, cy){
   let best = null;
   for (let i = 0, n = 0; i + 9 < H.length; i += 10, n++){
     const ax = [H[i + 4] / 1000, H[i + 5] / 1000, H[i + 6] / 1000], tp = H[i + 9], d = H[i + 7];
-    const anc_ = H[i] === 0 || H[i] === 4;
-    const k = H[i] === 0 ? -(tp + Math.max(3, 0.2 * d)) : H[i] === 4 ? -tp : -0.3 * d;      // la tête (côté visible)
+    const anc_ = H[i] === 0 || H[i] === 4 || H[i] < 0;
+    const k = (H[i] === 0 || H[i] < 0) ? -(tp + Math.max(3, 0.2 * d)) : H[i] === 4 ? -tp : -0.3 * d;      // la tête (côté visible)
     const P = projeter(M, [H[i + 1] - O[0] + ax[0] * k, H[i + 2] - O[1] + ax[1] * k, H[i + 3] - O[2] + ax[2] * k], r.width, r.height);
     if (!P) continue;
     // (seulement s'il est ASSEZ GROS à l'écran : vue d'ensemble, toucher donne la pièce comme avant)
@@ -1441,7 +1589,7 @@ function quincTouchee(cx, cy){
   }
   if (!best) return false;
   const nom = (J.HN || [])[J.HT[best.n]] || "?";
-  const memes = J.HT.filter((x, j) => x === J.HT[best.n] && ((H[j * 10] === 0 || H[j * 10] === 4) === (best.so === 0))).length;
+  const memes = J.HT.filter((x, j) => x === J.HT[best.n] && ((H[j * 10] === 0 || H[j * 10] === 4 || H[j * 10] < 0) === (best.so === 0))).length;
   etat.sel = null; construireSel(); carte(null);
   carteTexte((best.so === 0 ? t("ancrage") : t("boulon")) + " : " + nom);
   carteTexte(t("dansLaJobN")(memes), true);
@@ -1648,7 +1796,7 @@ function dessinerMesure(M, cw, ch){
    permis (dans claude.ai), l'image s'affiche : appui long dessus pour la partager ou l'enregistrer. */
 (function initAnnot(){
   const bC = $("bCrayon"), ca = $("annot"), barre = $("annotBarre"); if (!bC || !ca || !barre) return;
-  const V_ANN = "1.0.45";
+  const V_ANN = "1.0.50";
   const COUL = ["#ff3b30", "#ffd60a", "#32d74b", "#0a84ff", "#ffffff"];
   /* ZOOM, DÉFAIRE, LIGNE DROITE (Jean-Julien 2026-12-01 : « quand j'annote, j'aimerais pouvoir zoomer, faire
      undo, une ligne droite ») : à l'ouverture du crayon, la vue est FIGÉE dans une image en haute définition (3D +
