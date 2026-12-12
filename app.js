@@ -1,7 +1,7 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.56";
+const VERSION_APP = "1.0.57";
 
 /* ================================================================ langues */
 const TXT = {
@@ -248,6 +248,20 @@ async function octetsPlan(PL, fn){
   const kp = new Uint8Array(await crypto.subtle.sign("HMAC", kj, new TextEncoder().encode("smj-plan:" + fn))).slice(0, 16);
   return await dechiffrerOctets(tout, kp);
 }
+/* PLAN VECTORIEL (Jean-Julien 2026-12-11 : « zoomer plus et avoir la qualité pdf donc pas pixelliser ») : la page en
+   PDF (<nom>v), dessinée par pdf.js (gardé dans l'app, marche sans Internet) par-dessus l'image, nette à chaque zoom */
+let _pdfjs = null;
+function chargerPdfjs(){
+  if (_pdfjs) return _pdfjs;
+  _pdfjs = new Promise((ok, ko) => {
+    if (window.pdfjsLib){ ok(window.pdfjsLib); return; }
+    const sc = document.createElement("script"); sc.src = "pdfjs/pdf.min.js";
+    sc.onload = () => { try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = "pdfjs/pdf.worker.min.js"; ok(window.pdfjsLib); } catch (e) { ko(e); } };
+    sc.onerror = () => { _pdfjs = null; ko(new Error("pdfjs")); };
+    document.head.append(sc);
+  });
+  return _pdfjs;
+}
 async function ouvrirPlan(PL, pages, titre){
   const ov = document.createElement("div"); ov.className = "plan";
   const barre = document.createElement("div"); barre.className = "planBarre";
@@ -255,7 +269,8 @@ async function ouvrirPlan(PL, pages, titre){
   const bx = document.createElement("button"); bx.type = "button"; bx.className = "petit"; bx.textContent = t("fermer");
   const zone = document.createElement("div"); zone.className = "planZone";
   const urls = [];
-  bx.onclick = () => { ov.remove(); urls.forEach(u => URL.revokeObjectURL(u)); document.body.classList.remove("impPlan"); };
+  bx.onclick = () => { ov.remove(); urls.forEach(u => URL.revokeObjectURL(u)); document.body.classList.remove("impPlan");
+    if (ov._rs) window.removeEventListener("resize", ov._rs); };
   // IMPRIMER LE PLAN (Jean-Julien 2026-11-27) : seulement les pages du plan, une par feuille, à la largeur de la
   // feuille (orientation de l'image) ; la boîte d'impression du téléphone permet aussi « Enregistrer en PDF »
   const bp = document.createElement("button"); bp.type = "button"; bp.className = "petit"; bp.textContent = t("imprimer");
@@ -282,10 +297,51 @@ async function ouvrirPlan(PL, pages, titre){
       const im = document.createElement("img"); im.src = u; im.alt = titre; im.draggable = false; imgs.push(im);
       const sv = document.createElementNS("http://www.w3.org/2000/svg", "svg"); sv.setAttribute("class", "planMes");
       sv.setAttribute("viewBox", "0 0 " + pg[1] + " " + pg[2]); sv.setAttribute("preserveAspectRatio", "none");
-      w.append(im, sv); zone.append(w); pgs.push({im, sv, w: pg[1], h: pg[2], z: pg[3] || [], fn: pg[0], fa: pg[4] || 0}); appliquer();
+      const ovc = document.createElement("canvas"); ovc.className = "planVec"; ovc.hidden = true;
+      w.append(im, ovc, sv); zone.append(w);
+      pgs.push({im, sv, ovc, wr: w, w: pg[1], h: pg[2], z: pg[3] || [], fn: pg[0], fa: pg[4] || 0, fv: pg[5] || 0}); appliquer();
     } catch (e) { manque++; }
   }
   $("toast").hidden = true;
+  // ---- rendu vectoriel de la partie visible de chaque page (après chaque zoom / défilement)
+  const dprV = Math.min(3, window.devicePixelRatio || 1);
+  let minuterieV = 0, apresRendu = () => {};
+  const rendreVisible = async () => {
+    const rz = zone.getBoundingClientRect();
+    for (const q of pgs){
+      if (!q.fv) continue;
+      const rw = q.wr.getBoundingClientRect();
+      const x0 = Math.max(rz.left, rw.left), y0 = Math.max(rz.top, rw.top), x1 = Math.min(rz.right, rw.right), y1 = Math.min(rz.bottom, rw.bottom);
+      if (x1 - x0 < 4 || y1 - y0 < 4){ q.ovc.hidden = true; continue; }
+      try {
+        if (!q.pdfp){
+          const lib = await chargerPdfjs();
+          const oct = await octetsPlan(PL, q.fn + "v");
+          q.pdfd = await lib.getDocument({data: oct, isEvalSupported: false}).promise;
+          q.pdfp = await q.pdfd.getPage(1);
+        }
+        const vx = x0 - rw.left, vy = y0 - rw.top, vw = x1 - x0, vh = y1 - y0;
+        const v1 = q.pdfp.getViewport({scale: 1});
+        const s_ = rw.width / v1.width * dprV;
+        const cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round(vw * dprV)); cv.height = Math.max(1, Math.round(vh * dprV));
+        const vp = q.pdfp.getViewport({scale: s_, offsetX: -vx * dprV, offsetY: -vy * dprV});
+        if (q.tache) try { q.tache.cancel(); } catch (e) {}
+        q.tache = q.pdfp.render({canvasContext: cv.getContext("2d"), viewport: vp, background: "#ffffff"});
+        await q.tache.promise; q.tache = null;
+        // (l'image nette remplace la précédente d'un coup : jamais de page blanche pendant le rendu)
+        const ctx = q.ovc.getContext("2d");
+        q.ovc.width = cv.width; q.ovc.height = cv.height; ctx.drawImage(cv, 0, 0);
+        Object.assign(q.ovc.style, {left: vx + "px", top: vy + "px", width: vw + "px", height: vh + "px"});
+        q.ovc.hidden = false;
+        q.ovi = {vx, vy, Wd: rw.width, k: dprV};               // pour la loupe : pixels de l'image nette
+      } catch (e) { q.ovc.hidden = true; q.ovi = null; }
+    }
+    apresRendu();
+  };
+  const planifierRendu = () => { clearTimeout(minuterieV); pgs.forEach(q => { if (q.fv && q.ovi && q.ovi.Wd !== q.wr.getBoundingClientRect().width){ q.ovc.hidden = true; q.ovi = null; } });
+    minuterieV = setTimeout(rendreVisible, 180); };
+  if (pgs.some(q => q.fv)){ zone.addEventListener("scroll", planifierRendu, {passive: true}); window.addEventListener("resize", planifierRendu); ov._rs = planifierRendu; planifierRendu(); }
   // PLAN PAS EN LIGNE (Jean-Julien 2026-12-11 : page blanche, le message disparaissait tout de suite) : le message
   // reste écrit dans la page du plan
   if (manque){
@@ -312,7 +368,8 @@ async function ouvrirPlan(PL, pages, titre){
     const chargerAcc = async q => {
       if (q.acc !== undefined || !q.fa) return;
       q.acc = null;
-      try { q.acc = JSON.parse(new TextDecoder().decode(await octetsPlan(PL, q.fn + "s"))).p || null; } catch (e) { q.acc = null; }
+      try { const J_ = JSON.parse(new TextDecoder().decode(await octetsPlan(PL, q.fn + "s"))); q.acc = J_.p || null; q.seg = J_.l || null; }
+      catch (e) { q.acc = null; }
     };
     const choisir = m => {
       mode = mode === m ? "" : m; bm.classList.toggle("on", mode === "d"); ba.classList.toggle("on", mode === "a"); effacer();
@@ -320,13 +377,30 @@ async function ouvrirPlan(PL, pages, titre){
       if (mode){ toast(t(mode === "a" ? "mesAngle" : "mesPlan"), 5000); pgs.forEach(q => { chargerAcc(q); }); }
     };
     bm.onclick = () => choisir("d"); ba.onclick = () => choisir("a");
+    // ACCROCHE (Jean-Julien 2026-12-11, 2e fois : « ça snap pas toujours où on veut ») : seulement les traits des
+    // PIÈCES (SMJ n'envoie plus les lignes de cote) ; un COIN tout près du doigt d'abord, sinon un point SUR LE TRAIT
+    // le plus proche (le doigt glisse le long du trait), sinon un coin un peu plus loin
     const accroche = (q, x, y, r) => {
       if (q.acc){
         let b = null, bd = r * r;
         for (let i = 0; i < q.acc.length; i += 2){
           const d = (q.acc[i] - x) ** 2 + (q.acc[i + 1] - y) ** 2; if (d < bd){ bd = d; b = [q.acc[i], q.acc[i + 1]]; }
         }
+        let s_ = null, sd = r * r;
+        if (q.seg){
+          const L_ = q.seg;
+          for (let i = 0; i < L_.length; i += 4){
+            const ax = L_[i], ay = L_[i + 1], bx2 = L_[i + 2], by2 = L_[i + 3];
+            if (Math.min(ax, bx2) - r > x || Math.max(ax, bx2) + r < x || Math.min(ay, by2) - r > y || Math.max(ay, by2) + r < y) continue;
+            const dx = bx2 - ax, dy = by2 - ay, l2 = dx * dx + dy * dy || 1e-9;
+            const u = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)), px = ax + u * dx, py = ay + u * dy;
+            const d = (px - x) ** 2 + (py - y) ** 2; if (d < sd){ sd = d; s_ = [px, py]; }
+          }
+        }
+        if (b && bd <= (0.45 * r) ** 2) return b;              // coin tout près
+        if (s_ && sd <= (0.45 * r) ** 2) return s_;           // sur le trait
         if (b) return b;
+        if (s_) return s_;
       }
       try {                                                // sinon le pixel foncé (trait) le plus proche
         if (!q.px){ const cv = document.createElement("canvas"); cv.width = q.w; cv.height = q.h;
@@ -341,19 +415,23 @@ async function ouvrirPlan(PL, pages, titre){
         return best || [x, y];
       } catch (e) { return [x, y]; }
     };
-    const ligne = (sv, a, b) => { const l = document.createElementNS(NS, "line"); l.setAttribute("x1", a[0]); l.setAttribute("y1", a[1]);
-      l.setAttribute("x2", b[0]); l.setAttribute("y2", b[1]); l.setAttribute("class", "mesL"); sv.append(l); };
+    // (tailles constantes à l'écran, quel que soit le zoom : f = pixels de l'image par pixel de l'écran)
+    const fE = sv => { const q = pgs.find(q_ => q_.sv === sv); const r = q ? q.im.getBoundingClientRect() : null;
+      return q && r && r.width ? q.w / r.width : 1; };
+    const ligne = (sv, a, b, cl) => { const l = document.createElementNS(NS, "line"); l.setAttribute("x1", a[0]); l.setAttribute("y1", a[1]);
+      l.setAttribute("x2", b[0]); l.setAttribute("y2", b[1]); l.setAttribute("class", cl || "mesL"); sv.append(l); };
     const point = (sv, a) => { const c = document.createElementNS(NS, "circle"); c.setAttribute("cx", a[0]); c.setAttribute("cy", a[1]);
-      c.setAttribute("r", 6); c.setAttribute("class", "mesP"); sv.append(c); };
-    const texte = (sv, a, tx) => { const g = document.createElementNS(NS, "text"); g.setAttribute("x", a[0] + 12); g.setAttribute("y", a[1] - 14);
-      g.setAttribute("class", "mesT"); g.textContent = tx; sv.append(g); };
+      c.setAttribute("r", 4 * fE(sv)); c.setAttribute("class", "mesP"); sv.append(c); };
+    const texte = (sv, a, tx, dx_, dy_) => { const f_ = fE(sv), g = document.createElementNS(NS, "text");
+      g.setAttribute("x", a[0] + (dx_ === undefined ? 8 : dx_) * f_); g.setAttribute("y", a[1] + (dy_ === undefined ? -9 : dy_) * f_);
+      g.setAttribute("class", "mesT"); g.setAttribute("font-size", 15 * f_); g.setAttribute("stroke-width", 4 * f_); g.textContent = tx; sv.append(g); };
     const dedans = (z, p) => p[0] >= z[0] - 4 && p[0] <= z[2] + 4 && p[1] >= z[1] - 4 && p[1] <= z[3] + 4;
     const zoneDe = (q, P) => q.z.find(z => P.every(p => dedans(z, p))) || q.z.find(z => dedans(z, P[0]));
     // mm le long d'un axe (0 = x, 1 = y) entre 2 points : l'échelle de la vue + chaque bris traversé
     const mmAxe = (z, a, b, ax) => { let v = Math.abs(b[ax] - a[ax]) * z[4];
       for (const br of (z[5] || [])) if (br[0] === ax && (br[1] - a[ax]) * (br[1] - b[ax]) < 0) v += br[2];
       return v; };
-    const dessiner = (q, P, fini) => {
+    const dessiner = (q, P, fini, muet) => {
       q.sv.textContent = "";
       for (let i = 1; i < P.length; i++) ligne(q.sv, P[i - 1], P[i]);
       P.forEach(p => point(q.sv, p));
@@ -361,17 +439,24 @@ async function ouvrirPlan(PL, pages, titre){
       const z = zoneDe(q, P);
       if (!z){ toast(t("mesHors"), 4000); return; }
       if (mode === "d"){
+        // X, Y ET DIAGONALE (Jean-Julien 2026-12-11) : les 2 côtés en pointillé, chacun avec sa mesure
         const [a, b] = P, dx = mmAxe(z, a, b, 0), dy = mmAxe(z, a, b, 1), d = Math.hypot(dx, dy);
-        const tx = d.toFixed(1) + " mm" + (imp() ? "  (" + pieds(d) + ")" : "");
-        texte(q.sv, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], tx);
-        toast(tx + (dx > 0.5 && dy > 0.5 ? "   ↔ " + dx.toFixed(1) + "   ↕ " + dy.toFixed(1) : ""), 8000);
+        const fm = v => v.toFixed(1) + (imp() ? " (" + pieds(v) + ")" : "");
+        const c_ = [b[0], a[1]];
+        if (dx > 0.5 && dy > 0.5){
+          ligne(q.sv, a, c_, "mesL2"); ligne(q.sv, c_, b, "mesL2");
+          texte(q.sv, [(a[0] + c_[0]) / 2, c_[1]], "X " + fm(dx), -20, b[1] > a[1] ? -8 : 20);
+          texte(q.sv, [c_[0], (c_[1] + b[1]) / 2], "Y " + fm(dy), b[0] > a[0] ? 8 : -90, 5);
+          texte(q.sv, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], "⟋ " + fm(d), b[0] > a[0] ? -100 : 8, b[1] > a[1] ? 18 : -9);
+        } else texte(q.sv, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], fm(d) + " mm");
+        if (!muet) toast("X " + dx.toFixed(1) + "   Y " + dy.toFixed(1) + "   ⟋ " + d.toFixed(1) + " mm" + (imp() ? "  (" + pieds(d) + ")" : ""), 9000);
       } else {
         const [a, s, b] = P, u = [a[0] - s[0], a[1] - s[1]], v = [b[0] - s[0], b[1] - s[1]];
         const nu = Math.hypot(...u), nv = Math.hypot(...v);
         if (nu < 1 || nv < 1) return;
         const ang = Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / (nu * nv)))) * 180 / Math.PI;
         texte(q.sv, s, ang.toFixed(1) + "°");
-        toast(ang.toFixed(1) + "°   (" + t("complement") + " " + (Math.abs(90 - ang)).toFixed(1) + "°)", 8000);
+        if (!muet) toast(ang.toFixed(1) + "°   (" + t("complement") + " " + (Math.abs(90 - ang)).toFixed(1) + "°)", 8000);
       }
     };
     const pageSous = (x, y) => pgs.find(q => { const r = q.im.getBoundingClientRect();
@@ -385,7 +470,12 @@ async function ouvrirPlan(PL, pages, titre){
       // loupe : 4x l'écran (au moins 1 pixel du plan par pixel de la loupe), au-dessus du doigt
       const S = Math.max(LT / (4 / f), 24), cx = lc.getContext("2d");
       cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = "#fff"; cx.fillRect(0, 0, LT, LT);
-      cx.drawImage(q.im, p[0] - S / 2, p[1] - S / 2, S, S, 0, 0, LT, LT);
+      const oi = q.ovi && !q.ovc.hidden ? q.ovi : null;
+      if (oi){                                             // (image nette du plan vectoriel)
+        const kk = oi.Wd / q.w * oi.k;
+        cx.drawImage(q.im, p[0] - S / 2, p[1] - S / 2, S, S, 0, 0, LT, LT);
+        cx.drawImage(q.ovc, (p[0] - S / 2) * kk - oi.vx * oi.k, (p[1] - S / 2) * kk - oi.vy * oi.k, S * kk, S * kk, 0, 0, LT, LT);
+      } else cx.drawImage(q.im, p[0] - S / 2, p[1] - S / 2, S, S, 0, 0, LT, LT);
       const k = LT / S; cx.strokeStyle = "#e8590c"; cx.lineWidth = 2;
       if (P.length > 1){ const a = P[P.length - 2]; cx.beginPath(); cx.moveTo(LT / 2 + (a[0] - p[0]) * k, LT / 2 + (a[1] - p[1]) * k); cx.lineTo(LT / 2, LT / 2); cx.stroke(); }
       cx.beginPath(); cx.moveTo(LT / 2 - 14, LT / 2); cx.lineTo(LT / 2 + 14, LT / 2); cx.moveTo(LT / 2, LT / 2 - 14); cx.lineTo(LT / 2, LT / 2 + 14); cx.stroke();
@@ -394,6 +484,8 @@ async function ouvrirPlan(PL, pages, titre){
       loupe.style.left = Math.max(8, Math.min(window.innerWidth - LT - 8, ev.clientX - LT / 2)) + "px"; loupe.style.top = ly + "px";
       loupe.hidden = false;
     };
+    // après un zoom : la mesure redessinée (traits et chiffres à la même taille à l'écran)
+    apresRendu = () => { if (pgA && pts.length && !tenu) dessiner(pgA, pts, pts.length === (mode === "a" ? 3 : 2), true); };
     tenuAnnule = () => { if (tenu){ const q = tenu.q; tenu = null; loupe.hidden = true;
       if (pgA === q && pts.length) dessiner(q, pts, false); else q.sv.textContent = ""; } };
     zone.addEventListener("pointerdown", ev => {
@@ -417,22 +509,24 @@ async function ouvrirPlan(PL, pages, titre){
     zone.addEventListener("dragstart", ev => ev.preventDefault());
   }
   // 2 doigts : zoom autour du milieu des doigts ; 1 doigt : défiler ; double touche : 1x / 3x
+  // (plan vectoriel : jusqu'à 40x, toujours net - Jean-Julien 2026-12-11)
+  const ZMAX = pgs.some(q => q.fv) ? 40 : 8;
   let d0 = 0, e0 = 1, m0 = null;
   const dist = ev => Math.hypot(ev.touches[0].clientX - ev.touches[1].clientX, ev.touches[0].clientY - ev.touches[1].clientY);
   zone.addEventListener("touchstart", ev => { if (ev.touches.length === 2){ tenuAnnule(); d0 = dist(ev); e0 = ech;
     const r = zone.getBoundingClientRect(), cx = (ev.touches[0].clientX + ev.touches[1].clientX) / 2 - r.left, cy = (ev.touches[0].clientY + ev.touches[1].clientY) / 2 - r.top;
     m0 = {cx, cy, x: (zone.scrollLeft + cx) / ech, y: (zone.scrollTop + cy) / ech}; } }, {passive: true});
   zone.addEventListener("touchmove", ev => { if (ev.touches.length === 2 && d0){ ev.preventDefault();
-    ech = Math.max(1, Math.min(8, e0 * dist(ev) / d0)); appliquer();
+    ech = Math.max(1, Math.min(ZMAX, e0 * dist(ev) / d0)); appliquer(); planifierRendu();
     const r = zone.getBoundingClientRect(), cx = (ev.touches[0].clientX + ev.touches[1].clientX) / 2 - r.left,
       cy = (ev.touches[0].clientY + ev.touches[1].clientY) / 2 - r.top;     // (2 doigts : zoomer ET déplacer)
     zone.scrollLeft = m0.x * ech - cx; zone.scrollTop = m0.y * ech - cy; } }, {passive: false});
-  zone.addEventListener("touchend", ev => { if (ev.touches.length < 2) d0 = 0; });
+  zone.addEventListener("touchend", ev => { if (ev.touches.length < 2){ d0 = 0; planifierRendu(); } });
   zone.addEventListener("dblclick", ev => { const r = zone.getBoundingClientRect(), cx = ev.clientX - r.left, cy = ev.clientY - r.top;
     const x = (zone.scrollLeft + cx) / ech, y = (zone.scrollTop + cy) / ech; ech = ech > 1.5 ? 1 : 3; appliquer();
-    zone.scrollLeft = x * ech - cx; zone.scrollTop = y * ech - cy; });
+    zone.scrollLeft = x * ech - cx; zone.scrollTop = y * ech - cy; planifierRendu(); });
   zone.addEventListener("wheel", ev => { if (!ev.ctrlKey && !ev.metaKey) return; ev.preventDefault();
-    ech = Math.max(1, Math.min(8, ech * (ev.deltaY < 0 ? 1.15 : 1 / 1.15))); appliquer(); }, {passive: false});
+    ech = Math.max(1, Math.min(ZMAX, ech * (ev.deltaY < 0 ? 1.15 : 1 / 1.15))); appliquer(); planifierRendu(); }, {passive: false});
 }
 async function ouvrirTexte(texte){
   const lien = String(texte).match(/[#&]j=([0-9a-f]{8,32})\.([A-Za-z0-9_-]{16,})/);

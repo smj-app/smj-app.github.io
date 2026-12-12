@@ -87,9 +87,11 @@ select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var
 .loupe canvas{width:140px;height:140px;display:block}
 .planManque{margin:24px 16px;padding:16px;border-radius:10px;background:#fff4e6;color:#7a3a00;font:600 17px/1.4 sans-serif}
 .planMes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.planMes .mesL{stroke:#e8590c;stroke-width:4;fill:none}
-.planMes .mesP{fill:#e8590c;stroke:#fff;stroke-width:2}
-.planMes .mesT{fill:#e8590c;font:700 34px sans-serif;paint-order:stroke;stroke:#fff;stroke-width:8px}
+.planMes .mesL{stroke:#e8590c;stroke-width:2.5px;vector-effect:non-scaling-stroke;fill:none}
+.planMes .mesL2{stroke:#e8590c;stroke-width:1.5px;stroke-dasharray:6 4;vector-effect:non-scaling-stroke;fill:none}
+.planMes .mesP{fill:#e8590c;stroke:#fff;stroke-width:1.5px;vector-effect:non-scaling-stroke}
+.planMes .mesT{fill:#e8590c;font-weight:700;font-family:sans-serif;paint-order:stroke;stroke:#fff}
+.planVec{position:absolute;pointer-events:none}
 .petit.on{background:#e8590c;color:#fff}
 .planBoutons{display:flex;gap:8px;flex:none}
 @media print{
@@ -101,6 +103,7 @@ select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var
   body.impPlan .planZone .planPg{width:100%!important;margin:0;page-break-after:always;break-after:page}
   body.impPlan .planZone .planPg:last-child{page-break-after:auto;break-after:auto}
   body.impPlan .planZone img{width:100%!important;height:auto;max-height:none;margin:0}
+  body.impPlan .planVec{display:none!important}
 }
 
 .triade{position:absolute;left:max(8px,env(safe-area-inset-left,0px));bottom:calc(max(var(--hf,0px),42px) + 10px);width:92px;height:92px;pointer-events:none;z-index:2;background:rgba(20,23,28,.6);border-radius:50%}

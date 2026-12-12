@@ -1,7 +1,7 @@
 /* SMJ 3D : l'application fonctionne sans Internet (tout est gardé sur le téléphone). */
-const CACHE = "smj3d-v1.0.56";
+const CACHE = "smj3d-v1.0.57";
 const FICHIERS = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest", "confidentialite.html",
-  "icones/icone-192.png", "icones/icone-512.png", "icones/masquable-192.png", "icones/masquable-512.png"];
+  "pdfjs/pdf.min.js", "pdfjs/pdf.worker.min.js", "icones/icone-192.png", "icones/icone-512.png", "icones/masquable-192.png", "icones/masquable-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(L => Promise.all(L.filter(k => k.startsWith("smj3d-v") && k !== CACHE).map(k => caches.delete(k))))
