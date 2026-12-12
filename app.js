@@ -1,7 +1,7 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.57";
+const VERSION_APP = "1.0.58";
 
 /* ================================================================ langues */
 const TXT = {
@@ -230,18 +230,25 @@ async function telechargerJob(id, cle64){
 }
 /* PLANS DE FAB (Jean-Julien 2026-11-27) : images chiffrées p/<id>/<nom>, clé = HMAC(clé de la job, nom) ;
    gardées dans le téléphone une fois vues (chantier sans réseau) */
-async function imagePlan(PL, fn){
-  return URL.createObjectURL(new Blob([await octetsPlan(PL, fn)], {type: "image/jpeg"}));
+async function imagePlan(PL, fn, ver){
+  return URL.createObjectURL(new Blob([await octetsPlan(PL, fn, ver)], {type: "image/jpeg"}));
 }
-async function octetsPlan(PL, fn){
-  const chemin = "p/" + PL.id + "/" + fn;
+/* PLAN GARDÉ DANS LE TÉLÉPHONE TOUJOURS À JOUR (Jean-Julien 2026-12-12 : en zoomant, « l'ancien plan apparaît ») :
+   le nom d'un fichier de plan ne change pas d'une version à l'autre ; l'index donne l'EMPREINTE du contenu (ver) et
+   le téléphone garde chaque page sous son empreinte - plan changé = page reprise en ligne, l'ancienne est effacée */
+async function octetsPlan(PL, fn, ver){
+  const chemin = "p/" + PL.id + "/" + fn, cle = ver ? chemin + "?v=" + ver : chemin;
   let r = null, cache = null;
-  try { cache = await caches.open("smj3d-plans"); r = await cache.match(chemin); } catch (e) { cache = null; }
+  try { cache = await caches.open("smj3d-plans"); r = await cache.match(cle); } catch (e) { cache = null; }
   if (!r){
-    r = await fetch(chemin, {cache: "no-store"}).catch(() => null);
-    if (!r || !r.ok) r = await fetch("https://raw.githubusercontent.com/smj-app/smj-app.github.io/main/" + chemin, {cache: "no-store"}).catch(() => null);
+    const t_ = ver ? "?v=" + ver : "";
+    r = await fetch(chemin + t_, {cache: "no-store"}).catch(() => null);
+    if (!r || !r.ok) r = await fetch("https://raw.githubusercontent.com/smj-app/smj-app.github.io/main/" + chemin + t_, {cache: "no-store"}).catch(() => null);
     if (!r || !r.ok) throw new Error("introuvable");
-    if (cache) try { await cache.put(chemin, r.clone()); } catch (e) {}
+    if (cache) try {
+      if (ver){ for (const k of await cache.keys()){ const u = new URL(k.url); if (u.pathname.endsWith("/" + chemin)) await cache.delete(k); } }
+      await cache.put(cle, r.clone());
+    } catch (e) {}
   }
   const tout = new Uint8Array(await r.arrayBuffer());
   const kj = await crypto.subtle.importKey("raw", b64octets(PL.k), {name: "HMAC", hash: "SHA-256"}, false, ["sign"]);
@@ -292,14 +299,14 @@ async function ouvrirPlan(PL, pages, titre){
   const appliquer = () => imgs.forEach(im => { im.parentElement.style.width = (largeur() * ech) + "px"; });
   for (const pg of pages){
     try {
-      const u = await imagePlan(PL, pg[0]); urls.push(u);
+      const u = await imagePlan(PL, pg[0], pg[6] || ""); urls.push(u);
       const w = document.createElement("div"); w.className = "planPg";
       const im = document.createElement("img"); im.src = u; im.alt = titre; im.draggable = false; imgs.push(im);
       const sv = document.createElementNS("http://www.w3.org/2000/svg", "svg"); sv.setAttribute("class", "planMes");
       sv.setAttribute("viewBox", "0 0 " + pg[1] + " " + pg[2]); sv.setAttribute("preserveAspectRatio", "none");
       const ovc = document.createElement("canvas"); ovc.className = "planVec"; ovc.hidden = true;
       w.append(im, ovc, sv); zone.append(w);
-      pgs.push({im, sv, ovc, wr: w, w: pg[1], h: pg[2], z: pg[3] || [], fn: pg[0], fa: pg[4] || 0, fv: pg[5] || 0}); appliquer();
+      pgs.push({im, sv, ovc, wr: w, w: pg[1], h: pg[2], z: pg[3] || [], fn: pg[0], fa: pg[4] || 0, fv: pg[5] || 0, ver: pg[6] || ""}); appliquer();
     } catch (e) { manque++; }
   }
   $("toast").hidden = true;
@@ -316,7 +323,7 @@ async function ouvrirPlan(PL, pages, titre){
       try {
         if (!q.pdfp){
           const lib = await chargerPdfjs();
-          const oct = await octetsPlan(PL, q.fn + "v");
+          const oct = await octetsPlan(PL, q.fn + "v", q.ver);
           q.pdfd = await lib.getDocument({data: oct, isEvalSupported: false}).promise;
           q.pdfp = await q.pdfd.getPage(1);
         }
@@ -368,7 +375,7 @@ async function ouvrirPlan(PL, pages, titre){
     const chargerAcc = async q => {
       if (q.acc !== undefined || !q.fa) return;
       q.acc = null;
-      try { const J_ = JSON.parse(new TextDecoder().decode(await octetsPlan(PL, q.fn + "s"))); q.acc = J_.p || null; q.seg = J_.l || null; }
+      try { const J_ = JSON.parse(new TextDecoder().decode(await octetsPlan(PL, q.fn + "s", q.ver))); q.acc = J_.p || null; q.seg = J_.l || null; }
       catch (e) { q.acc = null; }
     };
     const choisir = m => {
