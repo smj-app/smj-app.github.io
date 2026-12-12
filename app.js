@@ -1,7 +1,7 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.54";
+const VERSION_APP = "1.0.56";
 
 /* ================================================================ langues */
 const TXT = {
@@ -10,7 +10,7 @@ const TXT = {
     mesJobs: "Mes jobs", terminees: "Terminées",
     vide: "Aucune job pour l'instant. Scannez le code QR d'un plan d'assemblage SMJ.",
     viser: "Visez le code QR du plan", photo: "Prendre une photo", annuler: "Annuler",
-    dansLaJob: "Dans la job", numeros: "Numéros", mesurer: "Mesurer", recentrer: "Recentrer", murs: "Murs", longueur: "Longueur", poids: "Poids", jobC: "Job", piecesC: "Pièces",
+    dansLaJob: "Dans la job", numeros: "Numéros", numAucun: "aucun", numAsm: "assemblages", numTout: "assemblages et pièces", mesurer: "Mesurer", recentrer: "Recentrer", murs: "Murs", longueur: "Longueur", poids: "Poids", jobC: "Job", piecesC: "Pièces",
     autoSuppr: "Supprimer du téléphone les jobs pas ouvertes depuis (jours)", jamais: "Jamais",
     unites: "Mesures", imperial: "mm + pieds-pouces",
     noteTerminees: "Une job marquée « Terminée » est supprimée du téléphone 7 jours plus tard.",
@@ -37,7 +37,7 @@ const TXT = {
     mesJobs: "My jobs", terminees: "Completed",
     vide: "No jobs yet. Scan the QR code of an SMJ assembly drawing.",
     viser: "Aim at the drawing's QR code", photo: "Take a photo", annuler: "Cancel",
-    dansLaJob: "In the job", numeros: "Numbers", mesurer: "Measure", recentrer: "Recenter", murs: "Walls", longueur: "Length", poids: "Weight", jobC: "Job", piecesC: "Parts",
+    dansLaJob: "In the job", numeros: "Numbers", numAucun: "none", numAsm: "assemblies", numTout: "assemblies and parts", mesurer: "Measure", recentrer: "Recenter", murs: "Walls", longueur: "Length", poids: "Weight", jobC: "Job", piecesC: "Parts",
     autoSuppr: "Remove jobs from the phone when not opened for (days)", jamais: "Never",
     unites: "Measurements", imperial: "mm + feet-inches",
     noteTerminees: "A job marked “Completed” is removed from the phone 7 days later.",
@@ -412,6 +412,9 @@ async function ouvrirPlan(PL, pages, titre){
       dessiner(q, pts, pts.length === (mode === "a" ? 3 : 2));
     });
     zone.addEventListener("pointercancel", () => tenuAnnule());
+    // DOIGT TENU = LOUPE, jamais le menu « Copier / Télécharger l'image » du téléphone (Jean-Julien 2026-12-11)
+    zone.addEventListener("contextmenu", ev => { if (mode) ev.preventDefault(); });
+    zone.addEventListener("dragstart", ev => ev.preventDefault());
   }
   // 2 doigts : zoom autour du milieu des doigts ; 1 doigt : défiler ; double touche : 1x / 3x
   let d0 = 0, e0 = 1, m0 = null;
@@ -1191,7 +1194,7 @@ function projeter(M, p, W, H){
 /* ================================================================ ce qu'on regarde */
 let VUE = null, JOB = null, O = [0, 0, 0], betonsL = [];
 let extras = [], lots = [], fantomes = [], lotsMini = [], piecesL = [], etiqs = [], lotSel = null, betons = [];
-const etat = {asm: "", ctx: true, num: true, murs: reglage("murs", "0") === "1", mes: false, pts: [], sel: null, iso: null, masq: null, cible: "p"};
+const etat = {asm: "", ctx: true, num: +reglage("num", "2"), murs: reglage("murs", "0") === "1", mes: false, pts: [], sel: null, iso: null, masq: null, cible: "p"};
 let miniOn = false, miniC = [0, 0, 0], miniR = 1000, miniZ = 1, miniRouge = [0, 0, 0], sphere = {c: [0, 0, 0], r: 1000};
 
 async function afficher(J, jobOuvert, asmDansJob){
@@ -1303,7 +1306,9 @@ function construire(){
   // étiquettes : numéros des pièces, ou noms d'assemblages pour une grosse job entière
   const box = $("etiquettes"); box.textContent = ""; etiqs = [];
   const ajout = (txt, c, cls) => { const e = document.createElement("div"); e.className = "etq" + (cls ? " " + cls : ""); e.textContent = txt; box.append(e); etiqs.push({e, c}); };
-  if (!cible && !etat.iso && (gros || !etat.num)){
+  // NUMÉROS : 3 CHOIX (Jean-Julien 2026-12-11) - 0 : aucun ; 1 : numéros d'assemblage ; 2 : assemblages + pièces
+  const nAsm = etat.num >= 1, nPce = etat.num >= 2;
+  if (nAsm){
     // une étiquette par COPIE d'assemblage (P1 à chaque étage), pas une seule au milieu de toutes les copies
     const parA = {};
     for (const p of piecesL){ const k = p.nom + "\u0000" + p.grp, a = parA[k] = parA[k] || [0, 0, 0, 0, p.nom]; const c = centre(p.coins); a[0] += c[0]; a[1] += c[1]; a[2] += c[2]; a[3]++; }
@@ -1311,7 +1316,8 @@ function construire(){
     // chaque NOM d'abord une fois (tous les assemblages ont leur numéro), puis les autres copies s'il reste de la place
     const vu = {}; etiqs.forEach(q => { const n = q.e.textContent; q.rang = vu[n] = (vu[n] || 0) + 1; });
     etiqs.sort((x, y) => x.rang - y.rang);
-  } else {
+  }
+  if (nPce){
     const vus = [];
     for (const p of piecesL){
       const mk = p.J.F[p.it[0]][4]; if (!mk) continue;
@@ -1320,7 +1326,7 @@ function construire(){
       vus.push({mk, c}); ajout(mk, c);
     }
   }
-  etiqs.forEach(q => { q.e.hidden = !(etat.num || !cible); });
+  etiqs.forEach(q => { q.e.hidden = !etat.num; });
   dessiner();
 }
 /* COPIES d'un même assemblage (même nom à chaque étage) : groupes de pièces qui se touchent */
@@ -2444,7 +2450,7 @@ function pentePiece(L){
 
 /* ================================================================ boutons */
 function majBoutons(){
-  $("bNum").classList.toggle("on", etat.num); $("bMes").classList.toggle("on", etat.mes === "d"); $("bAng").classList.toggle("on", etat.mes === "a"); $("bCtx").classList.toggle("on", etat.ctx); $("bMurs").classList.toggle("on", etat.murs);
+  $("bNum").classList.toggle("on", etat.num > 0); $("bNum").querySelector("span").textContent = t("numeros") + (etat.num === 0 ? " : " + t("numAucun") : etat.num === 1 ? " : " + t("numAsm") : ""); $("bMes").classList.toggle("on", etat.mes === "d"); $("bAng").classList.toggle("on", etat.mes === "a"); $("bCtx").classList.toggle("on", etat.ctx); $("bMurs").classList.toggle("on", etat.murs);
   $("bTout").hidden = !(etat.masq || etat.iso);
   $("aide").textContent = etat.mes === "a" ? t("aideAngle") : etat.mes ? t("aideMesurer") : t("aideTourner");
 }
@@ -2453,7 +2459,8 @@ $("sel").onchange = e => { etat.asm = e.target.value; etat.iso = null; etat.masq
   const F_ = $("fiche"), maj_ = () => F_.parentElement.style.setProperty("--hf", (F_.hidden ? 0 : F_.offsetHeight) + "px");
   if (window.ResizeObserver) new ResizeObserver(maj_).observe(F_); else addEventListener("resize", maj_);
 }
-$("bNum").onclick = () => { etat.num = !etat.num; construire(); majBoutons(); };
+$("bNum").onclick = () => { etat.num = (etat.num + 2) % 3; garder("num", String(etat.num)); construire(); majBoutons();
+  toast(t("numeros") + " : " + t(["numAucun", "numAsm", "numTout"][etat.num]), 2500); };
 $("bMes").onclick = () => { etat.mes = etat.mes === "d" ? false : "d"; etat.pts = []; carte(null); majBoutons(); dessiner(); };
 $("bAng").onclick = () => { etat.mes = etat.mes === "a" ? false : "a"; etat.pts = []; carte(null); majBoutons(); dessiner(); };
 $("bCtx").onclick = () => { etat.ctx = !etat.ctx; etat.iso = null; etat.masq = null; construire(); cadrer(); majBoutons(); };
