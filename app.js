@@ -1,7 +1,7 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.59";
+const VERSION_APP = "1.0.60";
 
 /* ================================================================ langues */
 const TXT = {
@@ -10,7 +10,7 @@ const TXT = {
     mesJobs: "Mes jobs", terminees: "Terminées",
     vide: "Aucune job pour l'instant. Scannez le code QR d'un plan d'assemblage SMJ.",
     viser: "Visez le code QR du plan", photo: "Prendre une photo", annuler: "Annuler",
-    dansLaJob: "Dans la job", numeros: "Numéros", numAucun: "aucun", numAsm: "assemblages", numTout: "assemblages et pièces", mesurer: "Mesurer", recentrer: "Recentrer", murs: "Murs", longueur: "Longueur", poids: "Poids", jobC: "Job", piecesC: "Pièces",
+    dansLaJob: "Dans la job", numeros: "Numéros", numAucun: "aucun", numAsm: "assemblages", numTout: "assemblages et pièces", mesurer: "Mesurer", recentrer: "Recentrer", dalleC: "Dalle de béton", murC: "Mur", parAutre: "par autre", masquerDalle: "Masquer la dalle", masquerMur: "Masquer le mur", murs: "Murs", longueur: "Longueur", poids: "Poids", jobC: "Job", piecesC: "Pièces",
     autoSuppr: "Supprimer du téléphone les jobs pas ouvertes depuis (jours)", jamais: "Jamais",
     unites: "Mesures", imperial: "mm + pieds-pouces",
     noteTerminees: "Une job marquée « Terminée » est supprimée du téléphone 7 jours plus tard.",
@@ -37,7 +37,7 @@ const TXT = {
     mesJobs: "My jobs", terminees: "Completed",
     vide: "No jobs yet. Scan the QR code of an SMJ assembly drawing.",
     viser: "Aim at the drawing's QR code", photo: "Take a photo", annuler: "Cancel",
-    dansLaJob: "In the job", numeros: "Numbers", numAucun: "none", numAsm: "assemblies", numTout: "assemblies and parts", mesurer: "Measure", recentrer: "Recenter", murs: "Walls", longueur: "Length", poids: "Weight", jobC: "Job", piecesC: "Parts",
+    dansLaJob: "In the job", numeros: "Numbers", numAucun: "none", numAsm: "assemblies", numTout: "assemblies and parts", mesurer: "Measure", recentrer: "Recenter", dalleC: "Concrete slab", murC: "Wall", parAutre: "by others", masquerDalle: "Hide the slab", masquerMur: "Hide the wall", murs: "Walls", longueur: "Length", poids: "Weight", jobC: "Job", piecesC: "Parts",
     autoSuppr: "Remove jobs from the phone when not opened for (days)", jamais: "Never",
     unites: "Measurements", imperial: "mm + feet-inches",
     noteTerminees: "A job marked “Completed” is removed from the phone 7 days later.",
@@ -1176,6 +1176,20 @@ function motifMur(ty, box, face){
   }
   return out.slice(0, 12000);
 }
+/* ANCRAGE À GOUJON (KB1 / KWIK BOLT, Jean-Julien 2026-12-22, photo) : copie de shade3d.formes_goujon de SMJ (UN SEUL
+   DESSIN, contrôlé par verif_ancrages_murs) - rondelle, écrou hexagonal, tige filetée qui dépasse au-dessus de l'écrou */
+function formesGoujon(c, ax, d, L, tp){
+  const at = k => [c[0] + ax[0] * k, c[1] + ax[1] * k, c[2] + ax[2] * k];
+  const tw = Math.max(3, 0.2 * d), hn = 0.875 * d, z0 = tp + tw + hn, pr = Math.max(6, 0.75 * d), pas = 0.154 * d;
+  const out = [[at(-(tp + tw)), at(-tp), 1.05 * d, 16, "rondelle"], [at(-z0), at(-(tp + tw)), 0.866 * d, 6, "acier"],
+               [at(-z0), at(L), 0.5 * d, 12, "acier"]];
+  const n = Math.max(2, Math.floor(pr / (pas / 2)));
+  for (let k = 0; k < n; k++){
+    const a = z0 + pr * k / n, b = z0 + pr * (k + 1) / n;
+    out.push([at(-a), at(-b), (k % 2 === 0 ? 0.5 : 0.42) * d, 12, "acier"]);
+  }
+  return out;
+}
 function quincaillerie(J, O, boite){
   const anc = {p: [], n: []}, bou = {p: [], n: []}, ron = {p: [], n: []}, tam = {p: [], n: []}, noi = {p: [], n: []}, chi = {p: [], n: []}, H = J.H || [];
   for (let i = 0; i + 9 < H.length; i += 10){
@@ -1199,6 +1213,8 @@ function quincaillerie(J, O, boite){
       const hc = (d - d / 2) / Math.tan(41 * Math.PI / 180);
       cone(anc, at(-tp), at(-tp + hc), d, d / 2, 12);
       cylindre(anc, at(-tp + hc), at(L), d / 2, 0, 8);
+    } else if (H[i] === 5){
+      for (const f of formesGoujon(c, ax, d, L, tp)) cylindre(f[4] === "rondelle" ? ron : anc, f[0], f[1], f[2], 0, f[3]);
     } else if (H[i] === 0){
       /* RONDELLE PLATE sous la tête de l'ancrage (2026-11-30) : ø ext. 2.1 x ø, épaisseur 0.2 x ø (min 3) */
       const tw = Math.max(3, 0.2 * d);
@@ -1304,7 +1320,7 @@ let miniOn = false, miniC = [0, 0, 0], miniR = 1000, miniZ = 1, miniRouge = [0, 
 
 async function afficher(J, jobOuvert, asmDansJob){
   VUE = J; JOB = jobOuvert && jobOuvert.t === J.t ? jobOuvert : (J.a ? null : J);
-  etat.asm = asmDansJob || ""; etat.pts = []; etat.mes = false; etat.sel = null; etat.iso = null; etat.masq = null;
+  etat.asm = asmDansJob || ""; etat.pts = []; etat.mes = false; etat.sel = null; etat.iso = null; etat.masq = null; etat.bMasq = null;
   O = J.I.length ? [J.I[0][2], J.I[0][3], J.I[0][4]] : [0, 0, 0];
   const tv = $("titreVue"); tv.textContent = "";
   const s = document.createElement("strong");
@@ -1378,7 +1394,8 @@ function construire(){
   { const bm_ = document.getElementById("bMurs"); if (bm_) bm_.hidden = !(base.B && base.B.some(b => b[11] === 1)); }
   if (base.B && base.B.length && !etat.iso && etat.beton !== false){
     const gb = {p: [], n: []}, gm = {p: [], n: []}, ge = {p: [], n: [], e: []}, gmt = {};
-    for (const b of base.B){
+    for (const [ib_, b] of base.B.entries()){
+      if (etat.bMasq && etat.bMasq.has(ib_)) continue;          // dalle / mur masqué (touché puis « Masquer »)
       let cible_ = [gb, gm, ge][b[11]] || gb;
       if (b[11] === 1 && b.length >= 20){                       // mur typé : son lot + son motif
         const k = TYPES_MUR[b[12]] || "beton";
@@ -1393,7 +1410,7 @@ function construire(){
       if (cb_ && cb_.length && (b[11] !== 1 || etat.murs)){
         const nh_ = cb_.length / 2, ar_ = [];
         for (let i = 0; i < nh_; i++) ar_.push([cb_[i], cb_[i + nh_]], [cb_[i], cb_[(i + 1) % nh_]], [cb_[i + nh_], cb_[(i + 1) % nh_ + nh_]]);
-        betonsL.push({coins: cb_, ar: ar_, mur: b[11] === 1});
+        betonsL.push({coins: cb_, ar: ar_, mur: b[11] === 1, ib: ib_, sorte: b[11]});
       }
     }
     if (gb.p.length) betons.push(lot(gb, [0.60, 0.61, 0.62], cible ? 0.30 : 1));
@@ -1807,9 +1824,63 @@ function toucher(cx, cy){
   const p = viser(cx, cy);
   if (etat.mes){ mesurer(p, cx, cy); return; }
   if (quincTouchee(cx, cy)) return;          // (accroche aussi à côté d'une pièce)
+  if (!p && dalleTouchee(cx, cy)) return;      // DALLE / MUR touché (Jean-Julien 2026-12-22) : le masquer
   etat.sel = p ? p.it : null; etat.cible = "p"; construireSel(); dessiner();   // (une pièce touchée : fiche de la PIÈCE)
   carte(p);
   if (p) pivoter(centre(p.coins));
+}
+/* TOUCHER UNE DALLE DE BÉTON OU UN MUR (Jean-Julien 2026-12-22 : « pouvoir cliquer sur les dalles de béton et les
+   cacher si nécessaire ») : le doigt dans le contour à l'écran de la dalle (la plus proche de l'œil) -> une fiche
+   « Dalle de béton » avec Masquer ; « Tout afficher » la remet */
+function dalleTouchee(cx, cy){
+  if (!betonsL.length) return false;
+  const r = cv.getBoundingClientRect(), M = matrice(CAM, cv.width / cv.height);
+  const x = cx - r.left, y = cy - r.top;
+  let best = null;
+  for (const d of betonsL){
+    if (d.sorte === 2) continue;                                 // (l'existant : pas ici)
+    const S = d.coins.map(c => projeter(M, c, r.width, r.height));
+    if (S.some(q => !q)) continue;
+    const h = enveloppe(S);
+    if (h.length < 3 || !dansPoly(h, x, y)) continue;
+    const c = centre(d.coins), w = M[3] * c[0] + M[7] * c[1] + M[11] * c[2] + M[15];
+    if (!best || w < best.w) best = {d, w};
+  }
+  if (!best) return false;
+  carteDalle(best.d);
+  return true;
+}
+function enveloppe(P){
+  const q = P.map(p => [p[0], p[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], hi = [];
+  for (const p of q){ while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (const p of q.slice().reverse()){ while (hi.length >= 2 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+  return lo.slice(0, -1).concat(hi.slice(0, -1));
+}
+function dansPoly(h, x, y){
+  let dedans = false;
+  for (let i = 0, j = h.length - 1; i < h.length; j = i++){
+    if ((h[i][1] > y) !== (h[j][1] > y) && x < (h[j][0] - h[i][0]) * (y - h[i][1]) / (h[j][1] - h[i][1]) + h[i][0]) dedans = !dedans;
+  }
+  return dedans;
+}
+function carteDalle(d){
+  etat.sel = null; construireSel(); boite();
+  const F = $("fiche"); F.textContent = ""; F.hidden = false;
+  const el = (tag, cl, txt) => { const e = document.createElement(tag); if (cl) e.className = cl; if (txt !== undefined) e.textContent = txt; return e; };
+  const tete = el("div", "fTete"), nom = el("div", "fNom");
+  nom.append(el("span", "fDesc", d.mur ? t("murC") : t("dalleC")), el("span", "fProfil", t("parAutre")));
+  const bX = el("button", "fX"); bX.type = "button"; bX.setAttribute("aria-label", t("fermerFiche")); bX.append(ico("fermer"));
+  bX.onclick = () => carte(null);
+  tete.append(nom, bX);
+  const act = el("div", "fActions"), b = el("button", "fAct"); b.type = "button";
+  b.append(ico("masquer"), el("span", "", d.mur ? t("masquerMur") : t("masquerDalle")));
+  b.onclick = () => { etat.bMasq = etat.bMasq || new Set(); etat.bMasq.add(d.ib); carte(null); construire(); majBoutons(); dessiner(); };
+  act.append(b);
+  F.append(tete, act);
+  F.parentElement.style.setProperty("--hf", F.offsetHeight + "px");
+  dessiner();
 }
 /* TOUCHER UN ANCRAGE / UN BOULON (Jean-Julien 2026-12-01 : « pouvoir cliquer et savoir la sorte des ancrages ») : sa
    tête à moins de 22 px du doigt -> une carte : « Ancrage : HILTI KWIK HUS-EZ 3/8"Ø x 3" » + combien de ce type */
@@ -1821,8 +1892,8 @@ function quincTouchee(cx, cy){
   let best = null;
   for (let i = 0, n = 0; i + 9 < H.length; i += 10, n++){
     const ax = [H[i + 4] / 1000, H[i + 5] / 1000, H[i + 6] / 1000], tp = H[i + 9], d = H[i + 7];
-    const anc_ = H[i] === 0 || H[i] === 4 || H[i] < 0;
-    const k = (H[i] === 0 || H[i] < 0) ? -(tp + Math.max(3, 0.2 * d)) : H[i] === 4 ? -tp : -0.3 * d;      // la tête (côté visible)
+    const anc_ = H[i] === 0 || H[i] === 4 || H[i] === 5 || H[i] < 0;
+    const k = (H[i] === 0 || H[i] === 5 || H[i] < 0) ? -(tp + Math.max(3, 0.2 * d)) : H[i] === 4 ? -tp : -0.3 * d;      // la tête (côté visible)
     const P = projeter(M, [H[i + 1] - O[0] + ax[0] * k, H[i + 2] - O[1] + ax[1] * k, H[i + 3] - O[2] + ax[2] * k], r.width, r.height);
     if (!P) continue;
     // (seulement s'il est ASSEZ GROS à l'écran : vue d'ensemble, toucher donne la pièce comme avant)
@@ -1836,7 +1907,7 @@ function quincTouchee(cx, cy){
   }
   if (!best) return false;
   const nom = (J.HN || [])[J.HT[best.n]] || "?";
-  const memes = J.HT.filter((x, j) => x === J.HT[best.n] && ((H[j * 10] === 0 || H[j * 10] === 4 || H[j * 10] < 0) === (best.so === 0))).length;
+  const memes = J.HT.filter((x, j) => x === J.HT[best.n] && ((H[j * 10] === 0 || H[j * 10] === 4 || H[j * 10] === 5 || H[j * 10] < 0) === (best.so === 0))).length;
   etat.sel = null; construireSel(); carte(null);
   carteTexte((best.so === 0 ? t("ancrage") : t("boulon")) + " : " + nom);
   carteTexte(t("dansLaJobN")(memes), true);
@@ -2476,7 +2547,7 @@ function masquer(L){
   etat.sel = null; construire(); carte(null); majBoutons(); dessiner();
 }
 function toutAfficher(){
-  etat.masq = null; etat.iso = null;
+  etat.masq = null; etat.iso = null; etat.bMasq = null;
   construire(); cadrer();
   const p = etat.sel && piecesL.find(q => q.it === etat.sel); carte(p || null);
   majBoutons();
@@ -2556,7 +2627,7 @@ function pentePiece(L){
 /* ================================================================ boutons */
 function majBoutons(){
   $("bNum").classList.toggle("on", etat.num > 0); $("bNum").querySelector("span").textContent = t("numeros") + (etat.num === 0 ? " : " + t("numAucun") : etat.num === 1 ? " : " + t("numAsm") : ""); $("bMes").classList.toggle("on", etat.mes === "d"); $("bAng").classList.toggle("on", etat.mes === "a"); $("bCtx").classList.toggle("on", etat.ctx); $("bMurs").classList.toggle("on", etat.murs);
-  $("bTout").hidden = !(etat.masq || etat.iso);
+  $("bTout").hidden = !(etat.masq || etat.iso || (etat.bMasq && etat.bMasq.size));
   $("aide").textContent = etat.mes === "a" ? t("aideAngle") : etat.mes ? t("aideMesurer") : t("aideTourner");
 }
 $("sel").onchange = e => { etat.asm = e.target.value; etat.iso = null; etat.masq = null; etat.sel = null; majSelNom(); construire(); cadrer(); carte(null); };
