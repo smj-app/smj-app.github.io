@@ -1,7 +1,7 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.58";
+const VERSION_APP = "1.0.59";
 
 /* ================================================================ langues */
 const TXT = {
@@ -910,13 +910,17 @@ function solide(J, it, dx, O, out){
                                                  // (grosse job entière : pas d'arêtes, mais le motif strié reste)
     const L = (a, b) => out.e.push(a[0], a[1], a[2], b[0], b[1], b[2]);
     const jt = it.length > 12 ? it[12] : 0;        // bouts collés à un autre solide de la même pièce : pas de ligne
-    for (let i = 0; i < n; i++){ const j = (i + 1) % n; if (!(jt & 1)) L(bas[i], bas[j]); if (!(jt & 2)) L(haut[i], haut[j]); }
+    // COUTURES entre les solides d'une même pièce (âme et ailes d'un limon en C - Jean-Julien 2026-12-21 : « on ne
+    // devrait pas voir la ligne sur le limon ») : [13] sommets sans arête en long, [14] / [15] côtés des bouts
+    const cL = new Set(Array.isArray(it[13]) ? it[13] : []), c0 = new Set(Array.isArray(it[14]) ? it[14] : []),
+          c1 = new Set(Array.isArray(it[15]) ? it[15] : []);
+    for (let i = 0; i < n; i++){ const j = (i + 1) % n; if (!(jt & 1) && !c0.has(i)) L(bas[i], bas[j]); if (!(jt & 2) && !c1.has(i)) L(haut[i], haut[j]); }
     if (Pi) for (let i = 0; i < n; i++){ const j = (i + 1) % n; if (!(jt & 1)) L(basI[i], basI[j]); if (!(jt & 2)) L(hautI[i], hautI[j]); }
     if (s.length !== 3 && !Pi) for (let i = 0; i < n; i++){   // (tube creux : coins arrondis, pas d'arêtes)
       const a = P[(i + n - 1) % n], b = P[i], c = P[(i + 1) % n];
       const u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - b[0], c[1] - b[1]];
       const cos = (u[0] * v[0] + u[1] * v[1]) / ((Math.hypot(...u) * Math.hypot(...v)) || 1);
-      if (cos < 0.93) L(bas[i], haut[i]);
+      if (cos < 0.93 && !cL.has(i)) L(bas[i], haut[i]);
     }
   }
   // PLAQUE STRIÉE (Jean-Julien 2026-11-27) : le motif des plans (chevrons alternés) sur les faces du dessus
