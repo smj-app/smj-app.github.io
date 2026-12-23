@@ -1,7 +1,7 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.61";
+const VERSION_APP = "1.0.63";
 
 /* ================================================================ langues */
 const TXT = {
@@ -1117,7 +1117,7 @@ function formesChimique(c, ax, d, L, tp, ds, ls, hef, mode){
 const TYPES_MUR = ["beton", "bloc", "brique", "brique", "bois", "montants", "rideau", "meneau", "bloc_plein", "perso"];
 const COUL_MUR = {beton: [200, 198, 192], bloc: [165, 168, 168], bloc_plein: [118, 122, 124], brique: [160, 80, 58],
   bois: [198, 160, 110], montants: [238, 236, 230], rideau: [150, 196, 222], meneau: [120, 126, 132], perso: [196, 188, 168]};
-const COUL_MOTIF = {beton: [120, 118, 112], bloc: [92, 94, 94], bloc_plein: [58, 60, 62], brique: [218, 210, 196],
+const COUL_MOTIF = {beton: [104, 102, 97], bloc: [92, 94, 94], bloc_plein: [58, 60, 62], brique: [218, 210, 196],
   bois: [120, 88, 52], montants: [150, 150, 146], rideau: [70, 80, 90], perso: [110, 104, 92]};
 function rangsMur(a0, a1, z0, z1, h, L, dec){
   const H_ = [], V_ = [];
@@ -1133,16 +1133,49 @@ function rangsMur(a0, a1, z0, z1, h, L, dec){
   }
   return [H_, V_];
 }
-function motifMur(ty, box, face){
+/* BÉTON (Jean-Julien 2026-12-22) : copies de murs_types._hasard, _granulats_3d et _hors_trou de SMJ */
+function hasardMur(i, j, k){
+  let x = Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ Math.imul(k, 83492791);
+  x = Math.imul(x ^ (x >>> 13), 1274126177);
+  return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+}
+function granulatsMur(a0, a1, z0, z1, cel, tmin, tmax){
+  const out = [];
+  for (let i = Math.floor(a0 / cel); i <= Math.floor(a1 / cel); i++) for (let j = Math.floor(z0 / cel); j <= Math.floor(z1 / cel); j++) for (let k = 0; k < 3; k++){
+    const u = (i + hasardMur(i, j, 5 * k)) * cel, z = (j + hasardMur(i, j, 5 * k + 1)) * cel;
+    const r = k === 0 ? (tmin + (tmax - tmin) * hasardMur(i, j, 2)) / 2 : 5;
+    if (u - r < a0 + 4 || u + r > a1 - 4 || z - r < z0 + 4 || z + r > z1 - 4) continue;
+    if (k){ out.push([u - r, z, u + r, z]); continue; }
+    const q = hasardMur(i, j, 3) * 2 * Math.PI, p = [0, 1, 2].map(t => [u + r * Math.cos(q + t * 2.0944), z + r * Math.sin(q + t * 2.0944)]);
+    for (let t = 0; t < 3; t++) out.push([...p[t], ...p[(t + 1) % 3]]);
+  }
+  return out;
+}
+function horsTrou(s, t){
+  const [u0, a, u1, b] = s;
+  if (!t || Math.max(u0, u1) <= t[0] || Math.min(u0, u1) >= t[1] || Math.max(a, b) <= t[2] || Math.min(a, b) >= t[3]) return [s];
+  const out = [];
+  if (Math.abs(a - b) < 1e-6){
+    if (Math.min(u0, u1) < t[0]) out.push([Math.min(u0, u1), a, t[0], a]);
+    if (Math.max(u0, u1) > t[1]) out.push([t[1], a, Math.max(u0, u1), a]);
+  } else if (Math.abs(u0 - u1) < 1e-6){
+    if (Math.min(a, b) < t[2]) out.push([u0, Math.min(a, b), u0, t[2]]);
+    if (Math.max(a, b) > t[3]) out.push([u0, t[3], u0, Math.max(a, b)]);
+  }
+  return out;
+}
+function motifMur(ty, box, face, trou){
   const [x0, x1, y0, y1, z0, z1] = box, hz = face === 0 || face === 1;
   const a0 = hz ? x0 : y0, a1 = hz ? x1 : y1, b0 = hz ? y0 : x0, b1 = hz ? y1 : x1;
   const fb = hz ? (face === 0 ? y0 : y1) : (face === 2 ? x0 : x1), sg = (face === 0 || face === 2) ? -1 : 1, LV = 0.6;
   const out = [], P = (u, w, z) => hz ? [u, w, z] : [w, u, z];
   const nz = [0, 0, 1], fo = b0 + b1 - fb;
   const faces = [[fb + sg * LV, hz ? [0, sg, 0] : [sg, 0, 0]], [fo - sg * LV, hz ? [0, -sg, 0] : [-sg, 0, 0]]];
-  const fs = (u0, za, u1, zb) => { for (const [wf, nf] of faces) out.push([P(u0, wf, za), P(u1, wf, zb), nf]); };
+  const fs = (u0, za, u1, zb) => { for (const [v0, ya, v1, yb] of horsTrou([u0, za, u1, zb], trou)) for (const [wf, nf] of faces) out.push([P(v0, wf, ya), P(v1, wf, yb), nf]); };
   const ts = (u0, w0, u1, w1) => out.push([P(u0, w0, z1 + LV), P(u1, w1, z1 + LV), nz]);
-  if (ty === "bloc" || ty === "bloc_plein" || ty === "brique"){
+  if (ty === "beton"){                                          /* faces unies ; granulats sur la tranche du dessus */
+    for (const s of granulatsMur(a0, a1, b0, b1, Math.max(75, (a1 - a0) / 160), 24, 46)) ts(...s);
+  } else if (ty === "bloc" || ty === "bloc_plein" || ty === "brique"){
     const h = ty !== "brique" ? 203.2 : 67.7, L = ty !== "brique" ? 406.4 : 203.2;
     const [H_, V_] = rangsMur(a0, a1, z0, z1, h, L, L / 2);
     for (const s of H_.concat(V_)) fs(...s);
@@ -1409,7 +1442,7 @@ function construire(){
       if (b[11] === 1 && b.length >= 20){                       // mur typé : son lot + son motif
         const k = TYPES_MUR[b[12]] || "beton";
         cible_ = gmt[k] = gmt[k] || {p: [], n: [], m: []};
-        if (k !== "meneau" && k !== "rideau") for (const [a_, b_] of motifMur(k, b.slice(14, 20), b[13]))
+        if (k !== "meneau" && k !== "rideau") for (const [a_, b_] of motifMur(k, b.slice(14, 20), b[13], b.length >= 24 ? b.slice(20, 24) : null))
           cible_.m.push(a_[0] - O[0], a_[1] - O[1], a_[2] - O[2], b_[0] - O[0], b_[1] - O[1], b_[2] - O[2]);
       }
       const Jb = {F: [[b[0], b[1], 0, 0]], S: base.S};
