@@ -1,7 +1,7 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.64";
+const VERSION_APP = "1.0.66";
 
 /* ================================================================ langues */
 const TXT = {
@@ -10,7 +10,7 @@ const TXT = {
     mesJobs: "Mes jobs", terminees: "Terminées",
     vide: "Aucune job pour l'instant. Scannez le code QR d'un plan d'assemblage SMJ.",
     viser: "Visez le code QR du plan", photo: "Prendre une photo", annuler: "Annuler",
-    dansLaJob: "Dans la job", numeros: "Numéros", numAucun: "aucun", numAsm: "assemblages", numTout: "assemblages et pièces", mesurer: "Mesurer", recentrer: "Recentrer", dalleC: "Dalle de béton", coulisC: "Coulis sans retrait", enfonc: "Enfoncement", murC: "Mur", parAutre: "par autre", masquerDalle: "Masquer la dalle", masquerMur: "Masquer le mur", murs: "Murs", longueur: "Longueur", poids: "Poids", jobC: "Job", piecesC: "Pièces",
+    dansLaJob: "Dans la job", numeros: "Numéros", numAucun: "aucun", numAsm: "assemblages", numTout: "assemblages et pièces", mesurer: "Mesurer", recentrer: "Recentrer", dalleC: "Dalle de béton", coulisC: "Coulis sans retrait", finiC: "Fini de plancher", enfonc: "Enfoncement", murC: "Mur", parAutre: "par autre", masquerDalle: "Masquer la dalle", masquerMur: "Masquer le mur", murs: "Murs", longueur: "Longueur", poids: "Poids", jobC: "Job", piecesC: "Pièces",
     autoSuppr: "Supprimer du téléphone les jobs pas ouvertes depuis (jours)", jamais: "Jamais",
     unites: "Mesures", imperial: "mm + pieds-pouces",
     noteTerminees: "Une job marquée « Terminée » est supprimée du téléphone 7 jours plus tard.",
@@ -37,7 +37,7 @@ const TXT = {
     mesJobs: "My jobs", terminees: "Completed",
     vide: "No jobs yet. Scan the QR code of an SMJ assembly drawing.",
     viser: "Aim at the drawing's QR code", photo: "Take a photo", annuler: "Cancel",
-    dansLaJob: "In the job", numeros: "Numbers", numAucun: "none", numAsm: "assemblies", numTout: "assemblies and parts", mesurer: "Measure", recentrer: "Recenter", dalleC: "Concrete slab", coulisC: "Non-shrink grout", enfonc: "Embedment", murC: "Wall", parAutre: "by others", masquerDalle: "Hide the slab", masquerMur: "Hide the wall", murs: "Walls", longueur: "Length", poids: "Weight", jobC: "Job", piecesC: "Parts",
+    dansLaJob: "In the job", numeros: "Numbers", numAucun: "none", numAsm: "assemblies", numTout: "assemblies and parts", mesurer: "Measure", recentrer: "Recenter", dalleC: "Concrete slab", coulisC: "Non-shrink grout", finiC: "Floor finish", enfonc: "Embedment", murC: "Wall", parAutre: "by others", masquerDalle: "Hide the slab", masquerMur: "Hide the wall", murs: "Walls", longueur: "Length", poids: "Weight", jobC: "Job", piecesC: "Parts",
     autoSuppr: "Remove jobs from the phone when not opened for (days)", jamais: "Never",
     unites: "Measurements", imperial: "mm + feet-inches",
     noteTerminees: "A job marked “Completed” is removed from the phone 7 days later.",
@@ -1435,10 +1435,10 @@ function construire(){
      le choix est gardé sur l'appareil */
   { const bm_ = document.getElementById("bMurs"); if (bm_) bm_.hidden = !(base.B && base.B.some(b => b[11] === 1)); }
   if (base.B && base.B.length && !etat.iso && etat.beton !== false){
-    const gb = {p: [], n: []}, gm = {p: [], n: []}, ge = {p: [], n: [], e: []}, gc = {p: [], n: []}, gmt = {};
+    const gb = {p: [], n: []}, gm = {p: [], n: []}, ge = {p: [], n: [], e: []}, gc = {p: [], n: []}, gf = {p: [], n: []}, gmt = {};
     for (const [ib_, b] of base.B.entries()){
       if (etat.bMasq && etat.bMasq.has(ib_)) continue;          // dalle / mur masqué (touché puis « Masquer »)
-      let cible_ = [gb, gm, ge, gc][b[11]] || gb;
+      let cible_ = [gb, gm, ge, gc, gf][b[11]] || gb;
       if (b[11] === 1 && b.length >= 20){                       // mur typé : son lot + son motif
         const k = TYPES_MUR[b[12]] || "beton";
         cible_ = gmt[k] = gmt[k] || {p: [], n: [], m: []};
@@ -1463,6 +1463,7 @@ function construire(){
       if (g_.p.length) betons.push(lot(g_, c_, cible ? 0.10 : (k === "rideau" ? 0.22 : (k === "meneau" ? 0.85 : 0.30))));
       if (g_.m.length) betons.push(Object.assign(lot({p: [], n: [], e: g_.m}, COUL_MOTIF[k].map(v => v / 255), 1), {lignes: true, al: cible ? 0.15 : 0.45}));
     }
+    if (gf.p.length) betons.push(lot(gf, [0.84, 0.77, 0.63], cible ? 0.30 : 1));      // FINI DE PLANCHER (par autre) : beige, comme SMJ
     if (gc.p.length) betons.push(lot(gc, [0.44, 0.46, 0.48], cible ? 0.30 : 1));      // COULIS SANS RETRAIT (par autre)
     if (ge.p.length) betons.push(lot(ge, [0.55, 0.58, 0.62], cible ? 0.30 : 0.75));
   }
@@ -1915,12 +1916,12 @@ function carteDalle(d){
   const F = $("fiche"); F.textContent = ""; F.hidden = false;
   const el = (tag, cl, txt) => { const e = document.createElement(tag); if (cl) e.className = cl; if (txt !== undefined) e.textContent = txt; return e; };
   const tete = el("div", "fTete"), nom = el("div", "fNom");
-  nom.append(el("span", "fDesc", d.mur ? t("murC") : d.sorte === 3 ? t("coulisC") : t("dalleC")), el("span", "fProfil", t("parAutre")));
+  nom.append(el("span", "fDesc", d.mur ? t("murC") : d.sorte === 3 ? t("coulisC") : d.sorte === 4 ? t("finiC") : t("dalleC")), el("span", "fProfil", t("parAutre")));
   const bX = el("button", "fX"); bX.type = "button"; bX.setAttribute("aria-label", t("fermerFiche")); bX.append(ico("fermer"));
   bX.onclick = () => carte(null);
   tete.append(nom, bX);
   const act = el("div", "fActions"), b = el("button", "fAct"); b.type = "button";
-  b.append(ico("masquer"), el("span", "", d.mur ? t("masquerMur") : d.sorte === 3 ? t("masquerC") : t("masquerDalle")));
+  b.append(ico("masquer"), el("span", "", d.mur ? t("masquerMur") : d.sorte === 3 || d.sorte === 4 ? t("masquerC") : t("masquerDalle")));
   b.onclick = () => { etat.bMasq = etat.bMasq || new Set(); etat.bMasq.add(d.ib); carte(null); construire(); majBoutons(); dessiner(); };
   act.append(b);
   F.append(tete, act);
