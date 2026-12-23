@@ -1,7 +1,7 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.63";
+const VERSION_APP = "1.0.64";
 
 /* ================================================================ langues */
 const TXT = {
@@ -1472,7 +1472,9 @@ function construire(){
   const box = $("etiquettes"); box.textContent = ""; etiqs = [];
   const ajout = (txt, c, cls) => { const e = document.createElement("div"); e.className = "etq" + (cls ? " " + cls : ""); e.textContent = txt; box.append(e); etiqs.push({e, c}); };
   // NUMÉROS : 3 CHOIX (Jean-Julien 2026-12-11) - 0 : aucun ; 1 : numéros d'assemblage ; 2 : assemblages + pièces
-  const nAsm = etat.num >= 1, nPce = etat.num >= 2;
+  // un seul assemblage isolé : seulement les numéros de ses pièces (son nom au milieu en cacherait)
+  const seul = etat.iso && new Set(piecesL.map(p => p.nom + "\u0000" + p.grp)).size === 1;
+  const nAsm = numVu() >= 1 && !(seul && numVu() === 2), nPce = numVu() >= 2;
   if (nAsm){
     // une étiquette par COPIE d'assemblage (P1 à chaque étage), pas une seule au milieu de toutes les copies
     const parA = {};
@@ -1491,7 +1493,7 @@ function construire(){
       vus.push({mk, c}); ajout(mk, c);
     }
   }
-  etiqs.forEach(q => { q.e.hidden = !etat.num; });
+  etiqs.forEach(q => { q.e.hidden = !numVu(); });
   dessiner();
 }
 /* COPIES d'un même assemblage (même nom à chaque étage) : groupes de pièces qui se touchent */
@@ -2519,6 +2521,7 @@ function carte(p){
   boite();
   const F = $("fiche"); F.textContent = ""; F.hidden = !p;
   const scene = F.parentElement;
+  $("ecranVue").classList.toggle("avecFiche", !!p);      // (la barre du bas ne se voit pas à travers la fiche)
   if (!p){ scene.style.setProperty("--hf", "0px"); return; }
   const f = p.J.F[p.it[0]];
   const ia = p.J.A.indexOf(p.nom), w = p.J.W && ia >= 0 ? p.J.W[ia] : 0;
@@ -2572,7 +2575,7 @@ function carte(p){
   };
   const PL = (JOB && JOB.PL) || p.J.PL;
   if (asm){
-    bouton("isoler", t("isolerC"), () => isoler(new Set(itsAsm())), t("isolerAsm"));
+    bouton("isoler", t("isolerC"), () => isoler(new Set(itsAsm()), true), t("isolerAsm"));
     bouton("masquer", t("masquerC"), () => masquer(itsAsm()), t("masquerAsm"));
     bouton("plan", t("planC"), PL && PL.a && PL.a[p.nom] ? () => ouvrirPlan(PL, PL.a[p.nom], t("planAsm") + " " + p.nom) : null, t("planAsm"));
   } else {
@@ -2597,8 +2600,14 @@ function toutAfficher(){
   const p = etat.sel && piecesL.find(q => q.it === etat.sel); carte(p || null);
   majBoutons();
 }
-function isoler(S){
-  etat.iso = S && S.size ? S : null;
+/* ISOLER MONTRE LES NUMÉROS DE PIÈCES (Jean-Julien 2026-12-23 : « comment je peux voir les numéros de pièces après avoir
+   isolé l'assemblage ») : la fiche cachait la barre du bas (bouton « Numéros »). Isoler : numéros des pièces tout de suite ;
+   un ASSEMBLAGE isolé : la fiche se ferme et ses pièces reprennent leur couleur. « Numéros » change ce qu'on voit tant
+   que c'est isolé ; « Tout afficher » revient au choix gardé sur l'appareil. */
+function numVu(){ return etat.iso && etat.numIso !== undefined && etat.numIso !== null ? etat.numIso : etat.num; }
+function isoler(S, asm){
+  etat.iso = S && S.size ? S : null; etat.numIso = etat.iso ? 2 : null;
+  if (etat.iso && asm){ etat.sel = null; carte(null); }
   construire(); cadrer();
   const p = etat.sel && piecesL.find(q => q.it === etat.sel); carte(p || null);
   if (!p && etat.iso === null) carte(null);
@@ -2671,7 +2680,7 @@ function pentePiece(L){
 
 /* ================================================================ boutons */
 function majBoutons(){
-  $("bNum").classList.toggle("on", etat.num > 0); $("bNum").querySelector("span").textContent = t("numeros") + (etat.num === 0 ? " : " + t("numAucun") : etat.num === 1 ? " : " + t("numAsm") : ""); $("bMes").classList.toggle("on", etat.mes === "d"); $("bAng").classList.toggle("on", etat.mes === "a"); $("bCtx").classList.toggle("on", etat.ctx); $("bMurs").classList.toggle("on", etat.murs);
+  $("bNum").classList.toggle("on", numVu() > 0); $("bNum").querySelector("span").textContent = t("numeros") + (numVu() === 0 ? " : " + t("numAucun") : numVu() === 1 ? " : " + t("numAsm") : ""); $("bMes").classList.toggle("on", etat.mes === "d"); $("bAng").classList.toggle("on", etat.mes === "a"); $("bCtx").classList.toggle("on", etat.ctx); $("bMurs").classList.toggle("on", etat.murs);
   $("bTout").hidden = !(etat.masq || etat.iso || (etat.bMasq && etat.bMasq.size));
   $("aide").textContent = etat.mes === "a" ? t("aideAngle") : etat.mes ? t("aideMesurer") : t("aideTourner");
 }
@@ -2680,8 +2689,10 @@ $("sel").onchange = e => { etat.asm = e.target.value; etat.iso = null; etat.masq
   const F_ = $("fiche"), maj_ = () => F_.parentElement.style.setProperty("--hf", (F_.hidden ? 0 : F_.offsetHeight) + "px");
   if (window.ResizeObserver) new ResizeObserver(maj_).observe(F_); else addEventListener("resize", maj_);
 }
-$("bNum").onclick = () => { etat.num = (etat.num + 2) % 3; garder("num", String(etat.num)); construire(); majBoutons();
-  toast(t("numeros") + " : " + t(["numAucun", "numAsm", "numTout"][etat.num]), 2500); };
+$("bNum").onclick = () => {
+  if (etat.iso) etat.numIso = (numVu() + 2) % 3; else { etat.num = (etat.num + 2) % 3; garder("num", String(etat.num)); }
+  construire(); majBoutons();
+  toast(t("numeros") + " : " + t(["numAucun", "numAsm", "numTout"][numVu()]), 2500); };
 $("bMes").onclick = () => { etat.mes = etat.mes === "d" ? false : "d"; etat.pts = []; carte(null); majBoutons(); dessiner(); };
 $("bAng").onclick = () => { etat.mes = etat.mes === "a" ? false : "a"; etat.pts = []; carte(null); majBoutons(); dessiner(); };
 $("bCtx").onclick = () => { etat.ctx = !etat.ctx; etat.iso = null; etat.masq = null; construire(); cadrer(); majBoutons(); };

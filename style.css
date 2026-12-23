@@ -183,3 +183,5 @@ select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var
 #ecranVue .fab,#ecranVue .triade{bottom:calc(max(var(--hf,0px),78px) + 10px)}
 #ecranVue .chip{bottom:calc(max(var(--hf,0px),78px) + 16px)}
 #ecranVue .aide{bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+
+#ecranVue.avecFiche .barre{visibility:hidden}
