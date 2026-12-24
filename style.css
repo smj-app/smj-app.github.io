@@ -292,3 +292,44 @@ select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var
 .vfTitre{margin:0 0 14px;font-size:14.5px;color:#a3abb6;font-weight:600}
 .vfBoutons button{min-width:132px;min-height:50px;font-size:16px}
 @media (prefers-reduced-motion:reduce){.raMsg.neuf,.raVerdict,.choixBande,.vfCarte,.vfSigne,.raPt:not(.vu),.raPas svg.afaire{animation:none}}
+
+/* CALIBRER LE SOL (« Sur place », v1.0.72) : le bouton dans la tête, et la carte qui montre le geste (le téléphone debout,
+   basculé d'avant en arrière) avec l'avancement de la bascule. */
+.raSol{pointer-events:auto;flex:none;display:flex;align-items:center;gap:7px;min-height:44px;padding:8px 14px 8px 10px;border-radius:999px;border:1.5px solid rgba(255,255,255,.3);background:rgba(22,25,30,.86);color:#fff;font-size:13.5px;font-weight:650;white-space:nowrap;transition:transform .12s,border-color .2s,background .2s,color .2s}
+.raSol[hidden]{display:none}
+.raSol svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.raSol.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.raSol.ok{border-color:#49cf85;color:#8ff0b8}
+.raSol:active{transform:scale(.95)}
+.raCal{position:absolute;left:50%;top:50%;transform:translate(-50%,-44%);width:min(264px,76%);padding:14px 18px 14px;border-radius:22px;background:rgba(22,25,30,.9);border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 30px rgba(0,0,0,.42);display:flex;flex-direction:column;align-items:center;gap:12px}
+.raCal[hidden]{display:none}
+.raCalDessin{width:180px;height:120px;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.raCalDessin .s{stroke:#E98A42;stroke-width:3}
+.raCalDessin .h{stroke:rgba(233,138,66,.5);stroke-width:1.6}
+.raCalDessin .f{stroke:rgba(255,255,255,.55);stroke-width:2.2;transition:opacity .2s}
+.raCalDessin .t{stroke:#fff;stroke-width:2.4;fill:rgba(255,255,255,.12);transform-box:view-box;transform-origin:90px 104px;animation:raBascule 1.7s ease-in-out infinite}
+.raCalDessin .t circle{fill:#fff;stroke:none}
+@keyframes raBascule{0%,100%{transform:rotate(-21deg)}50%{transform:rotate(21deg)}}
+.raCalDessin .ok{stroke:#5fe09a;stroke-width:7;opacity:0;transition:opacity .2s}
+.raCal.fait .t{animation:none;opacity:.3}.raCal.fait .f{opacity:0}.raCal.fait .ok{opacity:1}
+.raCalBarre{width:100%;height:8px;border-radius:5px;background:rgba(255,255,255,.16);overflow:hidden}
+.raCalBarre i{display:block;height:100%;width:0;border-radius:5px;background:#E98A42;transition:width .25s,background .2s}
+.raCal.fait .raCalBarre i{background:#5fe09a}
+.raCal button{pointer-events:auto;min-height:42px;padding:8px 22px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:#2b3039;color:#fff;font-size:14.5px;font-weight:650}
+.raCal.fait button{visibility:hidden}
+@media (prefers-reduced-motion:reduce){.raCalDessin .t{animation:none}}
+
+/* « VÉRIFIER » (v1.0.72) : le curseur de transparence de l'assemblage, au-dessus de la barre d'outils */
+.raTransp{pointer-events:auto;display:flex;align-items:center;gap:10px;width:min(460px,100%);min-height:48px;padding:6px 16px 6px 13px;border-radius:999px;background:rgba(22,25,30,.86);border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 24px rgba(0,0,0,.32);color:#eef0f2;font-size:13.5px;font-weight:650}
+.raTransp[hidden]{display:none}
+.raTransp svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.raTransp svg .plein{fill:currentColor;stroke:none;opacity:.85}
+.raTransp input{flex:1;min-width:0;height:34px;margin:0;accent-color:#E98A42;-webkit-appearance:none;appearance:none;background:transparent}
+.raTransp input::-webkit-slider-runnable-track{height:6px;border-radius:4px;background:linear-gradient(90deg,#E98A42,rgba(233,138,66,.18))}
+.raTransp input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:#fff;border:3px solid #E98A42;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.raTransp b{flex:none;min-width:44px;text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+
+/* « Vérifier », la façon de placer (v1.0.73) : « Avec des points » (les 3 points reliés) ou « Automatique » (le cadre de visée) */
+#raMode .auto{display:none} #raMode.versAuto .auto{display:block} #raMode.versAuto .pts{display:none}
+#raMode .pts circle{fill:currentColor;stroke:none}
+.raEcart.doute{opacity:.42}

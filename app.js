@@ -1,7 +1,7 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.71";
+const VERSION_APP = "1.0.74";
 
 /* ================================================================ langues */
 const TXT = {
@@ -38,15 +38,24 @@ const TXT = {
     raPlace: "Grandeur réelle, à quelques centimètres près. 1 doigt : déplacer · 2 doigts : tourner",
     raAligner1: "Aligner : touchez le plancher au pied d'un mur.", raAligner2: "Touchez un 2e point au pied du même mur.",
     raPerdu: "Repère perdu : bougez lentement le téléphone.",
+    raSol: "Calibrer le sol", raSolOk: "Sol calibré", raSolPoser: "Posez le bas du téléphone au sol, debout. Puis basculez-le doucement d'avant en arrière.",
+    raSolBascule: "C'est ça. Basculez encore, le bas reste au sol.", raSolFait: "Sol calibré. Relevez le téléphone.",
+    raSolBouge: d => "Sol calibré : la job " + (d < 0 ? "descend" : "monte") + " de " + Math.abs(d) + " cm.",
     vBouton: "Vérifier", vChoisir: "Touchez la pièce repère : celle que vous montrerez sur l'acier.", vPasCoins: "Cette pièce n'a pas de coins nets. Choisissez un plat, un U ou une cornière.",
     vMontrer: "Glissez un point orange sur le même coin de la vraie pièce.", vGlisser: "Le centre de la mire sur le coin, puis levez le doigt.",
     vEncore: n => n === 3 ? "Bien. Un 2e point, sur un autre coin." : n > 1 ? `Encore ${n} coins.` : "Encore 1 coin.",
     vPlace: "Placé. Faites le tour : si ça glisse, remettez un point sur son coin.", vAutreVue: "Montrez un coin à l'autre bout, ou le même coin d'un autre endroit.",
-    vPrecision: "Précision", vTraits: "Traits seuls", vPlein: "Avec les faces", vDefaire: "Défaire", vOk: "Conforme", vKo: "À corriger",
+    vPrecision: "Précision", vContour: "Contour", vTransp: "Transparence", vDefaire: "Défaire", vOk: "Conforme", vKo: "À corriger",
     vConforme: "CONFORME", vACorriger: "À CORRIGER", vEnvoyer: "Envoyer", vFermer: "Fermer",
     vPas: n => "Faites un grand pas de côté, puis " + (n > 1 ? `montrez ${n} autres coins.` : n ? "montrez 1 autre coin." : "remettez un point sur son coin."),
     vDIci: n => "D'ici, " + (n > 1 ? `montrez ${n} autres coins.` : n ? "montrez 1 autre coin." : "remettez un point sur son coin."),
-    vRecale: "Recalé sur ce coin.", vRecale2: "Recalé. Remettez un 2e point sur son coin, vu d'un autre endroit.", vRecommencer: "Recommencer", vAnnuler: "Annuler"
+    vRecale: "Recalé sur ce coin.", vRecale2: "Recalé. Remettez un 2e point sur son coin, vu d'un autre endroit.", vRecommencer: "Recommencer", vAnnuler: "Annuler",
+    vAuto: "Mettez la vraie pièce repère dans le contour blanc.", vAutoAide: "Le contour n'est pas du bon côté ? 1 doigt le tourne, 2 doigts l'agrandissent.",
+    vAutoTient: "Ne bougez plus…", vAutoPas: "Accroché. Faites un pas de côté pour confirmer.", vAutoPlace: "Placé. Faites le tour : la précision s'améliore toute seule.",
+    vAutoPlace2: "Placé. Comparez, puis touchez « Conforme » ou « À corriger ».", vAutoPerdu: "Visez la pièce repère : l'assemblage se replace tout seul.",
+    vAutoPasCam: "Ce téléphone ne donne pas l'image de la caméra : placez avec les points.", vPoints: "Avec des points", vAutoB: "Automatique",
+    vAutoReparti: "Le repère du téléphone a sauté : visez de nouveau la pièce repère.", vAutoBout: "Montrez un bout ou un coin de la pièce repère : elle glisse le long d'elle-même.",
+    vAutoLong: "Ça n'accroche pas ? Rapprochez-vous de la pièce repère, ou touchez « Avec des points »."
   },
   en: {
     reglages: "Settings", scanner: "Scan a QR code", ouvrirFichier: "Open a job file (.smj3d)",
@@ -81,15 +90,24 @@ const TXT = {
     raPlace: "Full size, within a few centimetres. 1 finger: move · 2 fingers: rotate",
     raAligner1: "Align: tap the floor at the foot of a wall.", raAligner2: "Tap a 2nd point at the foot of the same wall.",
     raPerdu: "Tracking lost: move the phone slowly.",
+    raSol: "Calibrate floor", raSolOk: "Floor calibrated", raSolPoser: "Stand the bottom of the phone on the floor. Then rock it gently back and forth.",
+    raSolBascule: "That's it. Keep rocking, the bottom stays on the floor.", raSolFait: "Floor calibrated. Pick the phone up.",
+    raSolBouge: d => "Floor calibrated: the job moves " + (d < 0 ? "down" : "up") + " " + Math.abs(d) + " cm.",
     vBouton: "Check", vChoisir: "Tap the reference part: the one you will point out on the steel.", vPasCoins: "This part has no sharp corners. Choose a flat bar, a channel or an angle.",
     vMontrer: "Drag an orange dot onto the same corner of the real part.", vGlisser: "Centre of the crosshair on the corner, then lift your finger.",
     vEncore: n => n === 3 ? "Good. A 2nd dot, on another corner." : n > 1 ? `${n} more corners.` : "1 more corner.",
     vPlace: "Placed. Walk around: if it slips, put a dot back on its corner.", vAutreVue: "Point out a corner at the far end, or the same corner from another spot.",
-    vPrecision: "Accuracy", vTraits: "Lines only", vPlein: "With faces", vDefaire: "Undo", vOk: "Conforming", vKo: "To fix",
+    vPrecision: "Accuracy", vContour: "Outline", vTransp: "Transparency", vDefaire: "Undo", vOk: "Conforming", vKo: "To fix",
     vConforme: "CONFORMING", vACorriger: "TO FIX", vEnvoyer: "Send", vFermer: "Close",
     vPas: n => "Take a big step to the side, then " + (n > 1 ? `point out ${n} more corners.` : n ? "point out 1 more corner." : "put a dot back on its corner."),
     vDIci: n => "From here, " + (n > 1 ? `point out ${n} more corners.` : n ? "point out 1 more corner." : "put a dot back on its corner."),
-    vRecale: "Re-locked on this corner.", vRecale2: "Re-locked. Put a 2nd dot back on its corner, from another spot.", vRecommencer: "Start over", vAnnuler: "Cancel"
+    vRecale: "Re-locked on this corner.", vRecale2: "Re-locked. Put a 2nd dot back on its corner, from another spot.", vRecommencer: "Start over", vAnnuler: "Cancel",
+    vAuto: "Fit the real reference part inside the white outline.", vAutoAide: "Outline on the wrong side? 1 finger turns it, 2 fingers resize it.",
+    vAutoTient: "Hold still…", vAutoPas: "Locked on. Take a step to the side to confirm.", vAutoPlace: "Placed. Walk around: accuracy improves by itself.",
+    vAutoPlace2: "Placed. Compare, then tap “Conforming” or “To fix”.", vAutoPerdu: "Aim at the reference part: the assembly re-locks by itself.",
+    vAutoPasCam: "This phone does not give the camera image: place with the dots.", vPoints: "With dots", vAutoB: "Automatic",
+    vAutoReparti: "The phone lost its bearings: aim at the reference part again.", vAutoBout: "Show an end or a corner of the reference part: it slides along itself.",
+    vAutoLong: "Not locking? Move closer to the reference part, or tap “With dots”."
   }
 };
 const reglage = (k, d) => { try { const v = localStorage.getItem("smj3d." + k); return v === null ? d : v; } catch (e) { return d; } };
@@ -2802,6 +2820,7 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     if (S.verif){ verifDeplacer(d); S.ancre0 = S.ancreM.slice(); return; }
     S.pos = pt4(d, S.pos);
     S.lacet += Math.atan2(d[8], d[0]);                // (la part de rotation autour de la verticale)
+    if (!S.solCal) S.sol = S.pos[1];                    // (le plancher suit la job ; calibré, c'est la job qui suit le plancher)
     S.ancre0 = S.ancreM.slice();
   }
 
@@ -2885,13 +2904,157 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     return Math.hypot(p[0] - S.vue.oeil[0], p[2] - S.vue.oeil[2]) < 40 ? p : null;
   }
 
+  /* ---- CALIBRER LE SOL : le bas du téléphone posé par terre (Jean-Julien 2026-12-24 : « la fonction sur place a de la
+     difficulté à bien identifier la hauteur du plancher ; dans le casque Meta Quest on doit prendre la manette et la mettre au
+     sol pour bien calibrer les capteurs, pourrais-tu faire pareil ? »). Le téléphone n'a pas de manette : c'est LUI qu'on pose.
+     Debout sur son bord du bas (sa caméra voit toujours la pièce, le suivi tient ; à plat elle serait bouchée), on le BASCULE
+     d'avant en arrière : il tourne autour de son bord, qui ne bouge pas. Ce point fixe - le seul point du téléphone qui reste
+     au même endroit dans toutes les positions - se trouve par moindres carrés (R_i·p + T_i = w), sans rien savoir du téléphone
+     (la place de sa caméra, sa taille, son étui). Sa hauteur EST le plancher. Ensuite le viseur et la job restent à cette
+     hauteur : le plancher n'a plus besoin d'être « vu » par le téléphone. */
+  const CAL = {fen: [2.2, 1.6, 1.1], disp: 0.04, rms: 0.004, bord: 0.001};      // fenêtres (s) ; bascule mini ; écart maxi (m) ; le bord arrondi (m)
+  function calPivot(E){                                 // E : [{R, T}] -> {p, w, a, rms, disp} : le point fixe (dans le téléphone ; dans le monde), l'axe (monde)
+    const n = E.length, Rm = new Array(9).fill(0), Tm = [0, 0, 0];
+    for (const e of E){ for (let k = 0; k < 9; k++) Rm[k] += e.R[k] / n; for (let k = 0; k < 3; k++) Tm[k] += e.T[k] / n; }
+    const M = new Array(9).fill(0), g = [0, 0, 0];
+    for (const e of E){
+      const D = e.R.map((x, k) => x - Rm[k]), d = [e.T[0] - Tm[0], e.T[1] - Tm[1], e.T[2] - Tm[2]];
+      for (let i = 0; i < 3; i++){
+        for (let j = 0; j < 3; j++) M[i * 3 + j] += D[i] * D[j] + D[3 + i] * D[3 + j] + D[6 + i] * D[6 + j];
+        g[i] += D[i] * d[0] + D[3 + i] * d[1] + D[6 + i] * d[2];
+      }
+    }
+    const disp = (M[0] + M[4] + M[8]) / (2 * n);        // (0 : le téléphone n'a pas tourné ; 0,04 : ± 17° environ)
+    // l'axe de la bascule, dans le téléphone : la direction que M écrase (le produit vectoriel de 2 de ses lignes)
+    const cx = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], pt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const L = [[M[0], M[1], M[2]], [M[3], M[4], M[5]], [M[6], M[7], M[8]]];
+    let u = null, lu = 0;
+    for (const [i, j] of [[0, 1], [0, 2], [1, 2]]){ const q = cx(L[i], L[j]), l = Math.hypot(q[0], q[1], q[2]); if (l > lu){ lu = l; u = q; } }
+    if (!(lu > 1e-12)) return null;
+    u = u.map(x => x / lu);
+    // le point fixe est cherché en travers de l'axe (le long de l'axe, tous les points sont fixes)
+    let e1 = cx(u, Math.abs(u[0]) < 0.8 ? [1, 0, 0] : [0, 1, 0]); const l1 = Math.hypot(e1[0], e1[1], e1[2]); e1 = e1.map(x => x / l1);
+    const e2 = cx(u, e1), Mv = v => [pt(L[0], v), pt(L[1], v), pt(L[2], v)];
+    const a11 = pt(e1, Mv(e1)), a12 = pt(e1, Mv(e2)), a22 = pt(e2, Mv(e2)), b1 = -pt(e1, g), b2 = -pt(e2, g), det = a11 * a22 - a12 * a12;
+    if (!(Math.abs(det) > 1e-18)) return null;
+    const x1 = (b1 * a22 - b2 * a12) / det, x2 = (a11 * b2 - a12 * b1) / det;
+    const p = [e1[0] * x1 + e2[0] * x2, e1[1] * x1 + e2[1] * x2, e1[2] * x1 + e2[2] * x2];
+    const fois = (R, v) => [R[0] * v[0] + R[1] * v[1] + R[2] * v[2], R[3] * v[0] + R[4] * v[1] + R[5] * v[2], R[6] * v[0] + R[7] * v[1] + R[8] * v[2]];
+    const q = fois(Rm, p), w = [q[0] + Tm[0], q[1] + Tm[1], q[2] + Tm[2]];
+    let s2 = 0; for (const e of E){ const x = fois(e.R, p); s2 += Math.pow(x[0] + e.T[0] - w[0], 2) + Math.pow(x[1] + e.T[1] - w[1], 2) + Math.pow(x[2] + e.T[2] - w[2], 2); }
+    return {p, w, a: fois(E[n - 1].R, u), rms: Math.sqrt(s2 / n), disp};
+  }
+  function calEvaluer(tm){                              // -> le point fixe trouvé (ou rien encore) ; S.cal.prog : où en est la bascule (0 à 1)
+    const c = S.cal; let prog = 0, bon = null;
+    for (const dur of CAL.fen){
+      const E = c.E.filter(e => e.t >= tm - dur * 1000);
+      if (E.length < 12 || E[E.length - 1].t - E[0].t < dur * 800) continue;
+      const f = calPivot(E); if (!f) continue;
+      const lp = Math.hypot(f.p[0], f.p[1], f.p[2]), haut = E.reduce((t0, e) => t0 + e.T[1], 0) / E.length - f.w[1];
+      // un bord de téléphone posé au sol : à 1,5 - 25 cm de la caméra, sous elle, couché (axe horizontal), plus bas que là où on tenait le téléphone
+      if (lp < 0.015 || lp > 0.25 || haut < 0.01 || Math.abs(f.a[1]) > 0.35 || f.w[1] > S.yHaut - 0.3) continue;
+      if (f.rms <= 2 * CAL.rms) prog = Math.max(prog, Math.min(1, f.disp / CAL.disp));
+      if (!bon && f.rms <= CAL.rms && f.disp >= CAL.disp) bon = f;
+    }
+    c.prog = prog;
+    return bon;
+  }
+  function calFinir(f, tm){
+    const y = f.w[1] - CAL.bord, avant = S.pose ? S.pos[1] : null;
+    S.solCal = {y, pt: [f.w[0], y, f.w[2]], p: f.p, rms: f.rms}; S.sol = y; S.veutAncreSol = true;
+    if (S.ancreSol && S.ancreSol.delete) try { S.ancreSol.delete(); } catch (err) { /* rien */ }
+    S.ancreSol = null;
+    let txt = t("raSolFait");
+    if (S.pose){ S.pos[1] = y; S.veutAncre = true; const d = Math.round((y - avant) * 100); if (d) txt = t("raSolBouge")(d); }
+    S.info = txt; S.infoFin = tm + 6000;
+    S.cal.etat = "fait"; S.cal.fin = tm + 700; S.cal.prog = 1;      // (la carte s'efface vite : c'est le plancher qu'on regarde - voir « LE SOL S'ALLUME »)
+    S.fx = {t0: tm, c: [f.w[0], y, f.w[2]], lacet: Math.atan2(f.a[2], f.a[0])};
+    $("raCal").classList.add("fait"); $("raCalJauge").style.width = "100%";
+    vibrer([40, 70, 40, 70, 120]); majUI();
+  }
+  function calImage(pose, tm){                          // une image de plus pendant qu'on calibre
+    const c = S.cal, m = pose.transform.matrix;
+    if (c.etat === "fait"){ if (tm > c.fin){ S.cal = null; majUI(); } return; }
+    c.E.push({t: tm, R: [m[0], m[4], m[8], m[1], m[5], m[9], m[2], m[6], m[10]], T: [m[12], m[13], m[14]]});
+    while (c.E.length && c.E[0].t < tm - 2400) c.E.shift();
+    const f = calEvaluer(tm);
+    $("raCalJauge").style.width = Math.round(c.prog * 100) + "%";
+    if (f) calFinir(f, tm);
+  }
+
+  /* ---- LE SOL S'ALLUME (v1.0.74). Jean-Julien 2026-12-24 : « dans le Meta Quest, il y a une belle animation quand on scanne le
+     plancher, j'aimerais faire une animation spéciale aussi, propose-m'en 6 » ; son choix parmi les 6 filmées : « Animation 5 »,
+     LE MAILLAGE. Dès que le sol est calibré, un maillage de triangles (34 cm de côté, la couleur de l'application) s'allume sur le
+     vrai plancher à partir du point où le téléphone était posé : chaque triangle jette un éclat quand la vague l'atteint (elle
+     avance de 1,9 m par seconde), ses traits restent allumés, quelques triangles scintillent encore, puis tout s'éteint en douceur.
+     6 secondes en tout, jusqu'à 6 m autour. Un grand carré couché sur le plancher calibré ; le motif est calculé point par point
+     dans la carte graphique (aucune image à charger). UNE SEULE animation dans le code : les 5 autres propositions n'y sont pas. */
+  let pgFx = null, fxQuad = null;
+  function progFx(){
+    if (pgFx) return pgFx;
+    const der = !!gl.getExtension("OES_standard_derivatives");      // (la taille d'un pixel sur le plancher : pour des traits nets de près comme de loin)
+    const vs = `attribute vec3 p;uniform mat4 M;uniform vec2 cs;varying vec2 vp;void main(){vp=vec2(cs.x*p.x+cs.y*p.z,-cs.y*p.x+cs.x*p.z);gl_Position=M*vec4(p,1.);}`;
+    const fs = (der ? "#extension GL_OES_standard_derivatives : enable\n" : "") + `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform float t;uniform float fin;varying vec2 vp;
+const vec3 CU=vec3(.914,.541,.259);const vec3 CH=vec3(1.,.93,.80);
+float sq(float x){return x*x;}
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+` + (der ? "float pixel(){return length(fwidth(vp))*.75;}" : "float pixel(){return .004+.004*length(vp);}") + `
+float trait(float d,float w,float px){float v=clamp(2.2*w/max(px,1e-5),.22,1.);w=min(w,px*3.);return (1.-smoothstep(w,w+px*1.3,d))*v;}
+void main(){
+  float px=pixel();float r=length(vp);
+  float loin=1.-smoothstep(4.2,6.6,r);
+  float pouls=exp(-sq((r-mod(t*1.9,6.4))/.32));
+  float g=.34;
+  vec2 sk=vec2(vp.x-vp.y*.57735027,vp.y*1.15470054)/g;
+  vec2 id=floor(sk);vec2 f=fract(sk);
+  float haut=step(1.,f.x+f.y);
+  vec2 ctr=id+(haut>.5?vec2(.6667):vec2(.3333));
+  vec2 cw=vec2(ctr.x*g+ctr.y*g*.5,ctr.y*g*.8660254);
+  float h=hash(id*2.+haut);
+  float dt=t-(length(cw)/1.9+h*.3);
+  float e=min(min(f.x,f.y),abs(f.x+f.y-1.))*g*.8660254;
+  float ligne=trait(e,.003,px);
+  float eclat=dt>0.?exp(-dt*2.4):0.;
+  float re=exp(-sq(fract(t*.45+h)*2.2-.3)/.02)*.30*step(1.,dt);
+  float al=step(0.,dt)*(ligne*.75*(.8+.4*pouls)+eclat*(.5+.3*h)+re+.05);
+  vec3 col=mix(CU,CH,clamp(eclat*(.4+.6*h)+re,0.,1.));
+  gl_FragColor=vec4(col,clamp(al,0.,1.)*loin*fin);
+}`;
+    pgFx = prog(vs, fs);
+    return pgFx;
+  }
+  const FX_S = 6.1;                                       // (la durée de l'animation, en secondes)
+  function dessinerFx(PV){
+    const e = S.fx, t = (performance.now() - e.t0) / 1000;
+    if (t > FX_S){ S.fx = null; return; }
+    const pg = progFx();
+    if (!fxQuad){ const R = 9; fxQuad = tampon([-R, 0, -R, R, 0, -R, R, 0, R, -R, 0, -R, R, 0, R, -R, 0, R]); }
+    const M = mul(PV, transl([e.c[0], S.sol !== null ? S.sol : e.c[1], e.c[2]]));      // (sur le plancher calibré, même si son ancre le corrige)
+    gl.useProgram(pg); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); melange(true);
+    gl.uniformMatrix4fv(gl.getUniformLocation(pg, "M"), false, M);
+    gl.uniform1f(gl.getUniformLocation(pg, "t"), t);
+    gl.uniform2f(gl.getUniformLocation(pg, "cs"), Math.cos(e.lacet), Math.sin(e.lacet));
+    gl.uniform1f(gl.getUniformLocation(pg, "fin"), 1 - Math.min(1, Math.max(0, (t - 4.6) / 1.4)));      // (la dernière seconde et demie : ça s'éteint)
+    attrib(pg, "p", fxQuad); gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.depthMask(true); melange(false); gl.enable(gl.DEPTH_TEST);
+  }
+
   /* ---- messages et boutons */
   function dire(cle, brut){ const x = brut || t(cle); if (msg.textContent !== x){ msg.textContent = x; msg.classList.remove("neuf"); void msg.offsetWidth; msg.classList.add("neuf"); } }
   function majUI(){
-    const pose = !!S.pose, vf = !!S.verif;
-    $("raReposer").hidden = !pose; $("raAligner").hidden = !pose || vf;
-    $("raMurs").hidden = !(pose && S.aDesReperes) || vf;
-    $("raNiveau").hidden = !(pose && S.niveaux.length > 1) || vf;
+    const pose = !!S.pose, vf = !!S.verif, cal = !!S.cal;      // (on calibre le sol : aucun outil sous les doigts)
+    $("raReposer").hidden = !pose || cal; $("raAligner").hidden = !pose || vf || cal;
+    $("raMurs").hidden = !(pose && S.aDesReperes) || vf || cal;
+    $("raNiveau").hidden = !(pose && S.niveaux.length > 1) || vf || cal;
+    $("raSol").hidden = vf; $("raSol").classList.toggle("on", cal); $("raSol").classList.toggle("ok", !cal && !!S.solCal);
+    $("raSolT").textContent = t(!cal && S.solCal ? "raSolOk" : "raSol");
+    $("raCal").hidden = !cal;
     verifUI();
     $("raMurs").classList.toggle("on", !!S.reperes);
     $("raAligner").classList.toggle("on", !!S.aligner);
@@ -2901,6 +3064,8 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     if (S.erreur) return dire(null, "⚠ " + S.erreur);
     if (S.perdu) return dire("raPerdu");
     if (S.verif) return verifMessage();
+    if (S.cal && S.cal.etat !== "fait") return dire(S.cal.prog > 0.08 ? "raSolBascule" : "raSolPoser");
+    if (S.info && performance.now() < S.infoFin) return dire(null, S.info);
     if (S.aligner) return dire(S.aligner.length ? "raAligner2" : "raAligner1");
     if (S.pose) return dire("raPlace");
     dire(S.reticule ? "raPoser" : "raCherche");
@@ -2909,6 +3074,8 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
   /* ---- gestes */
   function poser(){
     if (!S.reticule) return;
+    S.info = null;
+    if (S.ancre && S.ancre.delete) try { S.ancre.delete(); } catch (err) { /* rien */ }      // (l'ancre de la pose d'avant ne sert plus)
     S.pos = S.reticule.slice(); S.sol = S.pos[1];
     if (S.lacet === null){                              // tournée pour que le Y+ du modèle s'éloigne de celui qui regarde
       const f = S.vue ? S.vue.avant : [0, 0, -1];
@@ -2938,6 +3105,7 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
   const pts = new Map(); let tape = null;
   geste.addEventListener("pointerdown", e => {
     if (S.verif) return verifBas(e);
+    if (S.cal) return;                                  // (on tient le téléphone par ses côtés : un doigt sur l'écran ne pose ni ne déplace rien)
     try { geste.setPointerCapture(e.pointerId); } catch (err) { /* rien */ }
     pts.set(e.pointerId, {x: e.clientX, y: e.clientY, ax: e.clientX, ay: e.clientY});
     tape = pts.size === 1 ? {x: e.clientX, y: e.clientY, bouge: false} : null;
@@ -2971,11 +3139,18 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
   geste.addEventListener("pointerup", lever);
   geste.addEventListener("pointercancel", e => { if (S.verif) return verifLeve(e, true); pts.delete(e.pointerId); tape = null; });
   racine.addEventListener("beforexrselect", e => e.preventDefault());       // (les touches vont aux boutons et aux gestes, pas à « select »)
-  $("raReposer").onclick = () => { if (S.verif){ if (S.vue) verifDevant(); return; } S.pose = false; S.aligner = null; majUI(); };
-  $("raAligner").onclick = () => { S.aligner = S.aligner ? null : []; majUI(); };
+  $("raReposer").onclick = () => { if (S.verif){ if (S.vue) verifDevant(); return; } S.pose = false; S.aligner = null; S.info = null; majUI(); };
+  $("raAligner").onclick = () => { S.aligner = S.aligner ? null : []; S.info = null; majUI(); };
   $("raMurs").onclick = () => { S.reperes = !S.reperes; majUI(); };
   $("raNiveau").onclick = () => { S.iNiveau = (S.iNiveau + 1) % S.niveaux.length; S.pivot[2] = S.niveaux[S.iNiveau]; majUI(); };
   $("raFin").onclick = () => { if (RA.session) RA.session.end().catch(() => {}); };
+  $("raSol").onclick = () => {
+    if (S.verif || !RA.session) return;
+    if (S.cal){ S.cal = null; majUI(); return; }          // (2e appui : on annule)
+    S.cal = {E: [], etat: "attente", prog: 0, fin: 0}; S.aligner = null; S.info = null; pts.clear(); tape = null;
+    $("raCal").classList.remove("fait"); $("raCalJauge").style.width = "0%"; majUI();
+  };
+  $("raCalAnnuler").onclick = () => { S.cal = null; majUI(); };
 
   /* ---- une image */
   function image(temps, frame){
@@ -2988,7 +3163,10 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       S.perdu = !pose;
       if (pose){
-        const res = S.source ? frame.getHitTestResults(S.source) : [];
+        const tm = performance.now(), vm = pose.transform.matrix;
+        if (vm[13] > S.yHaut) S.yHaut = vm[13];            // (le plus haut où on a tenu le téléphone)
+        if (S.cal && !S.verif) calImage(pose, tm);
+        const res = S.source && !S.solCal ? frame.getHitTestResults(S.source) : [];
         S.reticule = null;
         if (res.length){ const hp = res[0].getPose(S.repere); if (hp){ const q = hp.transform.position; S.reticule = [q.x, q.y, q.z]; S.dernierHit = res[0]; } }
         if (S.pose && S.veutAncre && !S.ancreEnCours){   // un point suivi par le téléphone, là où la job est posée
@@ -3004,6 +3182,23 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
               .catch(() => { S.ancreEnCours = false; });
           }
         }
+        if (S.solCal && S.veutAncreSol && !S.ancreSolEnCours){     // un point suivi par le téléphone, là où on a calibré le sol
+          S.veutAncreSol = false;
+          let pr = null;
+          try {
+            if (frame.createAnchor && typeof XRRigidTransform !== "undefined")
+              pr = frame.createAnchor(new XRRigidTransform({x: S.solCal.pt[0], y: S.solCal.pt[1], z: S.solCal.pt[2], w: 1}), S.repere);
+          } catch (err) { pr = null; }
+          if (pr && pr.then){
+            S.ancreSolEnCours = true;
+            pr.then(a => { S.ancreSolEnCours = false; if (!RA.session || !S.solCal) return; S.ancreSol = a; }).catch(() => { S.ancreSolEnCours = false; });
+          }
+        }
+        if (S.ancreSol && S.solCal){
+          let ap = null;
+          try { if (!frame.trackedAnchors || frame.trackedAnchors.has(S.ancreSol)) ap = frame.getPose(S.ancreSol.anchorSpace, S.repere); } catch (err) { ap = null; }
+          if (ap) S.solCal.y = ap.transform.matrix[13];
+        }
         if (S.ancre && !pts.size){
           let ap = null;
           try { if (!frame.trackedAnchors || frame.trackedAnchors.has(S.ancre)) ap = frame.getPose(S.ancre.anchorSpace, S.repere); } catch (err) { ap = null; }
@@ -3013,15 +3208,24 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
           const vp = couche.getViewport(v); if (!vp) continue;
           gl.viewport(vp.x, vp.y, vp.width, vp.height);
           const cam = v.transform.matrix, PV = mul(v.projectionMatrix, v.transform.inverse.matrix);
-          S.vue = {inv: inv4(PV), oeil: [cam[12], cam[13], cam[14]], avant: [-cam[8], -cam[9], -cam[10]], PV, fy: v.projectionMatrix[5]}; S.vpL = vp.width; S.vpH = vp.height;
+          S.vue = {inv: inv4(PV), oeil: [cam[12], cam[13], cam[14]], avant: [-cam[8], -cam[9], -cam[10]], PV, fy: v.projectionMatrix[5], P: v.projectionMatrix, Rc: [cam[0], cam[4], cam[8], cam[1], cam[5], cam[9], cam[2], cam[6], cam[10]]}; S.vpL = vp.width; S.vpH = vp.height;
+          S.cssW = racine.clientWidth || innerWidth; S.cssH = racine.clientHeight || innerHeight; S.couche = couche;
+          if (S.solCal && !S.verif){                     // LE SOL CALIBRÉ : la job y reste, et le viseur est là où on vise sur ce plancher (rien à « trouver »)
+            S.sol = S.solCal.y; if (S.pose) S.pos[1] = S.sol;
+            const q = surPlancher((racine.clientWidth || innerWidth) / 2, (racine.clientHeight || innerHeight) / 2);
+            S.reticule = q && Math.hypot(q[0] - S.vue.oeil[0], q[2] - S.vue.oeil[2]) < 15 ? q : null;
+          }
           if (S.verif){                                  // l'image de la caméra (loupe, photo du verdict), si le téléphone la donne
             S.camTex = null;
-            try { if (S.liaison && v.camera) S.camTex = S.liaison.getCameraImage(v.camera); } catch (err) { S.camTex = null; }
+            S.camDispo = !!(S.liaison && v.camera);
+            try { if (S.camDispo) S.camTex = S.liaison.getCameraImage(v.camera); } catch (err) { S.camTex = null; }
             if (!S.pose) verifDevant();
+            autoImage(S.verif, vp, tm);                   // (le placement automatique : avant de dessiner)
           }
+          if (S.fx && !S.verif) dessinerFx(PV);           // (le sol qui s'allume : sous la job, jamais dans « Vérifier »)
           if (S.pose) dessinerModele(PV, S.vue.oeil);
           if (S.verif){ dessinerLoupe(PV, vp); verifPhoto(PV, vp); }
-          else if (S.reticule) dessinerViseur(PV, S.reticule);
+          else if (S.reticule && !S.cal) dessinerViseur(PV, S.reticule);
           if (S.aligner && S.aligner.length) dessinerViseur(PV, S.aligner[0], 0.55);
         }
       }
@@ -3033,7 +3237,7 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
   /* ---- ouvrir, fermer */
   function fermer(){
     const murs = S.mursAvant, vf = S.verif, fini = S.fini;
-    S.verif = null; S.fini = null; S.liaison = null; S.camTex = null;
+    S.verif = null; S.fini = null; S.liaison = null; S.camTex = null; S.fx = null;
     if (vf) verifFermer(vf);
     RA.session = null; racine.hidden = true; pts.clear();
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -3051,12 +3255,12 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     } catch (err) { toast(t(err && err.name === "NotSupportedError" ? "raPas" : "raRefus"), 7000); return; }
     try {
       for (const k of Object.keys(S)) delete S[k];
-      Object.assign(S, {pose: false, lacet: null, pos: [0, 0, 0], sol: null, reticule: null, aligner: null, reperes: true, niveaux: [], iNiveau: 0, vue: null, ancre: null, erreur: null, perdu: false});
+      Object.assign(S, {fx: null, pose: false, lacet: null, pos: [0, 0, 0], sol: null, reticule: null, aligner: null, reperes: true, niveaux: [], iNiveau: 0, vue: null, ancre: null, erreur: null, perdu: false, cal: null, solCal: null, ancreSol: null, info: null, infoFin: 0, yHaut: -1e9});
       S.mursAvant = etat.murs;
       if (!repere && !etat.murs && VUE && ((JOB || VUE).B || []).some(b => b[11] === 1)){ etat.murs = true; construire(); }   // les murs du modèle : des repères
       mesurerModele();
       if (repere){
-        S.verif = verifCreer(repere);
+        S.verif = verifCreer(repere); autoPreparer(S.verif); S.camSens = reglage("camSens", "0") === "1";
         try { S.liaison = typeof XRWebGLBinding !== "undefined" ? new XRWebGLBinding(s, gl) : null; } catch (err) { S.liaison = null; }
         if (S.liaison && !S.liaison.getCameraImage) S.liaison = null;
       }
@@ -3067,7 +3271,7 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
       const viseurEspace = await s.requestReferenceSpace("viewer");
       S.source = await s.requestHitTestSource({space: viseurEspace});
       s.addEventListener("end", fermer);
-      s.addEventListener("select", () => { if (!s.domOverlayState) { if (!S.pose) poser(); } });   // (sans boutons à l'écran : toucher pose)
+      s.addEventListener("select", () => { if (!s.domOverlayState) { if (!S.pose && !S.cal) poser(); } });   // (sans boutons à l'écran : toucher pose)
       RA.session = s;
       $("raTitre").textContent = repere ? t("vBouton") + " · " + S.verif.nom : t("raBouton");
       racine.hidden = false; majUI(); majMessage();
@@ -3090,7 +3294,7 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
      (de l'œil du téléphone vers le coin) ; l'assemblage se place là où les coins de la pièce repère tombent sur
      leurs rayons (moindres carrés, toutes les vues ensemble). Plus on montre de coins, et de plus d'endroits, plus
      c'est juste : la précision estimée est affichée en millimètres. Aucun code à coller, rien d'envoyé. */
-  const KM = 0.001, COUL_V = [0.914, 0.541, 0.259];
+  const KM = 0.001;
   const DEUX = 0.30;                                    // « deux endroits » : la pièce repère les voit sous 17° au moins
   const rot3 = (R, v) => [R[0] * v[0] + R[1] * v[1] + R[2] * v[2], R[3] * v[0] + R[4] * v[1] + R[5] * v[2], R[6] * v[0] + R[7] * v[1] + R[8] * v[2]];
   const mul3 = (A, B) => { const o = new Array(9); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) o[i * 3 + j] = A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j]; return o; };
@@ -3192,6 +3396,30 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     return e;
   }
   function vibrer(p){ try { if (navigator.vibrate) navigator.vibrate(p); } catch (err) { /* rien */ } }
+  /* LES PIÈCES EN COULEUR (Jean-Julien 2026-12-24 : « un visuel comme dans le vidéo, les pièces sont en couleur avec option de
+     contour » ; « l'assemblage en couleur transparent… j'ai l'option d'ajuster la transparence de l'assemblage pour faciliter
+     la vérification ») : chaque REPÈRE de pièce a sa couleur (toutes les M2 de la même couleur, les P3 d'une autre) ; les faces
+     sont plus ou moins transparentes (le curseur « Transparence ») ; « Contour » montre ou cache le contour des pièces. Les
+     2 réglages sont gardés sur le téléphone. */
+  const PALV = [0x4fb3ff, 0x5fd08a, 0xe46f8f, 0xd9c45a, 0xb49cff, 0x3fd1c9, 0xff8a4c, 0x9ad14b].map(hex);
+  function couleurNo(i){                                // la couleur du repère n° i : la palette, puis des teintes bien écartées
+    if (i < PALV.length) return PALV[i];
+    const hh = (i * 137.508) % 360 / 60, x = 1 - Math.abs(hh % 2 - 1), k = [[1, x, 0], [x, 1, 0], [0, 1, x], [0, x, 1], [x, 0, 1], [1, 0, x]][Math.floor(hh) % 6];
+    return k.map(u => 0.36 + 0.60 * u);
+  }
+  function lotsCouleur(){
+    const G = new Map();
+    for (const q of piecesL){
+      const f = q.J.F[q.it[0]], m = f[4] || nomPiece(f[6]) || "?";
+      let g = G.get(m); if (!g){ g = {out: {p: [], n: [], k: [0, 0, 0]}, L: []}; G.set(m, g); }
+      for (const it of q.its) solide(q.J, it, null, O, g.out);
+      g.L.push(q);
+    }
+    return [...G.keys()].sort((a, b) => a.localeCompare(b, undefined, {numeric: true})).map((m, i) => {
+      const g = G.get(m), col = couleurNo(i);
+      return {m, col, face: lot(g.out, col, 0.45), trait: Object.assign(lot({p: [], n: [], e: traitsDe(g.L)}, col.map(u => u + (1 - u) * 0.38), 1), {lignes: true, al: 1})};
+    });
+  }
   const ptsBoite = $("raPts"), mire = $("raMire"), loupe = $("raLoupe"), puce = $("raEcart");
   function verifCreer(p){
     const coins = coinsNets(p), c = centre(coins);
@@ -3208,10 +3436,9 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     }
     ptsBoite.textContent = "";
     const pts = coins.map((q, i) => { const e = document.createElement("div"); e.className = "raPt"; e.hidden = true; ptsBoite.append(e); return e; });
-    return {p, coins, c, boite, acc, lacet: 0, retour: false, unEndroit: true, ref: null, flou: false, obs: [], R: null, T: null, M: null, pts, pris: null, traits: false, prec: null, nb: 0, info: null, infoFin: 0, capture: null, photo: null, verdict: null,
+    return {p, coins, c, boite, acc, lacet: 0, retour: false, unEndroit: true, ref: null, flou: false, obs: [], R: null, T: null, M: null, pts, pris: null, contour: reglage("vContour", "1") !== "0", transp: Math.max(0, Math.min(100, +reglage("vTransp", "55") || 0)), prec: null, nb: 0, info: null, infoFin: 0, capture: null, photo: null, verdict: null,
             nom: p.nom, marque: f[4] || "", lotRep: Object.assign(lot({p: [], n: [], e: traitsDe([p])}, [1, 1, 1], 1), {lignes: true, al: 1}), lotSel: null,
-            lotAr: Object.assign(lot({p: [], n: [], e: traitsDe(piecesL)}, COUL_V, 1), {lignes: true, al: 1}),
-            faces: lots.map(o => Object.assign({}, o, {col: COUL_V, a: 0.16}))};
+            lotsC: lotsCouleur()};
   }
   const mdl = (v, q) => [(q[0] - v.c[0]) * KM, (q[1] - v.c[1]) * KM, (q[2] - v.c[2]) * KM];     // un point du modèle (mm) autour du centre de la pièce repère (m)
   function verifMat(v){                                 // (modèle en mm, par rapport à O) -> le monde de la caméra (m)
@@ -3224,7 +3451,8 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     return {a, R, T: [o[0] + f[0] * D - q[0], o[1] + f[1] * D - q[1], o[2] + f[2] * D - q[2]]};
   }
   function verifDevant(){                               // (au départ, et « Recommencer »)
-    const v = S.verif, c = devant(v);
+    const v = S.verif; if (v.mode === "auto") return autoDebut(v);
+    const c = devant(v); v.lotRep.col = [1, 1, 1];
     v.lacet = c.a; v.R = c.R; v.T = c.T; v.retour = false;
     v.obs = []; v.prec = null; v.nb = 0; v.unEndroit = true; v.info = null; v.ref = null; v.flou = false; verifMat(v); S.pose = true; S.veutAncre = false;
     if (S.ancre && S.ancre.delete) try { S.ancre.delete(); } catch (err) { /* rien */ }
@@ -3236,6 +3464,7 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
      on la perd de vue et on ne sait plus quoi faire. */
   function verifSuivre(v){
     const tm = performance.now(), dt = Math.min(100, tm - (v.tS || tm)); v.tS = tm;
+    if (v.mode === "auto") return;                       // (le gabarit se place tout seul : voir autoImage)
     if (v.obs.length || v.pris !== null || pts.size || !S.vue || !v.R) return;
     const W = racine.clientWidth || innerWidth, H = racine.clientHeight || innerHeight;
     const vu = v.coins.some(q => { const e = ecran(monde(v, q)); return e && e[0] > W * 0.08 && e[0] < W * 0.92 && e[1] > H * 0.2 && e[1] < H * 0.8 && e[2] > 0.5 && e[2] < 3; });
@@ -3252,6 +3481,16 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     v.R = mul3(Rd, v.R); v.T = pt4(d, v.T);
     for (const o of v.obs){ o.o = pt4(d, o.o); o.d = rot3(Rd, o.d); if (o.o0) o.o0 = pt4(d, o.o0); }
     if (v.ref){ v.ref.R = mul3(Rd, v.ref.R); v.ref.T = pt4(d, v.ref.T); }
+    if (v.auto){                                         // (placement automatique : ce qu'on sait de la pose tourne avec elle)
+      const a = v.auto;
+      if (a.su){ const B = new Array(36).fill(0); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++){ B[i * 6 + j] = Rd[i * 3 + j]; B[(i + 3) * 6 + j + 3] = Rd[i * 3 + j]; }
+        const M = new Array(36).fill(0), N = new Array(36).fill(0);
+        for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++){ let q = 0; for (let k = 0; k < 6; k++) q += B[i * 6 + k] * a.su[k * 6 + j]; M[i * 6 + j] = q; }
+        for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++){ let q = 0; for (let k = 0; k < 6; k++) q += M[i * 6 + k] * B[j * 6 + k]; N[i * 6 + j] = q; }
+        a.su = N; }
+      for (const q of a.vues || []) q.dir = rot3(Rd, q.dir);
+      a.cand = null; a.stab = 0;
+    }
     verifMat(v);
   }
   function rayon(x, y){                                 // le rayon de l'œil vers un point de l'écran
@@ -3335,26 +3574,953 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     }
     v.R = r.R; v.T = r.T; verifMat(v);
   }
+  /* ================================================================ VÉRIFIER : LE PLACEMENT AUTOMATIQUE (v1.0.73)
+     (Jean-Julien 2026-12-24 : « j'aimerais déterminer une pièce repère sur l'assemblage dans l'application et après, quand je
+     pointe la caméra sur la pièce repère, l'assemblage en couleur transparent se place automatiquement. Par la suite, j'ai
+     l'option d'ajuster la transparence de l'assemblage pour faciliter la vérification ».)
+     La pièce repère est montrée en CONTOUR BLANC, attachée à l'écran (le gabarit), tournée comme on la regardait dans le modèle.
+     On bouge le téléphone pour mettre la vraie pièce dans le contour : l'application lit l'image de la caméra, cherche les
+     vraies arêtes de la pièce autour de celles du contour, et place l'assemblage dessus (moindres carrés robustes, comme les
+     points orange : chaque bout d'arête retrouvé est un PLAN qui passe par l'œil du téléphone ; l'arête du modèle doit être
+     dedans). Trois images de suite d'accord : c'est placé, le téléphone vibre, l'assemblage apparaît en couleur. Ensuite, tant
+     que la pièce repère est dans l'image, le placement est corrigé tout seul, et il s'affine à chaque nouvel endroit d'où on
+     la regarde (la profondeur se trouve en faisant le tour). Rien à coller sur l'acier, rien d'envoyé : l'image de la caméra
+     ne quitte pas le téléphone. Si le téléphone ne donne pas l'image de la caméra, ou si on préfère : « Avec des points ». */
+  const AUTO = RA.AUTO = {cote: 960, loin: 32, tousCherche: 3, tousPlace: 6, bon: 3, seuil: 5, dedans: 1.5, part: 0.5, autres: 1, compte: 1 / 16, echelle: 0.008, tour: 0.006, vallee: true, valleeDirs: 3, valleePas: 0.05, retenu: 6, accord: 0.15, desaccord: 1.5, ferme: 0.01, partAutres: 0.25};
+  let fboA = null, pxA = null;
+  function autoFbo(w, h){                                  // un tampon à la taille de la zone (refait si l'écran tourne)
+    if (fboA && fboA.w === w && fboA.h === h) return fboA;
+    if (fboA){ gl.deleteFramebuffer(fboA.f); gl.deleteTexture(fboA.t); gl.deleteRenderbuffer(fboA.d); }
+    const f = gl.createFramebuffer(), tx = gl.createTexture(), d = gl.createRenderbuffer();
+    gl.bindTexture(gl.TEXTURE_2D, tx); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tx, 0);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    fboA = {f, t: tx, d, w, h}; pxA = new Uint8Array(w * h * 4);
+    return fboA;
+  }
+  function autoAretes(p){                                  // les arêtes brutes d'une pièce (mm), 2 faces chacune
+    const out = {p: [], n: [], k: [0, 0, 0]};
+    for (const it of p.its) solide(p.J, it, null, O, out);
+    const P = out.p, N = out.n, cle = q => Math.round(q[0] * 20) + "," + Math.round(q[1] * 20) + "," + Math.round(q[2] * 20), E = new Map();
+    for (let i = 0; i < P.length; i += 9){
+      const n = [N[i], N[i + 1], N[i + 2]], V = [0, 1, 2].map(k => [P[i + 3 * k], P[i + 3 * k + 1], P[i + 3 * k + 2]]), K = V.map(cle);
+      if (K[0] === K[1] || K[1] === K[2] || K[0] === K[2]) continue;
+      for (let k = 0; k < 3; k++){
+        const ka = K[k], kb = K[(k + 1) % 3], key = ka < kb ? ka + "|" + kb : kb + "|" + ka;
+        let e = E.get(key); if (!e){ e = {a: V[k], b: V[(k + 1) % 3], n: []}; E.set(key, e); }
+        e.n.push(n);
+      }
+    }
+    const L = [];
+    for (const e of E.values()){
+      if (e.n.length !== 2) continue;
+      const c = e.n[0][0] * e.n[1][0] + e.n[0][1] * e.n[1][1] + e.n[0][2] * e.n[1][2];
+      if (c > 0.9995) continue;                            // (2 triangles de la même face plane)
+      L.push({a: e.a, b: e.b, n1: e.n[0], n2: e.n[1], c});
+    }
+    return {ar: L, faces: out};
+  }
+  const autoPt = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  /* UN JOINT À FLEUR N'EST PAS UN BORD. Un limon en U est dessiné en 3 solides (l'âme et 2 ailes), une poutre encochée en 2, et
+     2 pièces soudées bout à bout se touchent : là où 2 solides se touchent et que leurs faces du dehors se prolongent dans le
+     même plan, il y a 2 arêtes l'une sur l'autre dans le modèle et AUCUN bord dans l'image. Ces paires sont ôtées (même droite,
+     une face dans le même plan, l'autre face dos à dos). */
+  function autoFleur(G){
+    const M = new Map();
+    for (const e of G){
+      const u = [e.b[0] - e.a[0], e.b[1] - e.a[1], e.b[2] - e.a[2]], l = Math.hypot(u[0], u[1], u[2]); if (l < 1){ e.ote = true; continue; }
+      let d = [u[0] / l, u[1] / l, u[2] / l]; if (d[0] < -1e-6 || (Math.abs(d[0]) <= 1e-6 && (d[1] < -1e-6 || (Math.abs(d[1]) <= 1e-6 && d[2] < 0)))) d = [-d[0], -d[1], -d[2]];
+      const t0 = autoPt(e.a, d), p0 = [e.a[0] - d[0] * t0, e.a[1] - d[1] * t0, e.a[2] - d[2] * t0];
+      e.d = d; e.t0 = Math.min(t0, autoPt(e.b, d)); e.t1 = Math.max(t0, autoPt(e.b, d)); e.p0 = p0;
+      // (rangées par direction, à 3° près - 2 cases si elle tombe près d'un bord de case ; le reste se vérifie paire par paire)
+      const cles = new Set(); for (const o of [-0.3, 0.3]) cles.add(Math.round(d[0] * 10 + o) + "," + Math.round(d[1] * 10 + o) + "," + Math.round(d[2] * 10 + o));
+      for (const k of cles){ if (!M.has(k)) M.set(k, []); M.get(k).push(e); }
+    }
+    for (const L of M.values()) for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++){
+      const p = L[i], q = L[j];
+      if (autoPt(p.d, q.d) < 0.99999) continue;
+      const dm = [(q.a[0] + q.b[0]) / 2 - p.a[0], (q.a[1] + q.b[1]) / 2 - p.a[1], (q.a[2] + q.b[2]) / 2 - p.a[2]], tm = autoPt(dm, p.d);
+      if (Math.hypot(dm[0] - p.d[0] * tm, dm[1] - p.d[1] * tm, dm[2] - p.d[2] * tm) > 1.2) continue;      // (pas sur la même droite, à 1,2 mm près)
+      const rec = Math.min(p.t1, q.t1) - Math.max(p.t0, q.t0); if (rec < 0.5 * Math.min(p.t1 - p.t0, q.t1 - q.t0)) continue;
+      for (const [a1, a2] of [[p.n1, p.n2], [p.n2, p.n1]]) for (const [b1, b2] of [[q.n1, q.n2], [q.n2, q.n1]])
+        if (autoPt(a1, b1) > 0.999 && autoPt(a2, b2) < -0.999){      // (a1 et b1 : le même plan dehors ; a2 et b2 : dos à dos, dedans)
+          if (rec >= 0.8 * (p.t1 - p.t0)) p.ote = true; if (rec >= 0.8 * (q.t1 - q.t0)) q.ote = true;
+        }
+    }
+    return G.filter(e => !e.ote);
+  }
+  /* UN COIN ARRONDI EST UN SEUL BORD. Le congé d'un profilé laminé (le coin d'une cornière) est modelé en 2 ou 3 petites facettes :
+     3 arêtes parallèles à 2 ou 3 mm l'une de l'autre, là où l'image ne montre qu'UN bord. Deux arêtes parallèles qui se longent à
+     moins de 8 mm, de part et d'autre d'une même facette, dont une au moins tourne peu (moins de 65°), sont donc fondues en une
+     seule, au milieu, entre les 2 grandes faces. (Les 2 arêtes du chant d'un plat - 90° chacune - restent 2.)
+     -> les arêtes prêtes : en mètres autour de la pièce repère ; VIVE : les 2 faces font un angle net (on la voit dès qu'une des
+     2 faces regarde l'œil) ; douce (un rond) : on ne voit que son contour (une face vers l'œil, l'autre non). */
+  function autoFondre(v, L, court){
+    const pt = autoPt;
+    for (let encore = true, garde = 0; encore && garde < 400; garde++){
+      encore = false;
+      for (let i = 0; i < L.length && !encore; i++) for (let j = i + 1; j < L.length && !encore; j++){
+        const p = L[i], q = L[j]; if (p.c < 0.42 && q.c < 0.42) continue;
+        const u = [p.b[0] - p.a[0], p.b[1] - p.a[1], p.b[2] - p.a[2]], lu = Math.hypot(u[0], u[1], u[2]), w = [q.b[0] - q.a[0], q.b[1] - q.a[1], q.b[2] - q.a[2]], lw = Math.hypot(w[0], w[1], w[2]);
+        if (lu < 1 || lw < 1 || Math.abs(pt(u, w)) < 0.995 * lu * lw) continue;
+        const d = [q.a[0] - p.a[0], q.a[1] - p.a[1], q.a[2] - p.a[2]], t0 = pt(d, u) / lu, t1 = t0 + pt(w, u) / lu;
+        if (Math.hypot(d[0] - u[0] / lu * t0, d[1] - u[1] / lu * t0, d[2] - u[2] / lu * t0) > 8) continue;
+        const g0 = Math.max(0, Math.min(t0, t1)), g1 = Math.min(lu, Math.max(t0, t1)); if (g1 - g0 < 0.5 * Math.min(lu, lw)) continue;
+        let np = null, nq = null;                         // la facette commune : une normale de p égale à une normale de q
+        for (const [a1, a2] of [[p.n1, p.n2], [p.n2, p.n1]]) for (const [b1, b2] of [[q.n1, q.n2], [q.n2, q.n1]]) if (!np && pt(a2, b1) > 0.999){ np = a1; nq = b2; }
+        if (!np) continue;
+        const sur = (o, dir, l, t) => [o[0] + dir[0] / l * t, o[1] + dir[1] / l * t, o[2] + dir[2] / l * t], sg = pt(w, u) >= 0 ? 1 : -1;
+        const A1 = sur(p.a, u, lu, g0), B1 = sur(p.a, u, lu, g1), A2 = sur(q.a, w, lw, sg * (g0 - t0)), B2 = sur(q.a, w, lw, sg * (g1 - t0));
+        L.splice(j, 1); L.splice(i, 1);
+        L.push({a: [(A1[0] + A2[0]) / 2, (A1[1] + A2[1]) / 2, (A1[2] + A2[2]) / 2], b: [(B1[0] + B2[0]) / 2, (B1[1] + B2[1]) / 2, (B1[2] + B2[2]) / 2], n1: np, n2: nq, c: pt(np, nq)});
+        encore = true;
+      }
+    }
+    const ar = [];
+    for (const e of L){
+      if (court && Math.hypot(e.a[0] - e.b[0], e.a[1] - e.b[1], e.a[2] - e.b[2]) < court) continue;
+      ar.push({a: mdl(v, e.a), b: mdl(v, e.b), n1: e.n1, n2: e.n2, vif: e.c < 0.88});
+    }
+    return ar;
+  }
+  /* LE GABARIT : la pièce repère attachée à l'écran. gab.R : la pièce vue par la caméra (au départ, comme on la regardait
+     dans le modèle) ; gab.D : sa distance ; gab.x, gab.y : son décalage à l'écran. */
+  function autoGabarit(v){
+    const g = v.gab, vu = S.vue, Rc = vu.Rc, W = S.cssW, H = S.cssH, f = vu.P[5] * H / 2;
+    if (!g.D){
+      const r = Math.max(0.05, g.rayon);                 // la pièce entière à l'écran si elle est petite ; sinon un de ses bouts. Jamais de plus loin que 1,8 m :
+      g.D = g.long ? 1.8 : Math.max(0.35, Math.min(1.8, r * f / (0.30 * Math.min(W, 0.62 * H))));      // plus loin, un pixel vaut trop de millimètres (à 4,5 m : 6 mm)
+    }
+    const R = mul3(Rc, g.R), q = rot3(R, g.acc), c = [g.x * g.D / f, -g.y * g.D / f, -g.D], t = rot3(Rc, c);
+    return {R, T: [vu.oeil[0] + t[0] - q[0], vu.oeil[1] + t[1] - q[1], vu.oeil[2] + t[2] - q[2]]};
+  }
+  function autoDebut(v){                                  // (au départ, et « Recommencer »)
+    if (!v.auto){
+      const coinsM = v.p.coins.map(q => mdl(v, q)), mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+      for (const q of coinsM) for (let i = 0; i < 3; i++){ if (q[i] < mn[i]) mn[i] = q[i]; if (q[i] > mx[i]) mx[i] = q[i]; }
+      // les arêtes de TOUTES les pièces de l'assemblage (celles à 2 m de la pièce repère au plus), moins les joints à fleur
+      let A = null, G = [];
+      piecesL.forEach((q, iq) => {
+        if (G.length > 9000 && q !== v.p) return;
+        if (q !== v.p && !q.coins.some(c => { const m = mdl(v, c); return m.every((x, i) => x > mn[i] - 2 && x < mx[i] + 2); })) return;
+        const r = autoAretes(q); if (q === v.p) A = r;
+        for (const e of r.ar){ e.iq = iq; G.push(e); }
+      });
+      G = autoFleur(G);
+      const ipr = piecesL.indexOf(v.p), parPiece = new Map(); for (const e of G){ if (!parPiece.has(e.iq)) parPiece.set(e.iq, []); parPiece.get(e.iq).push(e); }
+      const arRef = autoFondre(v, parPiece.get(ipr) || [], 0), arA = [];
+      for (const [iq, L] of parPiece) if (iq !== ipr) for (const e of autoFondre(v, L, 20)) arA.push(e);
+      A.ar = arRef;
+      const boiteM = []; for (let i = 0; i < 8; i++) boiteM.push([i & 1 ? mx[0] : mn[0], i & 2 ? mx[1] : mn[1], i & 4 ? mx[2] : mn[2]]);
+      v.auto = {ar: A.ar, arA, coinsM, boiteM};
+      v.lotRepF = lot({p: A.faces.p, n: A.faces.n}, [1, 1, 1], 0.10);
+    }
+    Object.assign(v.auto, {etat: "cherche", n: 0, stab: 0, cand: null, su: null, vues: [], glisseur: 0, confirme: false, sens: null, sensE: 0, sensOk: false, rate: 0, vu: 0, dernier: 0, ms: 0, debut: performance.now(), sain: true, bilan: null, angle: 0, angleAcquis: 0, conflit: 0, des: 0});
+    const p = autoGabarit(v);
+    v.R = p.R; v.T = p.T; v.obs = []; v.prec = null; v.nb = 0; v.unEndroit = true; v.info = null; v.ref = null; v.flou = false; v.pris = null;
+    verifMat(v); S.pose = true; S.veutAncre = false;
+    if (S.ancre && S.ancre.delete) try { S.ancre.delete(); } catch (err) { /* rien */ }
+    S.ancre = null; S.ancre0 = S.ancreM = null;
+    majUI();
+  }
+  const autoProj = X => { const M = S.vue.PV, w = M[3] * X[0] + M[7] * X[1] + M[11] * X[2] + M[15];
+    return [((M[0] * X[0] + M[4] * X[1] + M[8] * X[2] + M[12]) / w * 0.5 + 0.5) * S.cssW, (0.5 - (M[1] * X[0] + M[5] * X[1] + M[9] * X[2] + M[13]) / w * 0.5) * S.cssH, w]; };
+  /* une arête à l'écran (pose R, T) : ses 2 bouts, coupée devant l'œil s'il le faut. -> {pa, pb, ta, tb} ou rien */
+  function autoSeg(e, R, T){
+    let A = rot3(R, e.a), B = rot3(R, e.b); A = [A[0] + T[0], A[1] + T[1], A[2] + T[2]]; B = [B[0] + T[0], B[1] + T[1], B[2] + T[2]];
+    let pa = autoProj(A), pb = autoProj(B), ta = 0, tb = 1;
+    if (pa[2] < 0.1 && pb[2] < 0.1) return null;
+    if (pa[2] < 0.1 || pb[2] < 0.1){
+      const k = (0.1 - pa[2]) / (pb[2] - pa[2]), C = [A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k, A[2] + (B[2] - A[2]) * k];
+      if (pa[2] < 0.1){ ta = k; pa = autoProj(C); } else { tb = k; pb = autoProj(C); }
+    }
+    return {pa, pb, ta, tb};
+  }
+  function autoCouper(ax, ay, dx, dy, x0, y0, x1, y1){     // la part d'un segment dans un rectangle : [u0, u1] ou rien
+    let u0 = 0, u1 = 1;
+    for (const [p, q] of [[-dx, ax - x0], [dx, x1 - ax], [-dy, ay - y0], [dy, y1 - ay]]){
+      if (Math.abs(p) < 1e-9){ if (q < 0) return null; continue; }
+      const r = q / p; if (p < 0){ if (r > u0) u0 = r; } else if (r < u1) u1 = r;
+    }
+    return u1 > u0 ? [u0, u1] : null;
+  }
+  /* la ZONE de l'image à lire : TOUT L'ÉCRAN, à sa finesse (un pixel lu par pixel d'écran), dès qu'on y voit assez de la pièce
+     repère là où elle est attendue. Tout l'écran, pas seulement le tour de la pièce repère : une pièce longue et mince (un
+     limon) ne dit presque rien de sa rotation sur elle-même ; ce sont les pièces qui s'en éloignent (les marches, l'autre
+     limon) qui la donnent. Et à sa finesse : les petites arêtes du bout d'une pièce sont celles qui l'empêchent de glisser. */
+  function autoZone(v, R, T){
+    const W = S.cssW, H = S.cssH; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const e of v.auto.ar){
+      const g = autoSeg(e, R, T); if (!g) continue;
+      const dx = g.pb[0] - g.pa[0], dy = g.pb[1] - g.pa[1], u = autoCouper(g.pa[0], g.pa[1], dx, dy, 0, 0, W, H); if (!u) continue;
+      for (const k of u){ const x = g.pa[0] + dx * k, y = g.pa[1] + dy * k; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    if (x1 - x0 < 40 && y1 - y0 < 40) return null;       // (la pièce repère n'est pas à l'écran)
+    const s = Math.min(1, AUTO.cote / Math.max(W, H)), fw = Math.round(W * s), fh = Math.round(H * s);      // (un pixel du tampon par pixel de l'écran)
+    return {x: 0, y: 0, w: W, h: H, fw, fh, sx: fw / W, sy: fh / H};
+  }
+  const autoMat = (v, R, T) => { const k = KM, c = rot3(R, [v.c[0] * k, v.c[1] * k, v.c[2] * k]);
+    return [R[0] * k, R[3] * k, R[6] * k, 0, R[1] * k, R[4] * k, R[7] * k, 0, R[2] * k, R[5] * k, R[8] * k, 0, T[0] - c[0], T[1] - c[1], T[2] - c[2], 1]; };
+  /* une lecture : l'image de la caméra en gris (dans le canal A) et la profondeur de l'assemblage attendu (dans R, V, B),
+     pour la zone, en UNE lecture. Puis on revient dessiner à l'écran. */
+  function autoLire(v, z, R, T, vp){
+    const F = autoFbo(z.fw, z.fh), W = S.cssW, H = S.cssH;
+    if (!PG.gris) PG.gris = prog(`attribute vec3 p;uniform vec4 R;varying vec2 uv;void main(){uv=R.xy+(p.xy*.5+.5)*R.zw;gl_Position=vec4(p.xy,0.,1.);}`,
+      `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D T;uniform vec2 d;varying vec2 uv;
+void main(){vec3 c=vec3(0.);for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)c+=texture2D(T,uv+vec2(float(i),float(j))*d).rgb;
+gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
+    if (!quad) quad = tampon([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0]);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, F.f); gl.viewport(0, 0, z.fw, z.fh);
+    gl.disable(gl.SCISSOR_TEST); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.colorMask(true, true, true, true); gl.clearColor(1, 1, 1, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const u0 = z.x / W, du = z.w / W, v0 = 1 - (z.y + z.h) / H, dv = z.h / H, fl = S.camSens;
+    gl.useProgram(PG.gris);
+    gl.uniform4f(gl.getUniformLocation(PG.gris, "R"), u0, fl ? 1 - v0 : v0, du, fl ? -dv : dv);
+    gl.uniform2f(gl.getUniformLocation(PG.gris, "d"), du / z.fw / 3, dv / z.fh / 3);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.camTex); gl.uniform1i(gl.getUniformLocation(PG.gris, "T"), 0);
+    gl.colorMask(false, false, false, true);
+    attrib(PG.gris, "p", quad); gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    const ax = 2 * z.x / W - 1, bx = 2 * (z.x + z.w) / W - 1, by = 1 - 2 * z.y / H, ay = 1 - 2 * (z.y + z.h) / H;
+    const Z = [2 / (bx - ax), 0, 0, 0, 0, 2 / (by - ay), 0, 0, 0, 0, 1, 0, -(bx + ax) / (bx - ax), -(by + ay) / (by - ay), 0, 1];
+    gl.colorMask(true, true, true, false); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS);
+    gl.useProgram(PG.prof);
+    gl.uniformMatrix4fv(gl.getUniformLocation(PG.prof, "M"), false, mul(Z, mul(S.vue.PV, autoMat(v, R, T))));
+    gl.uniform1f(gl.getUniformLocation(PG.prof, "loin"), AUTO.loin);
+    for (const o of v.lotsC){ attrib(PG.prof, "p", o.face.p); gl.drawArrays(gl.TRIANGLES, 0, o.face.nv); }
+    gl.colorMask(true, true, true, true);
+    gl.readPixels(0, 0, z.fw, z.fh, gl.RGBA, gl.UNSIGNED_BYTE, pxA);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, S.couche ? S.couche.framebuffer : null); gl.viewport(vp.x, vp.y, vp.width, vp.height);
+    gl.depthFunc(gl.LESS);
+  }
+  /* L'IMAGE DE LA CAMÉRA EST-ELLE DONNÉE À L'ENDROIT ? Rien ne le dit d'avance (ça dépend du téléphone et du navigateur) : on le
+     VOIT. Quand le téléphone bascule, l'image glisse - vers le haut ou vers le bas, on sait lequel par le suivi du téléphone.
+     Si elle glisse à l'envers de ce qui est attendu, elle est donnée tête en bas : on la retourne (loupe et photo aussi). */
+  function autoSens(a, z, D){
+    const fw = z.fw, fh = z.fh, L = new Float32Array(fh);
+    for (let y = 0; y < fh; y++){ let s = 0, i = y * fw * 4 + 3; for (let x = 0; x < fw; x += 2, i += 8) s += pxA[i]; L[y] = s / Math.ceil(fw / 2); }
+    const cle = [fw, fh, Math.round(z.x), Math.round(z.y)].join(","), av = a.sens, vu = S.vue;
+    const X = [vu.oeil[0] + vu.avant[0] * D, vu.oeil[1] + vu.avant[1] * D, vu.oeil[2] + vu.avant[2] * D];
+    a.sens = {L, cle, X, PV: vu.PV};
+    if (!av || av.cle !== cle) return;
+    const M = vu.PV, w = M[3] * av.X[0] + M[7] * av.X[1] + M[11] * av.X[2] + M[15], M0 = av.PV, w0 = M0[3] * av.X[0] + M0[7] * av.X[1] + M0[11] * av.X[2] + M0[15];
+    if (!(w > 0.1) || !(w0 > 0.1)) return;
+    const att = ((M[1] * av.X[0] + M[5] * av.X[1] + M[9] * av.X[2] + M[13]) / w - (M0[1] * av.X[0] + M0[5] * av.X[1] + M0[9] * av.X[2] + M0[13]) / w0) * 0.5 * S.cssH * z.sy;   // (pixels du tampon, vers le haut)
+    if (Math.abs(att) < 2 || Math.abs(att) > 11) return;
+    const G = 14; let best = 0, sb = 1e18, s0 = 0; const som = [];
+    for (let m = -G; m <= G; m++){
+      let s = 0, n = 0;
+      for (let y = G; y < fh - G; y++){ s += Math.abs(L[y + m] - av.L[y]); n++; }
+      s /= n || 1; som.push(s); if (m === 0) s0 = s; if (s < sb){ sb = s; best = m; }
+    }
+    const tri = som.slice().sort((p, q) => p - q), med = tri[tri.length >> 1];
+    if (!(sb < 0.8 * med) || !(sb < 0.9 * s0) || Math.abs(best) < 2) return;      // (rien de net à suivre dans l'image)
+    if (Math.abs(best - att) <= 2.5) a.sensE += Math.abs(att); else if (Math.abs(best + att) <= 2.5) a.sensE -= Math.abs(att);
+    if (a.sensE >= 9 && !a.sensOk){ a.sensOk = true; garder("camSens", S.camSens ? "1" : "0"); }
+    if (a.sensE <= -9){ S.camSens = !S.camSens; a.sensE = 0; a.sensOk = false; a.sens = null; a.retourne = (a.retourne || 0) + 1; }
+  }
+  const autoProf = (z, x, y) => { const i = (y * z.fw + x) * 4; return (pxA[i] / 255 + pxA[i + 1] / 65025 + pxA[i + 2] / 16581375) * AUTO.loin; };
+  /* les points à chercher : le long des arêtes qu'on voit (pose R, T), tous les quelques pixels. « Vu » se décide à la pose
+     de la lecture (Rz, Tz) : le point n'est caché ni par sa pièce ni par une autre pièce de l'assemblage.
+     LES AUTRES PIÈCES COMPTENT AUTANT QUE LA PIÈCE REPÈRE. Une pièce repère longue et mince - un limon - ne montre souvent que
+     ses longues arêtes, toutes parallèles : seule, elle glisse le long d'elle-même et tourne sur elle-même sans que rien ne la
+     retienne (essayé : 2 placements faux sur 4 quand elle pèse 4 fois plus que les autres, aucun sur 5 à poids égal). Ce sont
+     les marches, l'autre limon, les plaques de bout qui tiennent la pose. La pièce repère garde son rôle : c'est ELLE qu'on
+     vise (le contour blanc), et rien n'accroche si elle n'est pas retrouvée (la moitié de ses points au moins sur un bord).
+     Et une pièce mal posée ou oubliée ne déplace pas l'assemblage : un point à plus de 3 pixels de tout bord ne tire plus du
+     tout (voir autoEq) - elle se voit donc à côté de sa couleur, c'est le but de la vérification. */
+  function autoPoints(v, z, R, T, Rz, Tz, marge, pa, seule){
+    const a = v.auto, o = S.vue.oeil, out = [], L = [], total = [0, 0];
+    const d0 = [o[0] - T[0], o[1] - T[1], o[2] - T[2]], eL = [R[0] * d0[0] + R[3] * d0[1] + R[6] * d0[2], R[1] * d0[0] + R[4] * d0[1] + R[7] * d0[2], R[2] * d0[0] + R[5] * d0[1] + R[8] * d0[2]];
+    for (const ref of seule ? [1] : [1, 0]){
+      const liste = ref ? a.ar : a.arA, mini = ref ? 7 : 10;
+      for (let ie = 0; ie < liste.length; ie++){
+        const e = liste[ie], qx = eL[0] - e.a[0], qy = eL[1] - e.a[1], qz = eL[2] - e.a[2];
+        const f1 = e.n1[0] * qx + e.n1[1] * qy + e.n1[2] * qz > 0, f2 = e.n2[0] * qx + e.n2[1] * qy + e.n2[2] * qz > 0;
+        if (!(e.vif ? (f1 || f2) : (f1 !== f2))) continue;
+        const sg = autoSeg(e, R, T); if (!sg) continue;
+        const pa2 = sg.pa, pb = sg.pb;
+        const ax = (pa2[0] - z.x) * z.sx, ay = (z.y + z.h - pa2[1]) * z.sy, dx = (pb[0] - z.x) * z.sx - ax, dy = (z.y + z.h - pb[1]) * z.sy - ay, lg = Math.hypot(dx, dy);
+        if (lg < mini) continue;
+        const u = autoCouper(ax, ay, dx, dy, marge, marge, z.fw - marge, z.fh - marge);      // (la partie de l'arête dans le tampon, moins la marge de recherche)
+        if (!u || (u[1] - u[0]) * lg < mini) continue;
+        L.push({ie: ref ? ie : -1 - ie, e, ref, ax, ay, dx, dy, lg, u0: u[0], u1: u[1], ta: sg.ta, tb: sg.tb, wa: pa2[2], wb: pb[2]}); total[ref] += (u[1] - u[0]) * lg;
+      }
+    }
+    const pas = [Math.max(7, total[0] / 170), Math.max(5, total[1] / 220)], M = S.vue.PV, W = S.cssW, H = S.cssH; let caches = 0;
+    for (const s of L){
+      const n = Math.max(1, Math.floor((s.u1 - s.u0) * s.lg / pas[s.ref])), tx = s.dx / s.lg, ty = s.dy / s.lg, e = s.e;
+      for (let j = 0; j < n; j++){
+        const u = s.u0 + (s.u1 - s.u0) * (j + 0.5) / n, t3 = u * s.wa / (u * s.wa + (1 - u) * s.wb), tt = s.ta + (s.tb - s.ta) * t3;
+        const P = [e.a[0] + (e.b[0] - e.a[0]) * tt, e.a[1] + (e.b[1] - e.a[1]) * tt, e.a[2] + (e.b[2] - e.a[2]) * tt];
+        const X = rot3(Rz, P); X[0] += Tz[0]; X[1] += Tz[1]; X[2] += Tz[2];
+        const w = M[3] * X[0] + M[7] * X[1] + M[11] * X[2] + M[15]; if (!(w > 0.1)) continue;
+        const fx = (((M[0] * X[0] + M[4] * X[1] + M[8] * X[2] + M[12]) / w * 0.5 + 0.5) * W - z.x) * z.sx, fy = (z.y + z.h - (0.5 - (M[1] * X[0] + M[5] * X[1] + M[9] * X[2] + M[13]) / w * 0.5) * H) * z.sy;
+        const ix = Math.floor(fx), iy = Math.floor(fy);
+        if (ix < 1 || iy < 1 || ix >= z.fw - 1 || iy >= z.fh - 1) continue;
+        let zm = 0; for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++){ const q = autoProf(z, ix + c, iy + b); if (q > zm) zm = q; }
+        if (w > zm + 0.0015 + 0.0007 * w){ if (s.ref) caches++; continue; }
+        out.push({P, x: s.ax + s.dx * u, y: s.ay + s.dy * u, tx, ty, ie: s.ie, ref: s.ref, C: []});
+      }
+    }
+    // LE POIDS PAR DIRECTION : 100 points sur de longues arêtes parallèles ne doivent pas écraser les 10 points d'un bout.
+    // Chaque direction d'arête pèse autant (pour la pièce repère d'un côté, pour les autres pièces de l'autre).
+    for (const ref of [1, 0]){
+      const nb = new Array(12).fill(0); let nd = 0, n = 0;
+      for (const s of out) if (s.ref === ref){ s.dir = Math.min(11, Math.floor(((Math.atan2(s.ty, s.tx) % Math.PI + Math.PI) % Math.PI) / Math.PI * 12)); n++; if (!nb[s.dir]++) nd++; }
+      for (const s of out) if (s.ref === ref) s.pd = Math.max(0.3, Math.min(6, n / nd / nb[s.dir])) * (ref ? 1 : pa);
+    }
+    out.caches = caches; out.nref = out.reduce((t0, s) => t0 + s.ref, 0); out.naut = out.length - out.nref;
+    return out;
+  }
+  /* la recherche : en travers de chaque point (± K pas), les endroits où le gris change d'un coup (un bord). On garde les 4
+     plus nets : le bon se choisit ensuite avec tous les autres points (c'est la pose qui décide). */
+  function autoBords(E, z, pas, K){
+    const fw = z.fw, fh = z.fh, px = pxA, n = 2 * K + 3, g = new Float32Array(n), D = new Float32Array(n);
+    const gris = (x, y) => {
+      const xf = x - 0.5, yf = y - 0.5, x0 = Math.floor(xf), y0 = Math.floor(yf);
+      if (x0 < 0 || y0 < 0 || x0 >= fw - 1 || y0 >= fh - 1) return -1;
+      const ax = xf - x0, ay = yf - y0, i = (y0 * fw + x0) * 4 + 3, j = i + fw * 4;
+      return (px[i] * (1 - ax) + px[i + 4] * ax) * (1 - ay) + (px[j] * (1 - ax) + px[j + 4] * ax) * ay;
+    };
+    for (const s of E){
+      const nx = -s.ty, ny = s.tx; let ok = true; s.C = [];
+      for (let k = 0; k < n && ok; k++){
+        const c = (k - K - 1) * pas; let t0 = 0;
+        for (let j = -2; j <= 2; j++){ const q = gris(s.x + nx * c + s.tx * j * 1.5, s.y + ny * c + s.ty * j * 1.5); if (q < 0){ ok = false; break; } t0 += q; }
+        g[k] = t0 / 5;
+      }
+      if (!ok) continue;
+      let mx = 0;
+      for (let k = 1; k < n - 1; k++){ D[k] = g[k + 1] - g[k - 1]; if (Math.abs(D[k]) > mx) mx = Math.abs(D[k]); }
+      const seuil = Math.max(AUTO.seuil, 0.14 * mx), C = [];
+      for (let k = 2; k < n - 2; k++){
+        const a0 = Math.abs(D[k]), am = Math.abs(D[k - 1]), ap = Math.abs(D[k + 1]);
+        if (a0 < seuil || a0 < am || a0 <= ap) continue;
+        const den = am - 2 * a0 + ap;
+        C.push({d: (k - K - 1 + (den < -1e-6 ? 0.5 * (am - ap) / den : 0)) * pas, f: D[k]});
+      }
+      C.sort((p, q) => Math.abs(q.f) - Math.abs(p.f));
+      s.C = C.slice(0, 5);
+    }
+  }
+  /* UN BORD DE L'IMAGE NE SERT QU'À UNE ARÊTE : si 2 arêtes voisines (parallèles, à quelques pixels) trouvent le même bord, il va à
+     celle qui en est le plus près ; l'autre le perd (sinon elle tirerait la pose vers ce bord qui n'est pas le sien). */
+  function autoUnique(E){
+    const prise = new Map(), cle = (x, y) => Math.round(x / 2) + "," + Math.round(y / 2);
+    const proche = s => { let b = null; for (const c of s.C) if (Math.abs(c.d) <= 4 && (!b || Math.abs(c.d) < Math.abs(b.d))) b = c; return b; };
+    for (const s of E){
+      const c = proche(s); if (!c) continue;
+      const k = cle(s.x - s.ty * c.d, s.y + s.tx * c.d), q = prise.get(k);
+      if (!q || (q.ie !== s.ie && Math.abs(c.d) < Math.abs(q.d))) prise.set(k, {ie: s.ie, d: c.d});
+    }
+    for (const s of E){
+      const c = proche(s); if (!c) continue;
+      const mx = s.x - s.ty * c.d, my = s.y + s.tx * c.d;
+      for (const [ox, oy] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]){
+        const q = prise.get(cle(mx + ox, my + oy));
+        if (q && q.ie !== s.ie && Math.abs(q.d) < Math.abs(c.d) - 0.3){ s.C = s.C.filter(x => x !== c); break; }
+      }
+    }
+  }
+  /* chaque bord trouvé devient un PLAN du monde : il passe par l'œil et par le bord vu dans l'image. -> les observations */
+  function autoPlans(E, z){
+    const vu = S.vue, Rc = vu.Rc, Pm = vu.P, W = S.cssW, H = S.cssH, o = vu.oeil.slice(), sa = 1 / (Pm[5] * H / 2 * z.sy), out = [];
+    const ray = (fx, fy) => { const cx = ((z.x + fx / z.sx) / W * 2 - 1 + Pm[8]) / Pm[0], cy = (1 - (z.y + z.h - fy / z.sy) / H * 2 + Pm[9]) / Pm[5];
+      return [Rc[0] * cx + Rc[1] * cy - Rc[2], Rc[3] * cx + Rc[4] * cy - Rc[5], Rc[6] * cx + Rc[7] * cy - Rc[8]]; };
+    for (const s of E){
+      if (!s.C.length) continue;
+      const nx = -s.ty, ny = s.tx, C = [];
+      for (const c of s.C){
+        const mx = s.x + nx * c.d, my = s.y + ny * c.d, r1 = ray(mx - s.tx * 20, my - s.ty * 20), r2 = ray(mx + s.tx * 20, my + s.ty * 20);
+        const N = [r1[1] * r2[2] - r1[2] * r2[1], r1[2] * r2[0] - r1[0] * r2[2], r1[0] * r2[1] - r1[1] * r2[0]], l = Math.hypot(N[0], N[1], N[2]) || 1;
+        C.push({N: [N[0] / l, N[1] / l, N[2] / l], f: c.f});
+      }
+      out.push({P: s.P, o, C, sa, ie: s.ie, pd: s.pd, ref: s.ref});
+    }
+    return out;
+  }
+  /* les équations normales (robustes) de la pose pour des plans : écart = N·(R·P + T - œil). Chaque point prend, de ses bords
+     possibles, celui qui colle le mieux à la pose en cours ; un point loin de tous ses bords ne tire presque plus (Huber),
+     puis plus du tout. sig : l'écart admis, en pixels. */
+  function autoEq(L, R, T, sig, avecH, ret, fin, su, axe){
+    const H = avecH ? new Array(36).fill(0) : null, g = avecH ? new Array(6).fill(0) : null, k = 2, km = 6, ct = 3, ct2 = ct * ct / 3;
+    const bs = [0, 0, 0, 0, 0, 0]; let cout = 0, cs = 0, gs = 0;
+    if (su){                                              // CE QU'ON SAIT DÉJÀ (su.L : l'information gardée des endroits d'où on a vu la pièce ; su.R, su.T : la pose d'alors)
+      const D = mul3(R, [su.R[0], su.R[3], su.R[6], su.R[1], su.R[4], su.R[7], su.R[2], su.R[5], su.R[8]]);
+      const d = [(D[7] - D[5]) / 2, (D[2] - D[6]) / 2, (D[3] - D[1]) / 2, T[0] - su.T[0], T[1] - su.T[1], T[2] - su.T[2]];
+      for (let i = 0; i < 6; i++){ let q = 0; for (let j = 0; j < 6; j++) q += su.L[i * 6 + j] * d[j]; cout += d[i] * q; if (avecH) g[i] += q; }
+      if (avecH) for (let i = 0; i < 6; i++) for (let j = i; j < 6; j++) H[i * 6 + j] += su.L[i * 6 + j];
+    }
+    if (ret) for (const q of ret.pts){                    // LA RETENUE : chaque coin de la pièce repère reste près d'où il était (à « ret.px » pixels) -
+      const X = rot3(R, q.P), r = [X[0] + T[0] - q.X0[0], X[1] + T[1] - q.X0[1], X[2] + T[2] - q.X0[2]], w = 1 / (q.s * q.s);      // sinon la pose part au loin là où l'image ne la tient pas
+      cout += w * (r[0] * r[0] + r[1] * r[1] + r[2] * r[2]);
+      if (!avecH) continue;
+      const J = [[0, X[2], -X[1], 1, 0, 0], [-X[2], 0, X[0], 0, 1, 0], [X[1], -X[0], 0, 0, 0, 1]];
+      for (let c = 0; c < 3; c++) for (let i = 0; i < 6; i++){ g[i] += w * J[c][i] * r[c]; for (let j = i; j < 6; j++) H[i * 6 + j] += w * J[c][i] * J[c][j]; }
+    }
+    for (const o of L){
+      const X = rot3(R, o.P), qx = X[0] + T[0] - o.o[0], qy = X[1] + T[1] - o.o[1], qz = X[2] + T[2] - o.o[2];
+      const sg = o.sa * Math.max(0.2, Math.hypot(qx, qy, qz)) * sig;
+      let e = 1e9, N = null;
+      for (const c of o.C){ const ec = c.N[0] * qx + c.N[1] * qy + c.N[2] * qz; if (Math.abs(ec) < Math.abs(e)){ e = ec; N = c.N; } }
+      const u = e / sg, au = Math.abs(u), pd = o.pd || 1;
+      let w;
+      if (fin){                                           // (Tukey : au-delà de 3 fois l'écart admis, le point ne compte plus - une pièce mal posée ne tire pas)
+        if (au >= ct){ cout += ct2 * pd; continue; }
+        const q = 1 - u * u / (ct * ct); cout += ct2 * (1 - q * q * q) * pd; w = q * q;
+      } else {
+        if (au >= km){ cout += (2 * k * km - k * k) * pd; continue; }
+        cout += (au <= k ? u * u : 2 * k * au - k * k) * pd; w = au <= k ? 1 : k / au;
+      }
+      w *= pd / (sg * sg);
+      const J = [X[1] * N[2] - X[2] * N[1], X[2] * N[0] - X[0] * N[2], X[0] * N[1] - X[1] * N[0], N[0], N[1], N[2]];
+      if (axe){ const js = (qx * axe[0] + qy * axe[1] + qz * axe[2]) * (N[0] * axe[0] + N[1] * axe[1] + N[2] * axe[2]); cs += w * js * js; gs += w * js * e; for (let i = 0; i < 6; i++) bs[i] += w * J[i] * js; }
+      if (!avecH) continue;
+      for (let i = 0; i < 6; i++){ g[i] += w * J[i] * e; for (let j = i; j < 6; j++) H[i * 6 + j] += w * J[i] * J[j]; }
+    }
+    /* L'ÉCHELLE DE L'IMAGE N'EST PAS SÛRE (l'optique du téléphone à 1 % près, des bords un peu en dedans ou en dehors des arêtes) :
+       ce qu'une vue dit de la PROFONDEUR par la seule taille de la pièce à l'écran ne vaut donc pas ce que ses points semblent
+       dire. On retire des équations ce qui tient à l'échelle (une inconnue de plus par vue, éliminée) : la profondeur se trouve
+       alors en regardant d'un autre endroit, pas en se fiant à la taille. */
+    if (axe && cs > 0){
+      const den = cs + 1 / (AUTO.echelle * AUTO.echelle); cout -= gs * gs / den;
+      if (avecH) for (let i = 0; i < 6; i++){ g[i] -= bs[i] * gs / den; for (let j = i; j < 6; j++) H[i * 6 + j] -= bs[i] * bs[j] / den; }
+    }
+    if (H) for (let i = 0; i < 6; i++) for (let j = 0; j < i; j++) H[i * 6 + j] = H[j * 6 + i];
+    return {H, g, cout};
+  }
+  function autoRetenue(v, R0, T0, z, px){                 // (les 8 coins de la boîte de la pièce repère, là où ils sont au départ)
+    const o = S.vue.oeil, sa = 1 / (S.vue.P[5] * S.cssH / 2 * z.sy);
+    return {pts: v.auto.boiteM.map(P => { const X = rot3(R0, P), X0 = [X[0] + T0[0], X[1] + T0[1], X[2] + T0[2]]; return {P, X0, s: px * sa * Math.max(0.3, Math.hypot(X0[0] - o[0], X0[1] - o[1], X0[2] - o[2]))}; })};
+  }
+  function autoSol(L, R0, T0, sig, tours, ret, fin, su){ // (Levenberg-Marquardt, comme « ajuster »)
+    const axe = su && !su.libre ? S.vue.avant : null;     // (avec ce qu'on sait d'autres endroits : la taille à l'écran ne décide plus de la profondeur)
+    let R = R0.slice(), T = T0.slice(), lam = 1e-3, E = autoEq(L, R, T, sig, true, ret, fin, su, axe);
+    for (let it = 0; it < tours; it++){
+      const A = E.H.slice(); for (let i = 0; i < 6; i++) A[i * 6 + i] = A[i * 6 + i] * (1 + lam) + 1e-9;
+      const inv = inverse6(A); if (!inv) break;
+      const x = new Array(6).fill(0); for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) x[i] -= inv[i * 6 + j] * E.g[j];
+      const R2 = mul3(expRot([x[0], x[1], x[2]]), R), T2 = [T[0] + x[3], T[1] + x[4], T[2] + x[5]], E2 = autoEq(L, R2, T2, sig, true, ret, fin, su, axe);
+      if (E2.cout <= E.cout){ R = R2; T = T2; E = E2; lam = Math.max(lam / 4, 1e-7); if (Math.hypot(x[0], x[1], x[2]) < 2e-6 && Math.hypot(x[3], x[4], x[5]) < 2e-6) break; }
+      else { lam *= 8; if (lam > 1e7) break; }
+    }
+    return {R, T, cout: E.cout};
+  }
+  /* le bilan d'une pose : combien de points de la PIÈCE REPÈRE sont sur un bord (à 1,5 pixel près), leur écart moyen, sur
+     combien d'arêtes différentes ; « dans » : tous les points gardés (ceux des autres pièces aussi, avec leur petit poids) */
+  function autoBilan(L, R, T){
+    let nin = 0, s2 = 0, nref = 0; const dans = [], ar = new Map();
+    for (const o of L){
+      const X = rot3(R, o.P), qx = X[0] + T[0] - o.o[0], qy = X[1] + T[1] - o.o[1], qz = X[2] + T[2] - o.o[2], ro = Math.max(0.2, Math.hypot(qx, qy, qz));
+      let e = 1e9, cb = null;
+      for (const c of o.C){ const ec = c.N[0] * qx + c.N[1] * qy + c.N[2] * qz; if (Math.abs(ec) < Math.abs(e)){ e = ec; cb = c; } }
+      const u = e / (o.sa * ro); if (o.ref) nref++;
+      if (Math.abs(u) > AUTO.dedans) continue;
+      dans.push({P: o.P, o: o.o, C: [cb], sa: o.sa, ie: o.ie, pd: o.pd, ref: o.ref});
+      if (o.ref){ nin++; s2 += u * u; ar.set(o.ie, (ar.get(o.ie) || 0) + 1); }
+    }
+    let nar = 0; for (const c of ar.values()) if (c >= 2) nar++;
+    return {nin, nref, rms: nin ? Math.sqrt(s2 / nin) : 9, dans, nar};
+  }
+  function autoCompte(L, R, T, tol){                      // le poids des points qui sont sur un bord (à « tol » pixels près)
+    let n = 0;
+    for (const o of L){
+      const X = rot3(R, o.P), qx = X[0] + T[0] - o.o[0], qy = X[1] + T[1] - o.o[1], qz = X[2] + T[2] - o.o[2], lim = tol * o.sa * Math.max(0.2, Math.hypot(qx, qy, qz));
+      for (const c of o.C) if (Math.abs(c.N[0] * qx + c.N[1] * qy + c.N[2] * qz) <= lim){ n += o.pd || 1; break; }
+    }
+    return n;
+  }
+  /* ce que les points trouvés laissent flotter (m) : le pire coin d'une boîte (la pièce repère, ou tout l'assemblage) */
+  function autoFlou(L, R, T, boite, sig, oeil){          // (oeil donné : seulement ce qui flotte EN TRAVERS du regard)
+    const E = autoEq(L, R, T, sig, true, null, true), inv = inverse6(E.H); if (!inv) return 9;
+    let pire = 0;
+    for (const b of boite){
+      const X = rot3(R, b), J = [[0, X[2], -X[1], 1, 0, 0], [-X[2], 0, X[0], 0, 1, 0], [X[1], -X[0], 0, 0, 0, 1]]; let tr = 0;
+      for (const r of J) for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) tr += r[i] * inv[i * 6 + j] * r[j];
+      if (!(tr >= 0)) return 9;
+      if (oeil){
+        const d = [X[0] + T[0] - oeil[0], X[1] + T[1] - oeil[1], X[2] + T[2] - oeil[2]], l = Math.hypot(d[0], d[1], d[2]) || 1, jd = [0, 1, 2, 3, 4, 5].map(i => (J[0][i] * d[0] + J[1][i] * d[1] + J[2][i] * d[2]) / l);
+        let vd = 0; for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) vd += jd[i] * inv[i * 6 + j] * jd[j];
+        tr = Math.max(0, tr - vd);
+      }
+      if (tr > pire) pire = tr;
+    }
+    return Math.sqrt(pire);
+  }
+  /* LE PREMIER JET : avant d'ajuster finement, de combien le contour doit-il glisser, tourner (à plat) et grossir pour que le
+     plus de points possible tombent sur un bord ? Chaque bord possible VOTE pour tous les glissements qui le mettraient sous
+     son point (une droite, comme dans une transformée de Hough) ; le glissement le plus voté gagne. C'est ce qui fait que le
+     contour « accroche » même posé à peu près. */
+  function autoPente(E){                                  // de combien les vrais bords penchent par rapport au contour (rad) : 2 points voisins d'une même arête votent
+    const nb = 49, pasA = 0.00875, H = new Float32Array(nb); let av = null;
+    for (const s of E){
+      if (av && av.ie === s.ie && s.C.length && av.C.length){
+        const L = Math.hypot(s.x - av.x, s.y - av.y);
+        if (L > 2 && L < 40) for (const p of av.C) for (const q of s.C){ const k = Math.round(Math.atan2(q.d - p.d, L) / pasA) + 24; if (k >= 0 && k < nb) H[k] += Math.min(s.pd, av.pd); }
+      }
+      av = s;
+    }
+    let kb = 24, mb = -1;
+    for (let k = 1; k < nb - 1; k++){ const m = (H[k - 1] + 2 * H[k] + H[k + 1]) * (1 - 0.004 * Math.abs(k - 24)); if (m > mb){ mb = m; kb = k; } }
+    return (kb - 24) * pasA;
+  }
+  function autoGros(E, G){
+    let cx = 0, cy = 0, n = 0; for (const s of E){ cx += s.x; cy += s.y; n++; } cx /= n || 1; cy /= n || 1;
+    const B = 3, h = Math.ceil(G / B), m = 2 * h + 1, acc = new Float32Array(m * m), lis = new Float32Array(m * m), pente = autoPente(E), out = [];
+    for (const th of Math.abs(pente) < 0.012 ? [0] : [0, pente]) for (const sg of [1, 0.93, 1.075, 0.86, 1.16, 0.8, 1.25]){
+      acc.fill(0); const c = Math.cos(th) * sg, si = Math.sin(th) * sg, pen = 1 - 0.02 * (Math.abs(th) / 0.18 + Math.abs(Math.log(sg)) / 0.223);      // (à égalité : le moins de changement)
+      for (const s of E){
+        if (!s.C.length) continue;
+        const nx = -s.ty, ny = s.tx, rx = s.x - cx, ry = s.y - cy, b = nx * (c * rx - si * ry - rx) + ny * (si * rx + c * ry - ry), nc = Math.min(4, s.C.length);
+        for (let q = 0; q < nc; q++){
+          const r = s.C[q].d - b;
+          if (Math.abs(nx) >= Math.abs(ny)){ for (let j = 0; j < m; j++){ const i = Math.round((r - ny * (j - h) * B) / nx / B + h); if (i >= 0 && i < m) acc[j * m + i] += s.pd; } }
+          else for (let i = 0; i < m; i++){ const j = Math.round((r - nx * (i - h) * B) / ny / B + h); if (j >= 0 && j < m) acc[j * m + i] += s.pd; }
+        }
+      }
+      let b1 = null, b2 = null;                           // les 2 meilleurs glissements de ce tour (à 15 pixels l'un de l'autre au moins)
+      for (let j = 1; j < m - 1; j++) for (let i = 1; i < m - 1; i++){
+        const q = j * m + i, tx = (i - h) * B, ty = (j - h) * B;
+        lis[q] = (acc[q - m - 1] + acc[q - m] + acc[q - m + 1] + acc[q - 1] + acc[q] + acc[q + 1] + acc[q + m - 1] + acc[q + m] + acc[q + m + 1]) * (1 - 0.0012 * Math.hypot(tx, ty)) * pen;
+        if (!b1 || lis[q] > b1.n) b1 = {n: lis[q], th, sg, tx, ty};
+      }
+      for (let j = 1; j < m - 1; j++) for (let i = 1; i < m - 1; i++){
+        const q = j * m + i, tx = (i - h) * B, ty = (j - h) * B;
+        if (Math.hypot(tx - b1.tx, ty - b1.ty) >= 15 && (!b2 || lis[q] > b2.n)) b2 = {n: lis[q], th, sg, tx, ty};
+      }
+      out.push(b1); if (b2) out.push(b2);
+    }
+    return out.sort((p, q) => q.n - p.n).slice(0, 4);
+  }
+  function autoGlisser(g, z, R0, T0, E){                  // le premier jet, appliqué à la pose (autour du milieu des points, à sa profondeur)
+    const Pm = [0, 0, 0]; for (const s of E){ Pm[0] += s.P[0] / E.length; Pm[1] += s.P[1] / E.length; Pm[2] += s.P[2] / E.length; }
+    const X = rot3(R0, Pm), o = S.vue.oeil, Rc = S.vue.Rc; X[0] += T0[0]; X[1] += T0[1]; X[2] += T0[2];
+    const d = [X[0] - o[0], X[1] - o[1], X[2] - o[2]], ro = Math.hypot(d[0], d[1], d[2]) || 1, ax = [d[0] / ro, d[1] / ro, d[2] / ro];
+    const Rt = expRot([-ax[0] * g.th, -ax[1] * g.th, -ax[2] * g.th]), ro2 = ro / g.sg, k = ro2 / (S.vue.P[5] * S.cssH / 2 * z.sy);
+    const X2 = [o[0] + ax[0] * ro2 + (Rc[0] * g.tx + Rc[1] * g.ty) * k, o[1] + ax[1] * ro2 + (Rc[3] * g.tx + Rc[4] * g.ty) * k, o[2] + ax[2] * ro2 + (Rc[6] * g.tx + Rc[7] * g.ty) * k];
+    const q = rot3(Rt, [T0[0] - X[0], T0[1] - X[1], T0[2] - X[2]]);
+    return {R: mul3(Rt, R0), T: [X2[0] + q[0], X2[1] + q[1], X2[2] + q[2]]};
+  }
+  /* LA VALLÉE. Une seule vue ne dit pas tout d'une pièce : un limon peut reculer en pivotant, glisser le long de lui-même ou
+     rouler sur lui-même sans que SES arêtes quittent leurs bords dans l'image (essayé : le même soutien, 206 points sur 215,
+     à la vraie place et 13 cm plus loin). Ce sont les AUTRES pièces qui tranchent : à la vraie place, bien plus de leurs points
+     tombent sur un bord (77 sur 121, contre 49 sur 125 à la fausse). Mais le calcul, parti d'un côté, ne saute pas tout seul de
+     l'autre (les marches se ressemblent toutes : chaque arête trouve un bord voisin). On essaie donc plusieurs départs le long
+     de ce que la pièce repère ne retient pas - les directions faibles de ses propres équations -, on aligne depuis chacun, et
+     on garde la pose où le plus de points de TOUT l'assemblage sont sur un bord. S'il n'y a pas mieux, nettement : rien ne change. */
+  function autoPropres(A){                                // (Jacobi : valeurs et vecteurs propres d'une matrice symétrique 6 x 6 ; vecteur k = colonne k de vec)
+    const n = 6, a = A.slice(), V = new Array(36).fill(0); for (let i = 0; i < n; i++) V[i * n + i] = 1;
+    let dg = 0; for (let i = 0; i < n; i++) dg += a[i * n + i] * a[i * n + i];
+    for (let tour = 0; tour < 40; tour++){
+      let hors = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) hors += a[i * n + j] * a[i * n + j];
+      if (!(hors > 1e-24 * (dg + 1e-300))) break;
+      for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++){
+        const apq = a[p * n + q]; if (apq === 0) continue;
+        const th = (a[q * n + q] - a[p * n + p]) / (2 * apq), t = (th >= 0 ? 1 : -1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), sn = t * c;
+        for (let k = 0; k < n; k++){ const x = a[k * n + p], y = a[k * n + q]; a[k * n + p] = c * x - sn * y; a[k * n + q] = sn * x + c * y; }
+        for (let k = 0; k < n; k++){ const x = a[p * n + k], y = a[q * n + k]; a[p * n + k] = c * x - sn * y; a[q * n + k] = sn * x + c * y; }
+        for (let k = 0; k < n; k++){ const x = V[k * n + p], y = V[k * n + q]; V[k * n + p] = c * x - sn * y; V[k * n + q] = sn * x + c * y; }
+      }
+    }
+    return {val: [0, 1, 2, 3, 4, 5].map(i => a[i * n + i]), vec: V};
+  }
+  const ETAPES_FINES = [[1, 10, 1.5, 8], [1, 5, 1, 10]], ETAPES_SERREES = [[1, 5, 1, 10]], ETAPES_LARGES = [[2, 24, 3, 10], [2, 10, 2.5, 8], [1, 9, 1.5, 8], [1, 5, 1, 10]];
+  function autoEtapes(v, z, R, T, Rz, Tz, etapes){      // (les étapes fines depuis une pose donnée, sur l'image déjà lue) -> {R, T, E, L} ou null
+    let E = null, L = null;
+    for (const [pas, K, sig, tours] of etapes){
+      E = autoPoints(v, z, R, T, Rz, Tz, (K + 2) * pas + 4, AUTO.autres); if (E.nref < 12) return null;
+      autoBords(E, z, pas, K); if (pas === 1) autoUnique(E); L = autoPlans(E, z); if (L.length < 10) return null;
+      let s = autoSol(L, R, T, sig, tours, autoRetenue(v, R, T, z, K > 6 ? 12 : 5), false, null); R = s.R; T = s.T;
+      if (K <= 6){ s = autoSol(L, R, T, sig, tours, autoRetenue(v, R, T, z, 5), true, null); R = s.R; T = s.T; }
+    }
+    return {R, T, E, L};
+  }
+  function autoSoutien(v, z, R, T, Rz, Tz){             // combien de points qu'on devrait voir sont sur un bord (à 1,5 pixel) : la pièce repère, les autres
+    const E = autoPoints(v, z, R, T, Rz, Tz, 9, AUTO.autres); autoBords(E, z, 1, 3); autoUnique(E);
+    const o = {ref: 0, nref: 0, aut: 0, naut: 0};
+    for (const s of E){ let ok = false; for (const c of s.C) if (Math.abs(c.d) <= 1.5){ ok = true; break; } if (s.ref){ o.nref++; if (ok) o.ref++; } else { o.naut++; if (ok) o.aut++; } }
+    return o;
+  }
+  function autoFaibles(v, dansRef, R, T){               // les 6 directions de la pose, de celle que la pièce repère retient le moins à celle qu'elle tient le mieux
+    const H = autoEq(dansRef, R, T, 1, true, null, true).H;
+    let bras = 0.3; for (const q of v.boite){ const X = mdl(v, q); bras = Math.max(bras, Math.hypot(X[0], X[1], X[2])); }      // (une rotation se compte par ce qu'elle déplace au coin le plus loin)
+    const Hs = H.slice(); for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) Hs[i * 6 + j] /= (i < 3 ? bras : 1) * (j < 3 ? bras : 1);
+    const pr = autoPropres(Hs);
+    return [0, 1, 2, 3, 4, 5].sort((p, q) => pr.val[p] - pr.val[q]).map(k => ({
+      sens: Math.sqrt(Math.max(0, pr.val[k]) / dansRef.length),      // (pixels d'écart de la pièce repère par mètre de déplacement dans cette direction)
+      w: [0, 1, 2].map(i => pr.vec[i * 6 + k] / bras), d: [3, 4, 5].map(i => pr.vec[i * 6 + k])}));      // (rotation et glissement pour 1 m dans cette direction)
+  }
+  const autoPousser = (R, T, f, m) => ({R: mul3(expRot([f.w[0] * m, f.w[1] * m, f.w[2] * m]), R), T: [T[0] + f.d[0] * m, T[1] + f.d[1] * m, T[2] + f.d[2] * m]});
+  /* LES AUTRES PIÈCES SONT-ELLES VRAIMENT D'ACCORD ? Dans une image pleine de bords (des marches, des solives, des barreaux), la
+     moitié des points tombent sur un bord PAR HASARD, où qu'on mette l'assemblage (essayé : 50 % à 8 cm de la vraie place, 75 %
+     à la vraie). On mesure donc ce hasard dans la même image : la part des points des autres pièces sur un bord ICI, et la même
+     part À CÔTÉ - l'assemblage poussé de 5 puis 10 cm le long de ce que la pièce repère ne retient pas. D'accord = nettement
+     mieux ici qu'à côté (15 points de pourcentage). Sinon les autres pièces ne prouvent rien : c'est à la pièce repère de tenir
+     la pose à elle seule, ou rien n'accroche. */
+  function autoAccord(v, z, R, T, Rz, Tz, b){
+    const dansRef = b.dans.filter(o => o.ref); if (dansRef.length < 12) return {sur: false, ici: 0, cote: 0};
+    const s0 = autoSoutien(v, z, R, T, Rz, Tz); if (s0.naut < 12) return {sur: false, ici: 0, cote: 0};
+    const F = autoFaibles(v, dansRef, R, T), ici = s0.aut / s0.naut, P = [];
+    for (const [k, m] of [[0, -1], [0, 1], [1, -1], [1, 1], [0, -2], [0, 2]]){
+      const q = autoPousser(R, T, F[k], m * AUTO.valleePas), s = autoSoutien(v, z, q.R, q.T, Rz, Tz);
+      if (s.naut >= 12) P.push(s.aut / s.naut);
+    }
+    if (P.length < 3) return {sur: false, ici, cote: 0};
+    P.sort((p, q) => p - q); const cote = P[P.length >> 1];
+    return {sur: ici >= cote + AUTO.accord, ici, cote};
+  }
+  function autoVallee(v, z, R, T, Rz, Tz, b){
+    const a = v.auto, h0 = performance.now(), dansRef = b.dans.filter(o => o.ref); if (dansRef.length < 12) return null;
+    const F = autoFaibles(v, dansRef, R, T);
+    const s0 = autoSoutien(v, z, R, T, Rz, Tz); let best = {R, T, s: s0, E: null, L: null}, essais = 0;
+    // on compare des PARTS, pas des nombres : une pose qui fait entrer plus de points dans l'image n'en est pas meilleure pour autant
+    // (essayé : 71 points sur 86 « battaient » 59 sur 66, et l'assemblage sautait de 18 mm au moment d'accrocher).
+    const pr0 = s0.ref / Math.max(1, s0.nref), pa = s => s.naut >= 12 ? s.aut / s.naut : 0;
+    const mieux = (s, que) => s.nref >= 0.7 * s0.nref && s.ref / Math.max(1, s.nref) >= pr0 - 0.04 && pa(s) > pa(que);
+    const pasDe = f => { const p = Math.min(AUTO.valleePas, 1.5 / Math.max(f.sens, 1e-9)); return p < 0.010 ? 0 : p; };      // (0 : direction bien tenue par la pièce repère, rien à essayer)
+    const essayer = (q, loc) => {
+      const r = autoEtapes(v, z, q.R, q.T, Rz, Tz, ETAPES_FINES); essais++; if (!r) return loc;
+      const s = autoSoutien(v, z, r.R, r.T, Rz, Tz);
+      return mieux(s, loc.s) ? {R: r.R, T: r.T, s, E: r.E, L: r.L} : loc;
+    };
+    // 1) LES 2 DIRECTIONS LES PLUS FAIBLES ENSEMBLE : une grille de départs tous les 5 cm (jusqu'à 10 cm dans les 2, 15 cm dans une
+    //    seule). Une à la fois ne suffit pas (essayé, une solive dont on ne voit que les longues arêtes : la vraie place était à
+    //    25 mm dans l'une ET 58 mm dans l'autre - aucun départ en ligne droite n'y tombait).
+    const p1 = pasDe(F[0]), p2 = pasDe(F[1]);
+    if (p1){
+      const dep = best; let loc = best;
+      for (let m1 = -3; m1 <= 3; m1++) for (let m2 = -3; m2 <= 3; m2++){
+        if ((!m1 && !m2) || (m2 && !p2) || (Math.max(Math.abs(m1), Math.abs(m2)) === 3 && m1 && m2)) continue;      // (les coins à 15 cm : non)
+        const q1 = autoPousser(dep.R, dep.T, F[0], m1 * p1);
+        loc = essayer(m2 ? autoPousser(q1.R, q1.T, F[1], m2 * p2) : q1, loc);
+      }
+      best = loc;
+    }
+    // 2) puis les directions suivantes, une à une, depuis le meilleur
+    for (const f of F.slice(2, AUTO.valleeDirs + 1)){
+      const pas = pasDe(f); if (!pas) continue;
+      const dep = best; let loc = best;
+      for (const m of [-1, 1, -2, 2, -3, 3]) loc = essayer(autoPousser(dep.R, dep.T, f, m * pas), loc);
+      best = loc;
+    }
+    const gagne = best.E && pa(best.s) >= pa(s0) + 0.12 && best.s.aut >= s0.aut + 6;      // (un gain NET : 12 points de pourcentage et 6 points de plus au moins)
+    a.vallee = {essais, de: [s0.ref, s0.nref, s0.aut, s0.naut], a: [best.s.ref, best.s.nref, best.s.aut, best.s.naut], gagne: !!gagne, bouge: gagne ? autoBouge(v, R, T, best.R, best.T) : 0, ms: performance.now() - h0};
+    return gagne ? best : null;
+  }
+  /* UNE IMAGE : lire la zone, chercher les bords du plus large au plus fin, placer. -> {R, T, bon, nvu, nin, rms, dans…} */
+  function autoAligner(v, R0, T0, vp, large, su){
+    const a = v.auto, z = autoZone(v, R0, T0); if (!z) return null;
+    const h0 = performance.now(), tps = {};
+    autoLire(v, z, R0, T0, vp); tps.lire = performance.now() - h0;
+    if (a.etat === "cherche") autoSens(a, z, v.gab.D);
+    let R = R0, T = T0, E = null, L = null, gros = null;
+    const rien = () => ({z, bon: false, nvu: E ? E.nref : 0, nin: 0, rms: 9, R, T, dans: [], flou: 9});
+    for (const [pas, K, sig, tours] of large === "serre" ? ETAPES_SERREES : large ? ETAPES_LARGES : ETAPES_FINES){ const pa = AUTO.autres;
+      let h = performance.now();
+      E = autoPoints(v, z, R, T, R0, T0, (K + 2) * pas + 4, pa); if (E.nref < 12) return rien();
+      tps.points = (tps.points || 0) + performance.now() - h; h = performance.now();
+      autoBords(E, z, pas, K); if (pas === 1) autoUnique(E); L = autoPlans(E, z);
+      tps.bords = (tps.bords || 0) + performance.now() - h; h = performance.now();
+      if (L.length < 10) return rien();
+      if (RA.essai && !a.trace0) a.trace0 = {z, E: E.map(s => ({x: s.x, y: s.y, tx: s.tx, ty: s.ty, ref: s.ref, C: s.C.map(c => c.d)})), px: pxA.slice(0, z.fw * z.fh * 4)};
+      if (K > 20){
+        // LE PREMIER JET : les glissements les plus votés (et « ne rien changer »), chacun VÉRIFIÉ dans l'image : à cette pose, quelle
+        // part des points de la pièce repère tombe sur un bord ? Des arêtes parallèles font voter aussi fort pour « une ligne plus
+        // bas » ; seule la bonne réponse met TOUTES les arêtes sur un bord.
+        const jets = [];
+        for (const g of [{n: 0, th: 0, sg: 1, tx: 0, ty: 0}].concat(autoGros(E, K * pas))){
+          const q = (g.th || g.sg !== 1 || g.tx || g.ty) ? autoGlisser(g, z, R0, T0, E) : {R: R0, T: T0};
+          const Ev = autoPoints(v, z, q.R, q.T, R0, T0, 12, AUTO.autres); autoBords(Ev, z, 1.5, 4);
+          let n1 = 0, nt = 0; for (const s of Ev){ nt += s.pd; if (s.C.some(c => Math.abs(c.d) <= 5)) n1 += s.pd; }
+          const part = nt ? n1 / nt : 0;
+          if (RA.essai && RA.vrai) (a.jets = a.jets || []).push({th: g.th, sg: g.sg, tx: g.tx, ty: g.ty, votes: Math.round(g.n), part: Math.round(part * 100), err: Math.round(autoBouge(v, q.R, q.T, RA.vrai.R, RA.vrai.T) * 1000)});
+          jets.push({part, R: q.R, T: q.T, g, loin: Math.hypot(g.tx, g.ty) + 300 * Math.abs(g.sg - 1) + 400 * Math.abs(g.th)});
+        }
+        // à soutien égal (à 5 % près), le jet le plus près du contour gagne : c'est là qu'on a mis la pièce. (Un garde-corps, ses
+        // barreaux tous pareils : un cran plus loin, presque tout tombe aussi sur un bord.)
+        const haut = Math.max(...jets.map(j => j.part)); let mieux = null;
+        for (const j of jets) if (j.part >= haut - 0.05 && (!mieux || j.loin < mieux.loin)) mieux = j;
+        R = mieux.R; T = mieux.T; gros = mieux.g; tps.gros = performance.now() - h;
+        continue;
+      }
+      let s = autoSol(L, R, T, sig, tours, su ? null : autoRetenue(v, R, T, z, K > 6 ? 12 : 5), false, su); R = s.R; T = s.T;
+      if (K <= 6){ s = autoSol(L, R, T, sig, tours, su ? null : autoRetenue(v, R, T, z, 5), true, su); R = s.R; T = s.T; }      // (la dernière étape : les points loin de tout bord ne tirent plus)
+      if (RA.essai && RA.vrai) (a.jets = a.jets || []).push({etape: pas + "/" + K, err: Math.round(autoBouge(v, R, T, RA.vrai.R, RA.vrai.T) * 1000), compte: Math.round(autoCompte(L, R, T, 1.5) * 10) / 10, vrai: Math.round(autoCompte(L, RA.vrai.R, RA.vrai.T, 1.5) * 10) / 10});
+      tps.sol = (tps.sol || 0) + performance.now() - h;
+    }
+    a.tps = tps;
+    if (RA.essai){ const F = 1 / L[0].sa; a.traceF = {z, px: pxA.slice(0, z.fw * z.fh * 4), E: L.map(o => { const X = rot3(R, o.P), q = [X[0] + T[0] - o.o[0], X[1] + T[1] - o.o[1], X[2] + T[2] - o.o[2]], ro = Math.hypot(q[0], q[1], q[2]); let e = 1e9; for (const c of o.C){ const ec = c.N[0] * q[0] + c.N[1] * q[1] + c.N[2] * q[2]; if (Math.abs(ec) < Math.abs(e)) e = ec; }
+      const s = autoProj([X[0] + T[0], X[1] + T[1], X[2] + T[2]]); return {x: (s[0] - z.x) * z.sx, y: (z.y + z.h - s[1]) * z.sy, u: e / (o.sa * ro), ref: o.ref, pd: o.pd}; })}; }
+    // BON : assez de points de la pièce repère sur un bord (la moitié au moins de ceux qu'on voit), sur 2 arêtes au moins, et une
+    // pose TENUE là où on regarde (à 2 cm près, EN TRAVERS du regard) - soit par la pièce repère à elle seule, soit avec les
+    // autres pièces si elles collent pour la plupart (sinon on est peut-être un cran trop loin le long d'une volée de marches
+    // toutes pareilles). La PROFONDEUR ne compte pas ici : une seule vue la dit mal (une plaque vue de face peut pencher sans que
+    // rien ne bouge à l'écran : essayé, 24 à 30 mm de flou, elle n'accrochait pas) - c'est le pas de côté qui la confirme.
+    let b = autoBilan(L, R, T);
+    const colleDe = q => q.nin >= 20 && q.nin >= AUTO.part * E.nref && q.rms <= 1.15 && q.nar >= 2;
+    // la pièce repère colle : les autres pièces sont-elles d'accord, ou y a-t-il mieux le long de ce qu'elle ne retient pas ? (au
+    // premier accord, puis au moment d'accrocher ; pas à chaque image : c'est une vingtaine d'alignements)
+    if (AUTO.vallee && !su && colleDe(b) && (a.etat === "essai" || a.stab >= AUTO.bon - 1 || h0 - (a.tVallee || 0) > 700)){
+      a.tVallee = h0; const w = autoVallee(v, z, R, T, R0, T0, b); tps.vallee = a.vallee ? a.vallee.ms : 0;
+      if (w){ R = w.R; T = w.T; E = w.E; L = w.L; b = autoBilan(L, R, T); }
+    }
+    const ici = b.dans.filter((o, i) => o.ref && i % 6 === 0).map(o => o.P);
+    const aut = E.naut, autDans = b.dans.length - b.nin;      // (comptés sur TOUS les points qu'on devrait voir : un point sans aucun bord près de lui compte contre)
+    const colle = colleDe(b);
+    const acc = colle && !su ? autoAccord(v, z, R, T, R0, T0, b) : null;      // (en cherchant : les autres pièces prouvent-elles quelque chose ?)
+    const surs = su ? autDans >= 12 && autDans >= AUTO.partAutres * aut : !!acc && acc.sur;
+    const oe = S.vue.oeil, seule = colle ? autoFlou(b.dans.filter(o => o.ref), R, T, ici, 1, oe) : 9, flou = colle ? (surs ? Math.min(seule, autoFlou(b.dans, R, T, ici, 1, oe)) : seule) : 9;
+    const bon = colle && flou < 0.02;
+    if (a.etat === "cherche") a.glisseur = colle && !bon ? (a.glisseur || 0) + 1 : 0;      // (tout colle, mais rien ne retient la pièce le long d'elle-même : il faut en montrer un bout)
+    return {z, R, T, bon, colle, nvu: E.nref, nin: b.nin, rms: b.rms, nar: b.nar, dans: b.dans, flou, aut, autDans, caches: E.caches, gros, seule, acc};
+  }
+  const autoBougeVu = (v, R1, T1, R2, T2) => {            // (de combien la pièce repère bouge EN TRAVERS du regard, d'une pose à l'autre)
+    const o = S.vue.oeil; let m = 0;
+    for (const P of v.auto.coinsM){
+      const A = rot3(R1, P), B = rot3(R2, P), r = [A[0] + T1[0] - o[0], A[1] + T1[1] - o[1], A[2] + T1[2] - o[2]], l = Math.hypot(r[0], r[1], r[2]) || 1;
+      const d = [B[0] + T2[0] - A[0] - T1[0], B[1] + T2[1] - A[1] - T1[1], B[2] + T2[2] - A[2] - T1[2]], k = (d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) / l;
+      m = Math.max(m, Math.hypot(d[0] - k * r[0] / l, d[1] - k * r[1] / l, d[2] - k * r[2] / l));
+    }
+    return m;
+  };
+  const autoBouge = (v, R1, T1, R2, T2) => { let m = 0; for (const P of v.auto.coinsM){ const A = rot3(R1, P), B = rot3(R2, P); m = Math.max(m, Math.hypot(A[0] + T1[0] - B[0] - T2[0], A[1] + T1[1] - B[1] - T2[1], A[2] + T1[2] - B[2] - T2[2])); } return m; };
+  /* CE QU'ON SAIT DE LA POSE S'ADDITIONNE d'un endroit à l'autre (a.su : une matrice d'information 6 x 6 ; a.vues : les endroits).
+     Une seule vue place bien l'assemblage en travers du regard, mal en profondeur, et une pièce mince presque pas en rotation
+     sur elle-même ; ce qu'une vue ne dit pas, une autre le dit. Chaque NOUVEL endroit (10° de plus autour de la pièce, ou bien
+     plus près) ajoute ce qu'il voit ; revenir au même endroit n'ajoute rien (les mêmes points se trompent de la même façon). Et
+     chaque image est comptée 16 fois moins sûre que ses points ne le disent (des points voisins se trompent ensemble : c'est ce
+     qui fait une précision affichée honnête - elle doit rester au-dessus de l'écart réel). */
+  function autoInfo(r){ const H = autoEq(r.dans, r.R, r.T, 1, true, null, true, null, S.vue.avant).H; return H.map(x => x * AUTO.compte); }
+  function autoDesaccord(v, r, lib){                      // de combien de pixels la pièce repère bouge, là où on la voit, entre la pose tenue (r) et la pose libre (lib)
+    const o = S.vue.oeil, f = S.vue.P[5] * S.cssH / 2; let m = 0;
+    for (const s of lib.E){
+      if (!s.ref) continue;
+      const A = rot3(r.R, s.P), B = rot3(lib.R, s.P), q = [A[0] + r.T[0] - o[0], A[1] + r.T[1] - o[1], A[2] + r.T[2] - o[2]], l = Math.hypot(q[0], q[1], q[2]) || 1;
+      const d = [B[0] + lib.T[0] - A[0] - r.T[0], B[1] + lib.T[1] - A[1] - r.T[1], B[2] + lib.T[2] - A[2] - r.T[2]], k = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / l;
+      m = Math.max(m, Math.hypot(d[0] - k * q[0] / l, d[1] - k * q[1] / l, d[2] - k * q[2] / l) / l * f);
+    }
+    return m;
+  }
+  function autoFerme(v, L){                               // de ce qu'on sait, ne garder que ce qui est tenu FERME : les directions 100 fois moins sûres que la plus sûre sont lâchées (à 2 %)
+    let bras = 0.3; for (const q of v.boite){ const X = mdl(v, q); bras = Math.max(bras, Math.hypot(X[0], X[1], X[2])); }
+    const Ls = L.slice(); for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) Ls[i * 6 + j] /= (i < 3 ? bras : 1) * (j < 3 ? bras : 1);
+    const pr = autoPropres(Ls), haut = Math.max(...pr.val), out = new Array(36).fill(0);
+    for (let k = 0; k < 6; k++){
+      const val = Math.max(0, pr.val[k]) * (pr.val[k] < haut * AUTO.ferme ? 0.02 : 1) + haut * 1e-9;
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) out[i * 6 + j] += val * pr.vec[i * 6 + k] * pr.vec[j * 6 + k] * (i < 3 ? bras : 1) * (j < 3 ? bras : 1);
+    }
+    return out;
+  }
+  function autoSaut(L){                                   // le repère du téléphone a glissé : ce qu'on savait de la pose vaut moins (4 cm et 1° de flou en plus, dans tous les sens)
+    const C = inverse6(L); if (!C) return L.map(x => x * 0.01);
+    for (let i = 0; i < 6; i++) C[i * 6 + i] += (i < 3 ? 0.0003 : 0.0016) * AUTO.compte;
+    return inverse6(C) || L.map(x => x * 0.01);
+  }
+  function autoVue(r){                                    // d'où cette image regarde la pièce repère (son bout visé : celui que le contour met au milieu de l'écran)
+    const o = S.vue.oeil, q = rot3(r.R, S.verif.gab.acc), d = [o[0] - r.T[0] - q[0], o[1] - r.T[1] - q[1], o[2] - r.T[2] - q[2]], l = Math.hypot(d[0], d[1], d[2]) || 1;
+    return {dir: [d[0] / l, d[1] / l, d[2] / l], dist: l};
+  }
+  const autoEcart = (p, q) => Math.acos(Math.max(-1, Math.min(1, p.dir[0] * q.dir[0] + p.dir[1] * q.dir[1] + p.dir[2] * q.dir[2])));
+  /* la précision affichée (mm), pour tout l'assemblage : ce que les vues laissent flotter ; ce que l'optique du téléphone peut
+     fausser en profondeur tant qu'on n'a regardé que d'un endroit ; un tiers de degré de rotation qu'on ne garantit pas (compté
+     au coin de l'assemblage le plus loin du bout visé : sur un assemblage de 3 m, c'est 2 cm à l'autre bout ; et bien plus tant
+     que les endroits d'où on a regardé sont proches l'un de l'autre - essayé : 97 mm d'écart après un seul pas de côté) ; et 2 mm pour le
+     suivi du téléphone. Elle doit rester AU-DESSUS de l'écart réel : mieux vaut annoncer 25 mm et être à 5 que l'inverse. */
+  function autoPrecision(v){
+    const a = v.auto, inv = a.su && inverse6(a.su); if (!inv) return v.prec === null ? 99 : v.prec;
+    let pire = 0;
+    for (const b of v.boite){
+      const X = rot3(v.R, mdl(v, b)), J = [[0, X[2], -X[1], 1, 0, 0], [-X[2], 0, X[0], 0, 1, 0], [X[1], -X[0], 0, 0, 0, 1]]; let tr = 0;
+      for (const r of J) for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) tr += r[i] * inv[i * 6 + j] * r[j];
+      if (tr > pire) pire = tr;
+    }
+    let angle = a.angleAcquis || 0;                        // (acquis avant une reprise : ce qu'on savait reste, élargi de 4 cm et de 1° - c'est déjà dans « pire »)
+    for (let i = 0; i < a.vues.length; i++) for (let j = i + 1; j < a.vues.length; j++) angle = Math.max(angle, autoEcart(a.vues[i], a.vues[j]));
+    const dist = Math.min(...a.vues.map(q => q.dist)), optique = 0.004 * dist / Math.max(1, angle / 0.15);
+    let bras = 0; for (const b of v.boite){ const q = mdl(v, b); bras = Math.max(bras, Math.hypot(q[0] - v.gab.acc[0], q[1] - v.gab.acc[1], q[2] - v.gab.acc[2])); }
+    const tour = AUTO.tour * Math.max(1, 0.8 / Math.max(angle, 0.05)) * bras;      // (2 endroits à 10° l'un de l'autre : 5 fois plus ; à 45° et plus : le tiers de degré)
+    a.angle = angle; v.unEndroit = angle < DEUX;
+    return Math.sqrt(Math.max(0, pire) + optique * optique + tour * tour + 4e-6) * 1000;
+  }
+  /* LA CADENCE : une lecture toutes les 3 images en cherchant, toutes les 6 une fois placé - moins souvent si le téléphone met
+     longtemps à lire l'image (au plus le quart du temps y passe : l'image de la caméra ne doit pas saccader). Sauf quand ça
+     presse : en train d'accrocher (« Ne bougez plus… »), ou quand le placement ne colle plus (il faut le reprendre vite). */
+  const autoCadence = (a, base) => AUTO.cadence === false || (a.etat === "place" ? a.rate > 0 : a.stab > 0) ? base : Math.max(base, Math.min(20, Math.ceil((a.msMoy || 0) / 8)));
+  /* à chaque image de la séance (avant de dessiner) : chercher, ou tenir le placement */
+  function autoImage(v, vp, tm){
+    const a = v.auto; if (!a || v.mode !== "auto") return;
+    a.n++;
+    const vu = S.vue, Rc = vu.Rc; let tourne = 0;        // le téléphone tourne vite (rad/s) : l'image est floue, on attend
+    if (a.Rc){ const c = (Rc[0] * a.Rc[0] + Rc[1] * a.Rc[1] + Rc[2] * a.Rc[2] + Rc[3] * a.Rc[3] + Rc[4] * a.Rc[4] + Rc[5] * a.Rc[5] + Rc[6] * a.Rc[6] + Rc[7] * a.Rc[7] + Rc[8] * a.Rc[8] - 1) / 2; tourne = Math.acos(Math.max(-1, Math.min(1, c))) / Math.max(0.008, (tm - a.tRc) / 1000); }
+    a.Rc = Rc.slice(); a.tRc = tm;
+    const noter = r => { a.bilan = r && {nvu: r.nvu, nin: r.nin, rms: r.rms, nar: r.nar, flou: r.flou, bon: r.bon, aut: r.aut, autDans: r.autDans, seule: r.seule, acc: r.acc && [Math.round(r.acc.ici * 100), Math.round(r.acc.cote * 100), r.acc.sur]}; };
+    if (a.etat === "cherche"){
+      if (!a.cand){ const p = autoGabarit(v); v.R = p.R; v.T = p.T; verifMat(v); }
+      if (!S.camTex){                                    // pas d'image de la caméra : ce téléphone ne la donne pas (on le sait tout de suite), ou elle tarde (3 s)
+        a.sansCam = (a.sansCam || 0) + 1;
+        if (a.sansCam > (S.camDispo ? 90 : 8)){ v.mode = "points"; v.sansCam = true; verifDevant(); v.info = t("vAutoPasCam"); v.infoFin = performance.now() + 7000; majUI(); }
+        return;
+      }
+      a.sansCam = 0;
+      if (a.n % autoCadence(a, AUTO.tousCherche) || pts.size) return;
+      if (tourne > 0.30){ a.stab = 0; a.cand = null; return; }
+      const t0 = performance.now(), dep = a.cand || {R: v.R, T: v.T}, r = autoAligner(v, dep.R, dep.T, vp, a.cand ? "serre" : true, null);      // (d'une pose déjà bonne : on vérifie qu'elle tient, à 5 pixels près - chercher plus large la ferait repartir vers un bord voisin)
+      a.ms = performance.now() - t0; a.msMoy = a.msMoy ? a.msMoy * 0.7 + a.ms * 0.3 : a.ms; noter(r);
+      const sensPret = a.sensOk || tm - a.debut > 2500;    // (le sens de l'image : vu, ou à défaut celui de la dernière fois)
+      if (!r || !r.bon || !sensPret){ a.stab = 0; a.cand = null; return; }
+      if (a.cand && autoBougeVu(v, a.cand.R, a.cand.T, r.R, r.T) > Math.max(0.004, 3 * r.flou)) a.stab = 0;      // (pas d'accord avec l'image d'avant - en travers du regard : la profondeur, elle, flotte encore)
+      a.stab++; a.cand = r; v.R = r.R; v.T = r.T; verifMat(v);       // (le contour saute sur la vraie pièce et verdit)
+      if (a.stab < AUTO.bon) return;
+      // ACCROCHÉ : l'assemblage apparaît. Reste à le CONFIRMER d'un autre endroit (un pas de côté) : une seule vue peut se tromper
+      // de profondeur, ou accrocher des arêtes voisines toutes pareilles ; ce qui tient encore vu d'ailleurs est juste.
+      a.etat = "place"; a.su = autoInfo(r); a.vues = [autoVue(r)]; a.rate = 0; a.sain = true; a.cand = null; a.confirme = false;
+      v.prec = autoPrecision(v); v.depuis = tm; S.veutAncre = true; vibrer(14); majUI();
+      return;
+    }
+    // PLACÉ : tant que la pièce repère est dans l'image, le placement est tenu sur ce qu'on voit
+    if (!S.camTex || a.n % autoCadence(a, AUTO.tousPlace) || pts.size || tourne > 0.35) return;
+    const t0 = performance.now(), perdu = a.rate >= 4;
+    // ce qu'on sait déjà retient la pose : au plus comme 6 vues contre celle-ci. Moins (essayé : 3), une seule image prise de biais -
+    // la pièce repère vue presque par le bout - emmène tout l'assemblage : 2 mm d'écart devenaient 24 puis 42 mm en 2 lectures ;
+    // à 6, l'écart reste sous 12 mm tout le tour. Pas plus : le suivi du téléphone glisse un peu, il faut pouvoir le suivre.
+    // 4 images de suite qui ne collent plus : le suivi a glissé pour de bon. On cherche alors plus large, et ce qu'on savait ne
+    // retient presque plus (il a pu bouger de 4 cm et de 1° dans tous les sens : voir autoSaut) : juste assez pour tenir ce que l'image
+    // ne dit pas (le long d'une pièce longue) ; et la profondeur se reprend à la taille de la pièce à l'écran, comme au premier accrochage.
+    const acquis = perdu ? autoSaut(a.su) : a.su, Rl = v.R, Tl = v.T;
+    const su = {L: acquis.map(x => x * Math.min(1, AUTO.retenu / a.vues.length) / AUTO.compte), R: v.R, T: v.T, libre: perdu};
+    const r = autoAligner(v, v.R, v.T, vp, perdu, su);
+    a.ms = performance.now() - t0; a.msMoy = a.msMoy ? a.msMoy * 0.7 + a.ms * 0.3 : a.ms; noter(r);
+    if (!r || r.nvu < 20) return;                          // (la pièce repère n'est pas dans l'image : le suivi du téléphone tient le placement)
+    // repris après un glissement : si ce qu'on voit tient la pose à lui seul (bon), ou si elle a peu bougé (6 cm : ce que l'image ne dit
+    // pas est resté à peu près juste). Sinon on attend ; après 3 secondes sans y arriver, on ne montre plus un assemblage peut-être
+    // mal placé : le contour blanc revient, il suffit de viser la pièce repère de nouveau.
+    const ok = perdu ? (r.bon || (r.colle && autoBouge(v, v.R, v.T, r.R, r.T) < 0.06)) : r.colle;
+    if (!a.confirme && (perdu || !ok && a.rate >= 3)){ autoDebut(v); return; }      // (pas encore confirmé et ça ne tient pas : ce n'était pas ça, on cherche de nouveau)
+    if (!ok){
+      a.rate++; if (a.rate === 2) majUI();                // (2 lectures de suite qui ne collent plus : la précision affichée se grise - on ne l'annonce plus pour sûre)
+      if (a.rate >= 8 && a.sain){ a.sain = false; majUI(); }
+      if (a.rate >= 16){ a.reparti = (a.reparti || 0) + 1; const n = a.reparti; autoDebut(v); v.auto.reparti = n; v.info = t("vAutoReparti"); v.infoFin = tm + 5000; vibrer(30); }
+      return;
+    }
+    v.R = r.R; v.T = r.T; verifMat(v);
+    const c = autoVue(r);
+    if (perdu){ const H = autoInfo(r); a.su = acquis.map((x, i) => x + H[i]); a.angleAcquis = Math.max(a.angleAcquis || 0, a.angle || 0); a.vues = [c]; a.glisse = (a.glisse || 0) + 1; }
+    else if (a.vues.every(q => autoEcart(q, c) > 0.17 || Math.abs(q.dist - c.dist) > 0.3 * c.dist)){      // un nouvel endroit
+      const tourne = a.vues.every(q => autoEcart(q, c) > 0.17);      // (vu d'un autre CÔTÉ, pas seulement de plus près : c'est ça qui confirme)
+      // CE QU'ON VOIT D'ICI EST-IL D'ACCORD AVEC CE QU'ON SAVAIT ? On aligne une fois de plus, librement (sans l'acquis). Si la pièce
+      // repère s'en va de plus d'un pixel et demi, les 2 endroits se contredisent : le premier se croyait sûr de ce qu'il ne voyait
+      // pas (une pièce mince vue de côté peut pencher vers soi sans que rien ne bouge à l'écran - essayé : un poteau « confirmé »
+      // à 145 mm de sa place). Alors on ne garde de l'acquis que ce qu'il tenait ferme (autoFerme), on ne compte pas cet endroit, on
+      // ne confirme pas : la lecture suivante laisse l'image d'ici décider du reste, et on repose la question.
+      // (Seulement pour CONFIRMER, et « serré » - à 5 pixels : cherché plus large, l'alignement libre part lui-même vers un bord voisin
+      // et crie à la contradiction ; essayé pendant tout le tour : l'acquis fondait, 4 mm d'écart devenaient 45.)
+      const lib = tourne && !a.confirme ? autoEtapes(v, r.z, r.R, r.T, Rl, Tl, ETAPES_SERREES) : null, des = lib ? autoDesaccord(v, r, lib) : 0;
+      a.des = des;
+      if (des > AUTO.desaccord){
+        a.su = autoFerme(v, a.su); a.conflit = (a.conflit || 0) + 1;
+        if (!a.confirme && a.conflit >= 10){ autoDebut(v); return; }      // (jamais d'accord : ce n'était pas ça, on cherche de nouveau)
+      } else {
+        const H = autoInfo(r); for (let i = 0; i < 36; i++) a.su[i] += H[i];
+        a.vues.push(c);
+        if (tourne && !a.confirme){ a.confirme = true; garder("camSens", S.camSens ? "1" : "0"); vibrer([16, 60, 22]); majUI(); }      // PLACÉ : vu de 2 côtés, et les 2 sont d'accord
+      }
+    }
+    const doute = a.rate >= 2; a.rate = 0; if (!a.sain || doute){ a.sain = true; majUI(); }
+    const pr = autoPrecision(v); if (Math.abs(pr - v.prec) > 0.5){ v.prec = pr; verifUI(); }
+  }
+  /* les gestes sur le gabarit : 1 doigt le tourne, 2 doigts l'agrandissent, le font pivoter et le déplacent */
+  function autoGeste(e, quoi){
+    const v = S.verif, g = v.gab;
+    if (quoi === "bas"){ try { geste.setPointerCapture(e.pointerId); } catch (err) { /* rien */ } pts.set(e.pointerId, {x: e.clientX, y: e.clientY}); return; }
+    const d = pts.get(e.pointerId); if (!d) return;
+    if (quoi === "leve"){ pts.delete(e.pointerId); return; }
+    const P = [...pts.values()], av = P.map(p => ({x: p.x, y: p.y})); d.x = e.clientX; d.y = e.clientY;
+    if (P.length === 1){
+      const k = Math.PI / 320, ry = (P[0].x - av[0].x) * k, rx = (P[0].y - av[0].y) * k;
+      g.R = mul3(expRot([rx, ry, 0]), g.R);
+    } else if (P.length >= 2){
+      const l0 = Math.hypot(av[1].x - av[0].x, av[1].y - av[0].y) || 1, l1 = Math.hypot(P[1].x - P[0].x, P[1].y - P[0].y) || 1;
+      let da = Math.atan2(P[1].y - P[0].y, P[1].x - P[0].x) - Math.atan2(av[1].y - av[0].y, av[1].x - av[0].x);
+      while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+      g.R = mul3(expRot([0, 0, -da]), g.R); g.D = Math.max(0.25, Math.min(9, g.D * l0 / l1));
+      g.x += (P[0].x + P[1].x - av[0].x - av[1].x) / 2; g.y += (P[0].y + P[1].y - av[0].y - av[1].y) / 2;
+    }
+    if (v.auto){ v.auto.stab = 0; v.auto.cand = null; v.auto.sens = null; v.auto.touche = true; }
+  }
+  RA.autoMesure = (R, T) => {                             // (essais : les bords trouvés autour d'une pose donnée, point par point)
+    const v = S.verif, z = autoZone(v, R, T); if (!z || !S.camTex) return null;
+    autoLire(v, z, R, T, {x: 0, y: 0, width: S.vpL, height: S.vpH});
+    const E = autoPoints(v, z, R, T, R, T, 14, AUTO.autres); autoBords(E, z, 1, 5); autoUnique(E);
+    return {z, px: Array.from(pxA.slice(0, z.fw * z.fh * 4)), E: E.map(s => ({x: s.x, y: s.y, nx: -s.ty, ny: s.tx, ie: s.ie, ref: s.ref, C: s.C.map(c => [c.d, c.f])}))};
+  };
+  RA.autoValleeOu = (Rv, Tv) => {                         // (essais : où est la vraie pose, dans les directions de la pièce repère, vue de la pose en cours ?)
+    const v = S.verif, z = autoZone(v, v.R, v.T); if (!z) return null;
+    autoLire(v, z, v.R, v.T, {x: 0, y: 0, width: S.vpL, height: S.vpH});
+    const r = autoEtapes(v, z, v.R, v.T, v.R, v.T, ETAPES_FINES); if (!r) return null;
+    const b = autoBilan(r.L, r.R, r.T), dansRef = b.dans.filter(o => o.ref), F = autoFaibles(v, dansRef, r.R, r.T);
+    let bras = 0.3; for (const q of v.boite){ const X = mdl(v, q); bras = Math.max(bras, Math.hypot(X[0], X[1], X[2])); }
+    const D = mul3(Rv, [r.R[0], r.R[3], r.R[6], r.R[1], r.R[4], r.R[7], r.R[2], r.R[5], r.R[8]]), an = Math.acos(Math.max(-1, Math.min(1, (D[0] + D[4] + D[8] - 1) / 2))), k = an < 1e-9 ? 0.5 : an / (2 * Math.sin(an));
+    const y = [(D[7] - D[5]) * k * bras, (D[2] - D[6]) * k * bras, (D[3] - D[1]) * k * bras, Tv[0] - r.T[0], Tv[1] - r.T[1], Tv[2] - r.T[2]];
+    return {bras, n: dansRef.length, acc: autoAccord(v, z, r.R, r.T, v.R, v.T, b), dirs: F.map(f => ({sens: Math.round(f.sens), pas: Math.round(Math.min(AUTO.valleePas, 1.5 / Math.max(f.sens, 1e-9)) * 1000),
+      vrai: Math.round((f.w[0] * bras * y[0] + f.w[1] * bras * y[1] + f.w[2] * bras * y[2] + f.d[0] * y[3] + f.d[1] * y[4] + f.d[2] * y[5]) * 1000)}))};
+  };
+  RA.autoBassin = (poses, large) => {                          // (essais : d'où l'alignement retombe-t-il sur la vraie place ?)
+    const v = S.verif, vp = {x: 0, y: 0, width: S.vpL, height: S.vpH}, a = v.auto, etat = a.etat; a.etat = "essai";
+    const out = poses.map(p => { const r = autoAligner(v, p.R, p.T, vp, large !== false, null); return r ? {err: autoBouge(v, r.R, r.T, RA.vrai.R, RA.vrai.T), dep: autoBouge(v, p.R, p.T, RA.vrai.R, RA.vrai.T), bon: r.bon, colle: r.colle, nin: r.nin, nvu: r.nvu, autDans: r.autDans, aut: r.aut, flou: r.flou, gros: r.gros} : null; });
+    a.etat = etat; return out;
+  };
+  function autoPreparer(v){
+    const V = regard(oeil(CAM), CAM.T, [0, 0, 1]);        // le gabarit est tourné comme on regardait la pièce dans le modèle
+    const Pm = v.p.coins.map(q => mdl(v, q)), cm = centre(Pm), r = Math.max(...Pm.map(q => Math.hypot(q[0] - cm[0], q[1] - cm[1], q[2] - cm[2])));
+    v.mode = "auto"; v.sansCam = false; v.auto = null; v.lotRepF = null;
+    const long = r > 0.44;                                // (au-delà de 88 cm, la pièce ne tient plus en travers de l'écran à 1,8 m : on vise un de ses bouts)
+    v.gab = {R: [V[0], V[4], V[8], V[1], V[5], V[9], V[2], V[6], V[10]], D: 0, x: 0, y: 0, long, rayon: r, acc: long ? v.acc : cm};
+  }
   function verifUI(){
-    const v = S.verif, place = !!v && v.prec !== null, bas = $("raBas");
-    for (const id of ["raTraits", "raDefaire", "raOk", "raKo"]) $(id).hidden = !v;
+    const v = S.verif, place = !!v && v.prec !== null, bas = $("raBas"), auto = !!v && v.mode === "auto";
+    for (const id of ["raContour", "raDefaire", "raOk", "raKo", "raMode"]) $(id).hidden = !v;
+    $("raTransp").hidden = !place;
     $("raReposerT").textContent = t(v ? "vRecommencer" : "raReposer");
     if (!v){ puce.hidden = true; $("raPas").hidden = true; ptsBoite.textContent = ""; mire.hidden = true; loupe.hidden = true; }
     else {
-      $("raReposer").hidden = !v.obs.length; $("raDefaire").hidden = !v.obs.length; $("raTraits").hidden = !place; $("raOk").hidden = $("raKo").hidden = !place;
-      $("raTraitsT").textContent = t(v.traits ? "vPlein" : "vTraits"); $("raTraits").classList.toggle("on", !!v.traits);
-      const pas = $("raPas"), fl = pas.querySelector("svg"); pas.hidden = place;      // l'avancement : 2 coins, un autre endroit, 2 coins
+      const sur = place && !(auto && v.auto && !v.auto.confirme);      // (placement automatique : la précision et le verdict viennent une fois confirmé d'un 2e endroit)
+      $("raReposer").hidden = auto ? !place : !v.obs.length; $("raDefaire").hidden = auto || !v.obs.length; $("raContour").hidden = !place; $("raOk").hidden = $("raKo").hidden = !sur;
+      $("raMode").hidden = place || !!v.obs.length || !!v.sansCam;        // (le choix de la façon de placer : tant que rien n'est montré)
+      $("raModeT").textContent = t(auto ? "vPoints" : "vAutoB"); $("raMode").classList.toggle("versAuto", !auto);
+      $("raContour").classList.toggle("on", v.contour);
+      if (+$("raTranspR").value !== v.transp) $("raTranspR").value = v.transp;
+      $("raTranspV").textContent = v.transp + " %";
+      const pas = $("raPas"), fl = pas.querySelector("svg"); pas.hidden = place || auto;      // l'avancement : 2 coins, un autre endroit, 2 coins
       pas.querySelectorAll("i").forEach((e, i) => e.classList.toggle("on", i < v.nb));
       fl.classList.toggle("on", v.nb >= 2 && !v.unEndroit); fl.classList.toggle("afaire", v.nb >= 2 && v.unEndroit);
-      puce.hidden = !place;
-      if (place){ const mm = v.prec < 10 ? Math.round(v.prec) : Math.round(v.prec / 5) * 5; $("raEcartT").textContent = "± " + mm + " mm"; puce.className = "raEcart" + (v.prec <= 6 ? " bon" : v.prec <= 20 ? " moyen" : " faible"); }
+      puce.hidden = !sur;
+      if (sur){ const mm = v.prec < 10 ? Math.round(v.prec) : Math.round(v.prec / 5) * 5; $("raEcartT").textContent = "± " + mm + " mm"; puce.className = "raEcart" + (v.prec <= 6 ? " bon" : v.prec <= 20 ? " moyen" : " faible") + (auto && v.auto && v.auto.rate >= 2 ? " doute" : ""); }
     }
-    bas.hidden = ![...bas.children].some(b => !b.hidden); $("raVerdict").hidden = !place;
+    bas.hidden = ![...bas.children].some(b => !b.hidden); $("raVerdict").hidden = !place || (!!v && v.mode === "auto" && !!v.auto && !v.auto.confirme);
   }
   function verifMessage(){
     const v = S.verif;
     if (v.info && performance.now() < v.infoFin) return dire(null, v.info);
     if (v.pris !== null) return dire("vGlisser");
+    if (v.mode === "auto"){
+      const a = v.auto;
+      if (v.prec === null){
+        const dt = a ? performance.now() - a.debut : 0;
+        return dire(a && a.stab ? "vAutoTient" : a && a.glisseur >= 6 ? "vAutoBout" : dt > 25000 ? "vAutoLong" : a && !a.touche && dt > 9000 && dt < 17000 ? "vAutoAide" : "vAuto");
+      }
+      return dire(a && !a.confirme ? "vAutoPas" : a && !a.sain ? "vAutoPerdu" : v.unEndroit || (v.prec > 30 && !(a && a.angle >= 0.7)) ? "vAutoPlace" : "vAutoPlace2");      // (« Faites le tour » tant que ça peut encore s'améliorer : moins de 3 cm, ou 40° de tour déjà faits)
+    }
     if (v.prec === null){
       if (!v.nb) return dire("vMontrer");
       const reste = Math.max(0, 4 - v.nb);
@@ -3368,7 +4534,8 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
   /* gestes : on prend le point orange le plus proche du doigt ; la mire est au-dessus du doigt, pour voir le coin */
   const HAUT = 68;
   function verifBas(e){
-    const v = S.verif; if (!S.vue || v.pris !== null || pts.size) return;
+    const v = S.verif; if (v.mode === "auto" && v.prec === null) return autoGeste(e, "bas");
+    if (!S.vue || v.pris !== null || pts.size) return;
     try { geste.setPointerCapture(e.pointerId); } catch (err) { /* rien */ }
     pts.set(e.pointerId, {x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, bouge: false});
     let best = null, db = 46;
@@ -3383,7 +4550,8 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     }
   }
   function verifBouge(e){
-    const v = S.verif, d = pts.get(e.pointerId); if (!d || !S.vue) return;
+    const v = S.verif; if (v.mode === "auto" && v.prec === null) return autoGeste(e, "bouge");
+    const d = pts.get(e.pointerId); if (!d || !S.vue) return;
     d.x = e.clientX; d.y = e.clientY; if (Math.hypot(d.x - d.x0, d.y - d.y0) > 9) d.bouge = true;
     const g = v.pris; if (!g || g.id !== e.pointerId || !d.bouge) return;
     g.decal = Math.min(HAUT, g.decal + 6);                                       // la mire monte au-dessus du doigt, en douceur
@@ -3415,7 +4583,8 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     }
   }
   function verifLeve(e, annule){
-    const v = S.verif, d = pts.get(e.pointerId); pts.delete(e.pointerId); if (!d) return;
+    const v = S.verif; if (v.mode === "auto" && v.prec === null) return autoGeste(e, "leve");
+    const d = pts.get(e.pointerId); pts.delete(e.pointerId); if (!d || d.x0 === undefined) return;
     const g = v.pris;
     if (g && g.id === e.pointerId){
       v.pris = null;
@@ -3456,23 +4625,37 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     const v = S.verif; if (!sansPoints) verifSuivre(v);
     const M = mul(PV, v.M), L = [0.3, -0.5, 0.8], place = v.prec !== null;
     const fondu = Math.min(1, (performance.now() - (v.depuis || 0)) / 380);
-    for (const o of v.faces) o.a = 0.16 * fondu;
-    v.lotAr.al = fondu;
+    const opa = (1 - v.transp / 100) * fondu, contour = v.contour || opa < 0.08;       // (tout transparent : le contour reste, sinon on ne voit plus rien)
+    const faces = v.lotsC.map(o => o.face), traits = v.lotsC.map(o => o.trait);
+    for (const o of faces) o.a = opa;
+    for (const o of traits) o.al = fondu;
     larg = larg || S.vpL || 1000; haut = haut || S.vpH || 2000;
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); melange(false);
     if (place){                                          // l'assemblage : une fois placé (avant, la pièce repère seule)
       gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
-      gl.colorMask(false, false, false, false); passe(M, v.faces, L, false); gl.colorMask(true, true, true, true);   // la profondeur d'abord : les traits cachés restent cachés
+      gl.colorMask(false, false, false, false); passe(M, faces, L, false); gl.colorMask(true, true, true, true);   // la profondeur d'abord : les faces et les traits cachés restent cachés
       melange(true); gl.depthMask(false);
-      if (!v.traits) passe(M, v.faces, L, false);
+      if (opa > 0.02) passe(M, faces, L, false);           // chaque pièce dans sa couleur, plus ou moins transparente
       gl.disable(gl.POLYGON_OFFSET_FILL);
-      traitsEpais(M, [v.lotAr], larg, haut, false);
+      if (contour) traitsEpais(M, traits, larg, haut, false);
       gl.depthMask(true);
     }
-    melange(true); gl.disable(gl.DEPTH_TEST);
-    traitsEpais(M, v.lotSel ? [v.lotRep, v.lotSel] : [v.lotRep], larg, haut, !place || !!v.lotSel);
-    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); melange(false);
+    if (v.mode === "auto" && !place && v.lotRepF){
+      const k = v.auto ? Math.min(1, v.auto.stab / AUTO.bon) : 0, col = [1 - 0.63 * k, 1 - 0.18 * k, 1 - 0.46 * k];
+      v.lotRep.col = col; v.lotRepF.col = col;
+      gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
+      gl.colorMask(false, false, false, false); passe(M, [v.lotRepF], L, false); gl.colorMask(true, true, true, true);
+      melange(true); gl.depthMask(false); passe(M, [v.lotRepF], L, false); gl.disable(gl.POLYGON_OFFSET_FILL);
+      traitsEpais(M, [v.lotRep], larg, haut, true);
+      gl.depthMask(true); gl.depthFunc(gl.LESS); melange(false);
+    } else {
+      if (v.mode === "auto") v.lotRep.col = [1, 1, 1];
+      melange(true); gl.disable(gl.DEPTH_TEST);
+      traitsEpais(M, v.lotSel ? [v.lotRep, v.lotSel] : [v.lotRep], larg, haut, !place || !!v.lotSel);
+      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); melange(false);
+    }
     if (sansPoints) return;
+    if (v.mode === "auto"){ for (const e of v.pts) e.hidden = true; mire.hidden = true; return; }      // (pas de points orange : c'est l'image qui place)
     const E = v.coins.map((q, i) => ({i, s: ecran(monde(v, q))})).filter(o => o.s).sort((a, b) => a.s[2] - b.s[2]), garde = [];
     for (const e of v.pts) e._vu = false;
     for (const o of E){                                  // 2 coins l'un sur l'autre à l'écran : on garde le plus proche de l'œil
@@ -3504,11 +4687,16 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     gl.disable(gl.SCISSOR_TEST); gl.viewport(vp.x, vp.y, vp.width, vp.height);
   }
   function dessinerCamera(Mq){                           // l'image de la caméra, plein cadre (matrice de zoom Mq)
-    if (!PG.cam) PG.cam = prog(`attribute vec3 p;uniform mat4 M;varying vec2 uv;void main(){uv=p.xy*.5+.5;gl_Position=M*vec4(p.xy,0.,1.);}`,
-                               `precision mediump float;uniform sampler2D T;varying vec2 uv;void main(){gl_FragColor=vec4(texture2D(T,uv).rgb,1.);}`);
+    if (!PG.cam) PG.cam = prog(`attribute vec3 p;uniform mat4 M;uniform float f;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,mix(p.y*.5+.5,.5-p.y*.5,f));gl_Position=M*vec4(p.xy,0.,1.);}`,
+                               `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D T;varying vec2 uv;void main(){gl_FragColor=vec4(texture2D(T,uv).rgb,1.);}`);
     if (!quad) quad = tampon([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0]);
     gl.useProgram(PG.cam); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
-    gl.uniformMatrix4fv(gl.getUniformLocation(PG.cam, "M"), false, Mq);
+    gl.uniformMatrix4fv(gl.getUniformLocation(PG.cam, "M"), false, Mq); gl.uniform1f(gl.getUniformLocation(PG.cam, "f"), S.camSens ? 1 : 0);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.camTex); gl.uniform1i(gl.getUniformLocation(PG.cam, "T"), 0);
     attrib(PG.cam, "p", quad); gl.drawArrays(gl.TRIANGLES, 0, 6);
     gl.bindTexture(gl.TEXTURE_2D, null); gl.enable(gl.DEPTH_TEST);
@@ -3532,7 +4720,8 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     if (RA.session) RA.session.end().catch(() => {});
   }
   function verifFermer(v){
-    libererLots([v.lotRep, v.lotAr]); if (v.lotSel) libererLots([v.lotSel]);
+    libererLots([v.lotRep]); if (v.lotSel) libererLots([v.lotSel]); if (v.lotRepF) libererLots([v.lotRepF]);
+    libererLots(v.lotsC.map(o => o.face)); libererLots(v.lotsC.map(o => o.trait));
     ptsBoite.textContent = ""; mire.hidden = true; loupe.hidden = true; puce.hidden = true;
   }
   /* le résultat : « Conforme » ou « À corriger », gardé sur le téléphone, avec la photo à envoyer au bureau */
@@ -3566,7 +4755,8 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     $("vfFermer").onclick = () => { E.hidden = true; };
     E.hidden = false;
   }
-  $("raTraits").onclick = () => { if (S.verif){ S.verif.traits = !S.verif.traits; majUI(); } };
+  $("raContour").onclick = () => { const v = S.verif; if (!v) return; v.contour = !v.contour; garder("vContour", v.contour ? "1" : "0"); majUI(); };
+  $("raTranspR").oninput = e => { const v = S.verif; if (!v) return; v.transp = Math.max(0, Math.min(100, +e.target.value || 0)); garder("vTransp", String(v.transp)); $("raTranspV").textContent = v.transp + " %"; };
   $("raDefaire").onclick = () => {
     const v = S.verif; if (!v || !v.obs.length) return;
     v.obs.pop(); v.info = null;
@@ -3574,6 +4764,7 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     if (v.obs.length) verifResoudre(v, v.obs, true);
     v.prec = verifPrecision(v); majUI();
   };
+  $("raMode").onclick = () => { const v = S.verif; if (!v || v.prec !== null || v.obs.length || !S.vue) return; v.mode = v.mode === "auto" ? "points" : "auto"; pts.clear(); verifDevant(); };
   $("raOk").onclick = () => { if (S.verif) S.verif.capture = "ok"; };
   $("raKo").onclick = () => { if (S.verif) S.verif.capture = "ko"; };
   /* le bouton « Vérifier » : on choisit la pièce repère sur le modèle (une pièce à coins nets), puis la caméra s'ouvre */
