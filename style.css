@@ -333,4 +333,11 @@ select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var
 #raMode .auto{display:none} #raMode.versAuto .auto{display:block} #raMode.versAuto .pts{display:none}
 #raMode .pts circle{fill:currentColor;stroke:none}
 .raEcart.doute{opacity:.42}
-/* SMJ 3D 1.0.75 */
+/* « Vérifier » v1.0.76 : le bouton « Verrouiller » (Jean-Julien 2026-12-24 : « je veux simplement cliquer sur un bouton lock, pas me déplacer d'un pas ») */
+.raVerdict button.verrou{background:var(--accent);border-color:#f3a86e;color:var(--accent-ink);font-size:17.5px;min-height:60px}
+.raVerdict button.verrou svg{width:24px;height:24px;stroke-width:2.1}
+/* les 9 premières secondes d'une séance, Chrome affiche son message « Faites glisser… pour quitter le plein écran » en bas : les boutons se tiennent au-dessus, puis redescendent */
+.raPied{transition:bottom .35s ease}
+.raPied.debut{bottom:calc(132px + env(safe-area-inset-bottom,0px))}
+@media (prefers-reduced-motion:reduce){.raPied{transition:none}}
+/* SMJ 3D 1.0.76 */

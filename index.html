@@ -119,7 +119,7 @@
       </label>
       <p class="note" data-t="noteTerminees">Une job marquée « Terminée » est supprimée du téléphone 7 jours plus tard.</p>
       <p class="note" data-t="notePrive">SMJ 3D ne demande aucun compte et n'envoie rien sur Internet : les jobs restent sur ce téléphone.</p>
-      <p class="note petitTexte" id="version">Version 1.0.75</p>
+      <p class="note petitTexte" id="version">Version 1.0.76</p>
     </main>
   </section>
 
@@ -151,12 +151,16 @@
       <label id="raTransp" class="raTransp" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c3.6 4.2 5.6 7 5.6 9.6a5.6 5.6 0 0 1-11.2 0c0-2.6 2-5.4 5.6-9.6z"/><path class="plein" d="M12 5.6v13.1a5.6 5.6 0 0 1-5.6-5.6c0-2.2 1.6-4.6 5.6-7.5z"/></svg><span data-t="vTransp">Transparence</span><input id="raTranspR" type="range" min="0" max="100" step="5" value="55"><b id="raTranspV">55 %</b></label>
       <div id="raBas" class="raBas" hidden>
         <button id="raReposer" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4.5v4h4"/></svg><span id="raReposerT">Reposer</span></button>
+        <button id="raDeverrou" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8 10.5V8a4 4 0 0 1 7.6-1.7M12 14.2v2.3"/></svg><span data-t="vDeverrou">Déverrouiller</span></button>
         <button id="raAligner" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M5 19L17 6M11.5 19a6.5 6.5 0 0 0-2-4.7"/></svg><span data-t="raAligner">Aligner</span></button>
         <button id="raMurs" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 4-8 4-8-4 8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/></svg><span data-t="raMurs">Dalles et murs</span></button>
         <button id="raNiveau" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h5v-4h5v-4h6"/></svg><span id="raNiveauT">Niveau</span></button>
         <button id="raMode" type="button" hidden><svg class="pts" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="5.5" r="2.8"/><circle cx="19" cy="8" r="2.8"/><circle cx="9.5" cy="19" r="2.8"/><path d="M8.4 6.1L15.6 7.4M16.8 10.6L11.7 16.4M8.4 15.8L6.1 8.7"/></svg><svg class="auto" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><path d="M8.5 9.5h7v5h-7z"/></svg><span id="raModeT">Avec des points</span></button>
         <button id="raContour" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zM12 12l8-4.5M12 12L4 7.5M12 12v9"/></svg><span data-t="vContour">Contour</span></button>
         <button id="raDefaire" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.5L4 11l4.5 4.5M4 11h10.5a5 5 0 0 1 0 10H12"/></svg><span data-t="vDefaire">Défaire</span></button>
+      </div>
+      <div id="raVerrouL" class="raVerdict" hidden>
+        <button id="raVerrou" type="button" class="verrou"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.2v2.3"/></svg><span data-t="vVerrou">Verrouiller</span></button>
       </div>
       <div id="raVerdict" class="raVerdict" hidden>
         <button id="raOk" type="button" class="ok" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-t="vOk">Conforme</span></button>
