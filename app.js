@@ -1,7 +1,7 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.70";
+const VERSION_APP = "1.0.71";
 
 /* ================================================================ langues */
 const TXT = {
@@ -39,11 +39,14 @@ const TXT = {
     raAligner1: "Aligner : touchez le plancher au pied d'un mur.", raAligner2: "Touchez un 2e point au pied du même mur.",
     raPerdu: "Repère perdu : bougez lentement le téléphone.",
     vBouton: "Vérifier", vChoisir: "Touchez la pièce repère : celle que vous montrerez sur l'acier.", vPasCoins: "Cette pièce n'a pas de coins nets. Choisissez un plat, un U ou une cornière.",
-    vMontrer: "Glissez chaque point orange sur le même coin de la vraie pièce.", vGlisser: "Le centre de la mire sur le coin, puis levez le doigt.",
-    vEncore: n => n > 1 ? `Encore ${n} coins à montrer.` : "Encore 1 coin à montrer.",
-    vPlace: "Placé. Faites le tour : chaque coin de plus rend la pose plus juste.", vAutreVue: "Montrez un coin à l'autre bout, ou le même coin d'un autre endroit.",
+    vMontrer: "Glissez un point orange sur le même coin de la vraie pièce.", vGlisser: "Le centre de la mire sur le coin, puis levez le doigt.",
+    vEncore: n => n === 3 ? "Bien. Un 2e point, sur un autre coin." : n > 1 ? `Encore ${n} coins.` : "Encore 1 coin.",
+    vPlace: "Placé. Faites le tour : si ça glisse, remettez un point sur son coin.", vAutreVue: "Montrez un coin à l'autre bout, ou le même coin d'un autre endroit.",
     vPrecision: "Précision", vTraits: "Traits seuls", vPlein: "Avec les faces", vDefaire: "Défaire", vOk: "Conforme", vKo: "À corriger",
-    vConforme: "CONFORME", vACorriger: "À CORRIGER", vEnvoyer: "Envoyer", vFermer: "Fermer"
+    vConforme: "CONFORME", vACorriger: "À CORRIGER", vEnvoyer: "Envoyer", vFermer: "Fermer",
+    vPas: n => "Faites un grand pas de côté, puis " + (n > 1 ? `montrez ${n} autres coins.` : n ? "montrez 1 autre coin." : "remettez un point sur son coin."),
+    vDIci: n => "D'ici, " + (n > 1 ? `montrez ${n} autres coins.` : n ? "montrez 1 autre coin." : "remettez un point sur son coin."),
+    vRecale: "Recalé sur ce coin.", vRecale2: "Recalé. Remettez un 2e point sur son coin, vu d'un autre endroit.", vRecommencer: "Recommencer", vAnnuler: "Annuler"
   },
   en: {
     reglages: "Settings", scanner: "Scan a QR code", ouvrirFichier: "Open a job file (.smj3d)",
@@ -79,11 +82,14 @@ const TXT = {
     raAligner1: "Align: tap the floor at the foot of a wall.", raAligner2: "Tap a 2nd point at the foot of the same wall.",
     raPerdu: "Tracking lost: move the phone slowly.",
     vBouton: "Check", vChoisir: "Tap the reference part: the one you will point out on the steel.", vPasCoins: "This part has no sharp corners. Choose a flat bar, a channel or an angle.",
-    vMontrer: "Drag each orange dot onto the same corner of the real part.", vGlisser: "Centre of the crosshair on the corner, then lift your finger.",
-    vEncore: n => n > 1 ? `${n} more corners to point out.` : "1 more corner to point out.",
-    vPlace: "Placed. Walk around: each extra corner makes the fit more accurate.", vAutreVue: "Point out a corner at the far end, or the same corner from another spot.",
+    vMontrer: "Drag an orange dot onto the same corner of the real part.", vGlisser: "Centre of the crosshair on the corner, then lift your finger.",
+    vEncore: n => n === 3 ? "Good. A 2nd dot, on another corner." : n > 1 ? `${n} more corners.` : "1 more corner.",
+    vPlace: "Placed. Walk around: if it slips, put a dot back on its corner.", vAutreVue: "Point out a corner at the far end, or the same corner from another spot.",
     vPrecision: "Accuracy", vTraits: "Lines only", vPlein: "With faces", vDefaire: "Undo", vOk: "Conforming", vKo: "To fix",
-    vConforme: "CONFORMING", vACorriger: "TO FIX", vEnvoyer: "Send", vFermer: "Close"
+    vConforme: "CONFORMING", vACorriger: "TO FIX", vEnvoyer: "Send", vFermer: "Close",
+    vPas: n => "Take a big step to the side, then " + (n > 1 ? `point out ${n} more corners.` : n ? "point out 1 more corner." : "put a dot back on its corner."),
+    vDIci: n => "From here, " + (n > 1 ? `point out ${n} more corners.` : n ? "point out 1 more corner." : "put a dot back on its corner."),
+    vRecale: "Re-locked on this corner.", vRecale2: "Re-locked. Put a 2nd dot back on its corner, from another spot.", vRecommencer: "Start over", vAnnuler: "Cancel"
   }
 };
 const reglage = (k, d) => { try { const v = localStorage.getItem("smj3d." + k); return v === null ? d : v; } catch (e) { return d; } };
@@ -2880,7 +2886,7 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
   }
 
   /* ---- messages et boutons */
-  function dire(cle, brut){ const x = brut || t(cle); if (msg.textContent !== x) msg.textContent = x; }
+  function dire(cle, brut){ const x = brut || t(cle); if (msg.textContent !== x){ msg.textContent = x; msg.classList.remove("neuf"); void msg.offsetWidth; msg.classList.add("neuf"); } }
   function majUI(){
     const pose = !!S.pose, vf = !!S.verif;
     $("raReposer").hidden = !pose; $("raAligner").hidden = !pose || vf;
@@ -2889,7 +2895,7 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     verifUI();
     $("raMurs").classList.toggle("on", !!S.reperes);
     $("raAligner").classList.toggle("on", !!S.aligner);
-    if (S.niveaux.length > 1) $("raNiveau").textContent = t("raNiveau") + " " + (S.iNiveau + 1) + "/" + S.niveaux.length;
+    if (S.niveaux.length > 1) $("raNiveauT").textContent = t("raNiveau") + " " + (S.iNiveau + 1) + "/" + S.niveaux.length;
   }
   function majMessage(){
     if (S.erreur) return dire(null, "⚠ " + S.erreur);
@@ -2909,7 +2915,7 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
       S.lacet = Math.atan2(-f[0], -f[2]);
     }
     S.pose = true; S.aligner = null; S.ancre = null; S.ancre0 = S.ancreM = null; S.veutAncre = true;
-    majUI();
+    vibrer(14); majUI();
   }
   function toucher(x, y){
     if (S.aligner){
@@ -3063,6 +3069,7 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
       s.addEventListener("end", fermer);
       s.addEventListener("select", () => { if (!s.domOverlayState) { if (!S.pose) poser(); } });   // (sans boutons à l'écran : toucher pose)
       RA.session = s;
+      $("raTitre").textContent = repere ? t("vBouton") + " · " + S.verif.nom : t("raBouton");
       racine.hidden = false; majUI(); majMessage();
       s.requestAnimationFrame(image);
     } catch (err) {
@@ -3084,6 +3091,7 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
      leurs rayons (moindres carrés, toutes les vues ensemble). Plus on montre de coins, et de plus d'endroits, plus
      c'est juste : la précision estimée est affichée en millimètres. Aucun code à coller, rien d'envoyé. */
   const KM = 0.001, COUL_V = [0.914, 0.541, 0.259];
+  const DEUX = 0.30;                                    // « deux endroits » : la pièce repère les voit sous 17° au moins
   const rot3 = (R, v) => [R[0] * v[0] + R[1] * v[1] + R[2] * v[2], R[3] * v[0] + R[4] * v[1] + R[5] * v[2], R[6] * v[0] + R[7] * v[1] + R[8] * v[2]];
   const mul3 = (A, B) => { const o = new Array(9); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) o[i * 3 + j] = A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j]; return o; };
   function expRot(w){                                   // rotation d'axe w, d'angle |w| (Rodrigues)
@@ -3183,6 +3191,7 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     }
     return e;
   }
+  function vibrer(p){ try { if (navigator.vibrate) navigator.vibrate(p); } catch (err) { /* rien */ } }
   const ptsBoite = $("raPts"), mire = $("raMire"), loupe = $("raLoupe"), puce = $("raEcart");
   function verifCreer(p){
     const coins = coinsNets(p), c = centre(coins);
@@ -3190,9 +3199,16 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     for (const q of piecesL) for (const k of q.coins) for (let i = 0; i < 3; i++){ mn[i] = Math.min(mn[i], k[i]); mx[i] = Math.max(mx[i], k[i]); }
     const boite = []; for (let i = 0; i < 8; i++) boite.push([i & 1 ? mx[0] : mn[0], i & 2 ? mx[1] : mn[1], i & 4 ? mx[2] : mn[2]]);
     const f = p.J.F[p.it[0]];
+    // l'ACCROCHE : le groupe de points orange qu'on met devant soi (une pièce longue : ceux d'un bout, pas son milieu sans points)
+    const Pm = coins.map(q => [(q[0] - c[0]) * KM, (q[1] - c[1]) * KM, (q[2] - c[2]) * KM]); let acc = [0, 0, 0];
+    if (Math.max(...Pm.map(q => Math.hypot(q[0], q[1], q[2]))) > 0.33){
+      let best = null;
+      for (const a of Pm){ const G = Pm.filter(b => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 0.35); if (!best || G.length > best.length) best = G; }
+      acc = [0, 1, 2].map(k => best.reduce((t0, q) => t0 + q[k], 0) / best.length);
+    }
     ptsBoite.textContent = "";
     const pts = coins.map((q, i) => { const e = document.createElement("div"); e.className = "raPt"; e.hidden = true; ptsBoite.append(e); return e; });
-    return {p, coins, c, boite, obs: [], R: null, T: null, M: null, pts, pris: null, traits: false, prec: null, nb: 0, info: null, infoFin: 0, capture: null, photo: null, verdict: null,
+    return {p, coins, c, boite, acc, lacet: 0, retour: false, unEndroit: true, ref: null, flou: false, obs: [], R: null, T: null, M: null, pts, pris: null, traits: false, prec: null, nb: 0, info: null, infoFin: 0, capture: null, photo: null, verdict: null,
             nom: p.nom, marque: f[4] || "", lotRep: Object.assign(lot({p: [], n: [], e: traitsDe([p])}, [1, 1, 1], 1), {lignes: true, al: 1}), lotSel: null,
             lotAr: Object.assign(lot({p: [], n: [], e: traitsDe(piecesL)}, COUL_V, 1), {lignes: true, al: 1}),
             faces: lots.map(o => Object.assign({}, o, {col: COUL_V, a: 0.16}))};
@@ -3203,19 +3219,39 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     v.M = [R[0] * k, R[3] * k, R[6] * k, 0, R[1] * k, R[4] * k, R[7] * k, 0, R[2] * k, R[5] * k, R[8] * k, 0, v.T[0] - c[0], v.T[1] - c[1], v.T[2] - c[2], 1];
     S.pos = v.T.slice();
   }
-  function verifDevant(){                               // la pièce repère flotte devant celui qui regarde, debout comme dans le modèle
-    const v = S.verif, f = S.vue.avant, l = Math.hypot(f[0], f[2]) || 1, a = Math.atan2(-f[0], -f[2]), c = Math.cos(a), s = Math.sin(a);
-    v.R = [c, -s, 0, 0, 0, 1, -s, -c, 0];
-    v.T = [S.vue.oeil[0] + f[0] / l * 1.3, S.vue.oeil[1] - 0.35, S.vue.oeil[2] + f[2] / l * 1.3];
-    v.obs = []; v.prec = null; v.nb = 0; verifMat(v); S.pose = true; S.veutAncre = false;
+  function devant(v){                                   // où mettre la pièce repère : ses points orange au milieu de l'écran, à 1,3 m, debout comme dans le modèle
+    const f = S.vue.avant, o = S.vue.oeil, a = Math.atan2(-f[0], -f[2]), c = Math.cos(a), s = Math.sin(a), R = [c, -s, 0, 0, 0, 1, -s, -c, 0], q = rot3(R, v.acc), D = 1.3;
+    return {a, R, T: [o[0] + f[0] * D - q[0], o[1] + f[1] * D - q[1], o[2] + f[2] * D - q[2]]};
+  }
+  function verifDevant(){                               // (au départ, et « Recommencer »)
+    const v = S.verif, c = devant(v);
+    v.lacet = c.a; v.R = c.R; v.T = c.T; v.retour = false;
+    v.obs = []; v.prec = null; v.nb = 0; v.unEndroit = true; v.info = null; v.ref = null; v.flou = false; verifMat(v); S.pose = true; S.veutAncre = false;
     if (S.ancre && S.ancre.delete) try { S.ancre.delete(); } catch (err) { /* rien */ }
     S.ancre = null; S.ancre0 = S.ancreM = null;
     majUI();
   }
+  /* AUCUN COIN MONTRÉ : la pièce repère reste devant celui qui regarde. Tant qu'un de ses points orange est à l'écran, elle ne
+     bouge pas (on peut le prendre) ; dès qu'on tourne le téléphone ailleurs, elle revient en douceur au milieu de l'écran - sinon
+     on la perd de vue et on ne sait plus quoi faire. */
+  function verifSuivre(v){
+    const tm = performance.now(), dt = Math.min(100, tm - (v.tS || tm)); v.tS = tm;
+    if (v.obs.length || v.pris !== null || pts.size || !S.vue || !v.R) return;
+    const W = racine.clientWidth || innerWidth, H = racine.clientHeight || innerHeight;
+    const vu = v.coins.some(q => { const e = ecran(monde(v, q)); return e && e[0] > W * 0.08 && e[0] < W * 0.92 && e[1] > H * 0.2 && e[1] < H * 0.8 && e[2] > 0.5 && e[2] < 3; });
+    if (vu && !v.retour) return;
+    const c = devant(v), k = 1 - Math.exp(-dt / 110), dT = [c.T[0] - v.T[0], c.T[1] - v.T[1], c.T[2] - v.T[2]];
+    let da = c.a - v.lacet; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+    v.retour = Math.hypot(dT[0], dT[1], dT[2]) > 0.01 || Math.abs(da) > 0.01;
+    v.lacet += da * k; const co = Math.cos(v.lacet), si = Math.sin(v.lacet);
+    v.R = [co, -si, 0, 0, 0, 1, -si, -co, 0]; v.T = [v.T[0] + dT[0] * k, v.T[1] + dT[1] * k, v.T[2] + dT[2] * k];
+    verifMat(v);
+  }
   function verifDeplacer(d){                            // le téléphone a corrigé sa carte : la pose et les rayons suivent
     const v = S.verif, Rd = [d[0], d[4], d[8], d[1], d[5], d[9], d[2], d[6], d[10]];
     v.R = mul3(Rd, v.R); v.T = pt4(d, v.T);
-    for (const o of v.obs){ o.o = pt4(d, o.o); o.d = rot3(Rd, o.d); }
+    for (const o of v.obs){ o.o = pt4(d, o.o); o.d = rot3(Rd, o.d); if (o.o0) o.o0 = pt4(d, o.o0); }
+    if (v.ref){ v.ref.R = mul3(Rd, v.ref.R); v.ref.T = pt4(d, v.ref.T); }
     verifMat(v);
   }
   function rayon(x, y){                                 // le rayon de l'œil vers un point de l'écran
@@ -3231,9 +3267,23 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
   const monde = (v, q) => { const X = rot3(v.R, mdl(v, q)); return [X[0] + v.T[0], X[1] + v.T[1], X[2] + v.T[2]]; };
   /* la précision estimée (mm) au point de l'assemblage le plus loin des coins montrés : ce que 2,5 pixels d'écart sur
      chaque coin déplacent, plus 2 mm pour le suivi du téléphone. null : pas encore assez de coins. */
+  /* DEUX ENDROITS (Jean-Julien 2026-12-23 : « si je déplace la caméra les pièces bougent ») : des coins montrés d'un seul
+     endroit ne fixent pas la profondeur - l'assemblage colle dans cette vue, puis glisse dès qu'on bouge. L'angle (rad) sous
+     lequel la pièce repère voit les endroits d'où on a montré des coins (et « oeil », l'endroit où on est, si donné). */
+  function endroits(v, oeil){
+    const O = v.obs.map(o => o.o); if (oeil) O.push(oeil);
+    let angle = 0;
+    for (let i = 0; i < O.length; i++) for (let j = i + 1; j < O.length; j++){
+      const a = [O[i][0] - v.T[0], O[i][1] - v.T[1], O[i][2] - v.T[2]], b = [O[j][0] - v.T[0], O[j][1] - v.T[1], O[j][2] - v.T[2]];
+      const la = Math.hypot(a[0], a[1], a[2]), lb = Math.hypot(b[0], b[1], b[2]); if (la < 0.05 || lb < 0.05) continue;
+      angle = Math.max(angle, Math.acos(Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (la * lb)))));
+    }
+    return angle;
+  }
   function verifPrecision(v){
     const coinsVus = new Set(v.obs.map(o => o.i)); v.nb = coinsVus.size;
-    if (v.nb < 4) return null;                            // (3 coins vus d'un seul endroit : plusieurs poses possibles)
+    v.unEndroit = endroits(v) < DEUX;
+    if (v.nb < 4 || v.unEndroit) return null;             // (4 coins au moins, montrés de 2 endroits : sinon plusieurs poses possibles, ou une profondeur devinée)
     const E = equations(v.obs, v.R, v.T, true), inv = inverse6(E.H); if (!inv) return null;
     let pire = 0;
     for (const b of v.boite){
@@ -3244,7 +3294,35 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
       pire = Math.max(pire, tr);
     }
     const ecart = v.obs.length ? Math.sqrt(E.e2 / v.obs.length) : 0;        // (ce qui ne colle pas entre les coins montrés)
-    return Math.sqrt(pire + ecart * ecart + 4e-6) * 1000;
+    let pas2 = 0; v.flou = false;
+    if (v.ref){ const C = glissement(v.obs, v.ref).C; pas2 = Math.max(0, C[0] + C[4] + C[8]); v.flou = Math.sqrt(pas2) > 0.010; }   // (le suivi a glissé : ce qu'on ne sait pas encore du pas)
+    return Math.sqrt(pire + ecart * ecart + pas2 + 4e-6) * 1000;
+  }
+  /* LE SUIVI A GLISSÉ (Jean-Julien 2026-12-23 : « si je déplace la caméra les pièces bougent, faudrait peut-être un point
+     repère sur une pièce réelle ») : chaque point orange EST un point repère sur la vraie pièce. Quand un coin remontré tombe
+     loin de l'endroit où la pose (sûre) l'attendait, c'est le monde du téléphone qui a glissé : tout ce qui a été montré AVANT
+     (ref : la pose d'avant ; o0 : les rayons d'avant) glisse d'un même pas, trouvé pour que les coins montrés DEPUIS (ep) tombent
+     sur leurs rayons. Un point : on recale en travers de la visée ; un 2e point vu d'ailleurs : en profondeur aussi.
+     -> {d : le pas (m), C : son incertitude (3 x 3, m²)}. */
+  function inverse3(m){
+    const a = m[0], b = m[1], c = m[2], d = m[3], e = m[4], f = m[5], g = m[6], h = m[7], i = m[8], A = e * i - f * h, B = f * g - d * i, C = d * h - e * g, det = a * A + b * B + c * C;
+    if (!(Math.abs(det) > 1e-30)) return null;
+    return [A / det, (c * h - b * i) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, (c * d - a * f) / det, C / det, (b * g - a * h) / det, (a * e - b * d) / det];
+  }
+  function glissement(obs, ref){
+    const k0 = 1 / (ref.sp * ref.sp), A = [k0, 0, 0, 0, k0, 0, 0, 0, k0], b = [0, 0, 0];       // (a priori : un pas de l'ordre de celui qu'on a vu)
+    for (const o of obs){
+      if (o.ep !== ref.ep) continue;
+      const X = rot3(ref.R, o.P), q = [X[0] + ref.T[0] - o.o[0], X[1] + ref.T[1] - o.o[1], X[2] + ref.T[2] - o.o[2]], w = 1 / Math.pow(o.sa * (Math.hypot(q[0], q[1], q[2]) || 1), 2);
+      for (let i = 0; i < 3; i++){ let t0 = 0; for (let j = 0; j < 3; j++){ const P = (i === j ? 1 : 0) - o.d[i] * o.d[j]; A[i * 3 + j] += w * P; t0 += P * q[j]; } b[i] -= w * t0; }
+    }
+    const C = inverse3(A) || [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    return {d: rot3(C, b), C};
+  }
+  function recaler(v, obs, ref){                        // les rayons d'avant glissent du pas trouvé ; on repart de la pose d'avant, glissée d'autant
+    const G = glissement(obs, ref);
+    v.R = ref.R.slice(); v.T = [ref.T[0] + G.d[0], ref.T[1] + G.d[1], ref.T[2] + G.d[2]];
+    return obs.map(o => o.ep === ref.ep ? o : Object.assign({}, o, {o: [o.o0[0] + G.d[0], o.o0[1] + G.d[1], o.o0[2] + G.d[2]]}));
   }
   function verifResoudre(v, obs, fin){
     const nbCoins = new Set(obs.map(o => o.i)).size;
@@ -3258,19 +3336,33 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     v.R = r.R; v.T = r.T; verifMat(v);
   }
   function verifUI(){
-    const v = S.verif, place = !!v && v.prec !== null;
+    const v = S.verif, place = !!v && v.prec !== null, bas = $("raBas");
     for (const id of ["raTraits", "raDefaire", "raOk", "raKo"]) $(id).hidden = !v;
-    if (!v){ puce.hidden = true; ptsBoite.textContent = ""; mire.hidden = true; loupe.hidden = true; return; }
-    $("raDefaire").hidden = !v.obs.length; $("raOk").hidden = $("raKo").hidden = !place;
-    $("raTraits").textContent = t(v.traits ? "vPlein" : "vTraits");
-    puce.hidden = !place;
-    if (place){ const mm = v.prec < 10 ? Math.round(v.prec) : Math.round(v.prec / 5) * 5; puce.textContent = t("vPrecision") + " ± " + mm + " mm"; puce.className = "raEcart" + (v.prec <= 6 ? " bon" : v.prec <= 20 ? " moyen" : " faible"); }
+    $("raReposerT").textContent = t(v ? "vRecommencer" : "raReposer");
+    if (!v){ puce.hidden = true; $("raPas").hidden = true; ptsBoite.textContent = ""; mire.hidden = true; loupe.hidden = true; }
+    else {
+      $("raReposer").hidden = !v.obs.length; $("raDefaire").hidden = !v.obs.length; $("raTraits").hidden = !place; $("raOk").hidden = $("raKo").hidden = !place;
+      $("raTraitsT").textContent = t(v.traits ? "vPlein" : "vTraits"); $("raTraits").classList.toggle("on", !!v.traits);
+      const pas = $("raPas"), fl = pas.querySelector("svg"); pas.hidden = place;      // l'avancement : 2 coins, un autre endroit, 2 coins
+      pas.querySelectorAll("i").forEach((e, i) => e.classList.toggle("on", i < v.nb));
+      fl.classList.toggle("on", v.nb >= 2 && !v.unEndroit); fl.classList.toggle("afaire", v.nb >= 2 && v.unEndroit);
+      puce.hidden = !place;
+      if (place){ const mm = v.prec < 10 ? Math.round(v.prec) : Math.round(v.prec / 5) * 5; $("raEcartT").textContent = "± " + mm + " mm"; puce.className = "raEcart" + (v.prec <= 6 ? " bon" : v.prec <= 20 ? " moyen" : " faible"); }
+    }
+    bas.hidden = ![...bas.children].some(b => !b.hidden); $("raVerdict").hidden = !place;
   }
   function verifMessage(){
     const v = S.verif;
     if (v.info && performance.now() < v.infoFin) return dire(null, v.info);
     if (v.pris !== null) return dire("vGlisser");
-    if (v.prec === null) return dire(null, v.nb ? t("vEncore")(Math.max(1, 4 - v.nb)) : t("vMontrer"));
+    if (v.prec === null){
+      if (!v.nb) return dire("vMontrer");
+      const reste = Math.max(0, 4 - v.nb);
+      if (v.nb >= 2 && v.unEndroit)                       // il faut un 2e endroit : on le dit dès le 2e coin, et on dit quand on a assez bougé
+        return dire(null, t(S.vue && endroits(v, S.vue.oeil) >= DEUX ? "vDIci" : "vPas")(reste));
+      return dire(null, t("vEncore")(reste));
+    }
+    if (v.ref && v.flou) return dire("vRecale2");         // (recalé en travers d'une seule visée : il manque la profondeur)
     dire(v.prec > 20 && v.obs.length < 6 ? "vAutreVue" : "vPlace");      // (le conseil, tant qu'il peut encore aider)
   }
   /* gestes : on prend le point orange le plus proche du doigt ; la mire est au-dessus du doigt, pour voir le coin */
@@ -3281,7 +3373,14 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     pts.set(e.pointerId, {x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, bouge: false});
     let best = null, db = 46;
     v.coins.forEach((q, i) => { if (v.pts[i].hidden) return; const s = ecran(monde(v, q)); if (!s) return; const d = Math.hypot(s[0] - e.clientX, s[1] - e.clientY); if (d < db){ db = d; best = {i, s}; } });
-    if (best){ v.pris = {i: best.i, id: e.pointerId, dx: best.s[0] - e.clientX, dy: best.s[1] - e.clientY, R: v.R.slice(), T: v.T.slice(), base: v.obs.slice(), x: best.s[0], y: best.s[1], decal: 0}; majUI(); }
+    if (best){
+      let sur = 0;                                         // (pose sûre : l'écart-type de ce coin, en mètres ; 0 : pas encore placé)
+      if (v.prec !== null){
+        const E = equations(v.obs, v.R, v.T, true), inv = inverse6(E.H), X = rot3(v.R, mdl(v, v.coins[best.i]));
+        if (inv){ let tr = 0; for (const r of [[0, X[2], -X[1], 1, 0, 0], [-X[2], 0, X[0], 0, 1, 0], [X[1], -X[0], 0, 0, 0, 1]]) for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) tr += r[i] * inv[i * 6 + j] * r[j]; if (tr >= 0) sur = Math.sqrt(tr) + 0.002; }
+      }
+      v.pris = {i: best.i, id: e.pointerId, dx: best.s[0] - e.clientX, dy: best.s[1] - e.clientY, R: v.R.slice(), T: v.T.slice(), base: v.obs.slice(), ref: v.ref, x: best.s[0], y: best.s[1], decal: 0, sur}; majUI();
+    }
   }
   function verifBouge(e){
     const v = S.verif, d = pts.get(e.pointerId); if (!d || !S.vue) return;
@@ -3295,9 +3394,25 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     const r = rayon(g.x, g.y), oeil = S.vue.oeil;
     // le même coin, montré du même endroit (à 15 cm près) : on remplace ; d'un autre endroit : une vue de plus
     const base = g.base.filter(o => !(o.i === g.i && Math.hypot(o.o[0] - oeil[0], o.o[1] - oeil[1], o.o[2] - oeil[2]) < 0.15));
-    const obs = base.concat([{i: g.i, P: mdl(v, v.coins[g.i]), o: r.o, d: r.d, sa: r.sa}]);
+    let ref = g.ref;
+    const neuf = {i: g.i, P: mdl(v, v.coins[g.i]), o: r.o, d: r.d, sa: r.sa, ep: ref ? ref.ep : 0};
+    let obs = base.concat([neuf]);
+    if (fin && g.sur && base.length >= 4){
+      // la pose était sûre, et ce coin remontré tombe loin de son rayon : le suivi du téléphone a glissé -> une nouvelle époque
+      const X = rot3(g.R, neuf.P), q = [X[0] + g.T[0] - r.o[0], X[1] + g.T[1] - r.o[1], X[2] + g.T[2] - r.o[2]], k = q[0] * r.d[0] + q[1] * r.d[1] + q[2] * r.d[2];
+      const le = Math.hypot(q[0] - k * r.d[0], q[1] - k * r.d[1], q[2] - k * r.d[2]);
+      if (le > Math.max(0.008, 4 * g.sur)){
+        ref = {ep: (ref ? ref.ep : 0) + 1, R: g.R.slice(), T: g.T.slice(), sp: le};
+        neuf.ep = ref.ep; obs = base.map(o => Object.assign({}, o, {o0: o.o.slice()})).concat([neuf]);
+        v.info = t("vRecale"); v.infoFin = performance.now() + 3500; vibrer([12, 50, 12]);
+      }
+    }
+    if (ref) obs = recaler(v, obs, ref);
     verifResoudre(v, obs, fin);                           // (on part de la pose en cours : le glissement est suivi pas à pas)
-    if (fin){ v.obs = obs; v.prec = verifPrecision(v); S.veutAncre = true; }
+    if (fin){
+      const avant = v.prec; v.obs = obs; v.ref = ref; v.prec = verifPrecision(v); S.veutAncre = true;
+      if (avant === null && v.prec !== null){ v.depuis = performance.now(); vibrer([16, 60, 22]); } else if (!v.info) vibrer(10);    // placé : l'assemblage apparaît en fondu
+    }
   }
   function verifLeve(e, annule){
     const v = S.verif, d = pts.get(e.pointerId); pts.delete(e.pointerId); if (!d) return;
@@ -3338,7 +3453,11 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     }
   }
   function dessinerVerif(PV, oeilMonde, sansPoints, larg, haut){
-    const v = S.verif, M = mul(PV, v.M), L = [0.3, -0.5, 0.8], place = v.prec !== null;
+    const v = S.verif; if (!sansPoints) verifSuivre(v);
+    const M = mul(PV, v.M), L = [0.3, -0.5, 0.8], place = v.prec !== null;
+    const fondu = Math.min(1, (performance.now() - (v.depuis || 0)) / 380);
+    for (const o of v.faces) o.a = 0.16 * fondu;
+    v.lotAr.al = fondu;
     larg = larg || S.vpL || 1000; haut = haut || S.vpH || 2000;
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); melange(false);
     if (place){                                          // l'assemblage : une fois placé (avant, la pièce repère seule)
@@ -3373,7 +3492,7 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     const v = S.verif, g = v.pris; loupe.hidden = !(g && g.decal > 0 && S.camTex);
     if (loupe.hidden) return;
     const W = racine.clientWidth || innerWidth, H = racine.clientHeight || innerHeight, C = 132, Z = 3;
-    const gauche = g.x > W / 2, lx = gauche ? 14 : W - C - 14, ly = 74;         // du côté opposé au doigt
+    const mr = msg.getBoundingClientRect(), gauche = g.x > W / 2, lx = gauche ? 14 : W - C - 14, ly = Math.round((mr.height ? mr.bottom : 64) + 10);   // du côté opposé au doigt, sous le message
     loupe.style.transform = "translate(" + lx + "px," + ly + "px)";
     const kx = vp.width / W, ky = vp.height / H, fx = Math.round(vp.x + lx * kx), fw = Math.round(C * kx), fh = Math.round(C * ky), fy = Math.round(vp.y + vp.height - (ly + C) * ky);
     const nx = g.x / W * 2 - 1, ny = 1 - g.y / H * 2, sx = Z * W / C, sy = Z * H / C;
@@ -3421,7 +3540,7 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     const J = JOB || VUE || {}, quand = new Date(), ok = f.verdict === "ok", nomJob = ($("titreVue") && $("titreVue").textContent) || "";
     try { const d = JSON.parse(localStorage.getItem("smj3d.verif") || "{}"); d[(J.code || nomJob) + ":" + f.nom] = {e: f.verdict, d: quand.toISOString()}; localStorage.setItem("smj3d.verif", JSON.stringify(d)); } catch (err) { /* rien */ }
     const E = $("verifFin"), titre = t("assemblage") + " " + f.nom, etatTxt = t(ok ? "vConforme" : "vACorriger");
-    $("vfTitre").textContent = titre; $("vfEtat").textContent = etatTxt; $("vfEtat").className = "vfEtat " + (ok ? "ok" : "ko");
+    $("vfTitre").textContent = [titre, nomJob].filter(Boolean).join(" · "); $("vfEtat").textContent = etatTxt; $("vfEtat").className = "vfEtat " + (ok ? "ok" : "ko"); $("vfSigne").className = "vfSigne " + (ok ? "ok" : "ko");
     $("vfQuand").textContent = quand.toLocaleDateString(LANGUE === "en" ? "en-CA" : "fr-CA", {year: "numeric", month: "long", day: "numeric"}) + " · " + quand.toLocaleTimeString(LANGUE === "en" ? "en-CA" : "fr-CA", {hour: "2-digit", minute: "2-digit"})
       + (f.prec !== null ? " · ± " + Math.round(f.prec) + " mm" : "");
     const cv2 = $("vfPhoto"); let fichier = null;
@@ -3448,16 +3567,27 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     E.hidden = false;
   }
   $("raTraits").onclick = () => { if (S.verif){ S.verif.traits = !S.verif.traits; majUI(); } };
-  $("raDefaire").onclick = () => { const v = S.verif; if (!v || !v.obs.length) return; v.obs.pop(); if (v.obs.length) verifResoudre(v, v.obs, true); v.prec = verifPrecision(v); majUI(); };
+  $("raDefaire").onclick = () => {
+    const v = S.verif; if (!v || !v.obs.length) return;
+    v.obs.pop(); v.info = null;
+    if (v.ref) v.obs = recaler(v, v.obs, v.ref);          // (le point du recalage défait : les rayons d'avant reprennent leur place)
+    if (v.obs.length) verifResoudre(v, v.obs, true);
+    v.prec = verifPrecision(v); majUI();
+  };
   $("raOk").onclick = () => { if (S.verif) S.verif.capture = "ok"; };
   $("raKo").onclick = () => { if (S.verif) S.verif.capture = "ko"; };
   /* le bouton « Vérifier » : on choisit la pièce repère sur le modèle (une pièce à coins nets), puis la caméra s'ouvre */
-  const bV = $("bVerif");
+  const bV = $("bVerif"), bande = $("choixBande");
   if (bV){
     bV.hidden = false;
+    const finChoix = () => { RA.choix = null; $("ecranVue").classList.remove("choixRepere"); bande.hidden = true; clearTimeout(bande._t); };
+    const bandeDire = (cle, refus) => {
+      $("choixTxt").textContent = t(cle); bande.classList.toggle("refus", !!refus); bande.hidden = false; clearTimeout(bande._t);
+      if (refus) bande._t = setTimeout(() => { if (RA.choix) bandeDire("vChoisir"); }, 5000);
+    };
     const partir = p => {
-      RA.choix = null; $("ecranVue").classList.remove("choixRepere");
-      if (coinsNets(p).length < 4){ toast(t("vPasCoins"), 6000); return; }
+      if (coinsNets(p).length < 4){ bandeDire("vPasCoins", true); vibrer(30); return; }      // (on reste en choix : il suffit de toucher une autre pièce)
+      finChoix();
       // UN assemblage à la fois : celui de la pièce repère, et un seul exemplaire (les copies des autres étages sont écartées).
       // Rien à isoler avant : l'application le fait ici, comme « Isoler l'assemblage ».
       const it = p.it, its = new Set(piecesL.filter(q => q.nom === p.nom && q.grp === p.grp).flatMap(q => q.its || [q.it]));
@@ -3467,14 +3597,15 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
       }
       ouvrir(p);
     };
+    $("choixAnnuler").onclick = finChoix;
     bV.onclick = () => {
       if (RA.session) return;
-      if (RA.choix){ RA.choix = null; $("ecranVue").classList.remove("choixRepere"); $("toast").hidden = true; return; }   // (2e appui : on annule)
+      if (RA.choix){ finChoix(); return; }               // (2e appui : on annule)
       if (!RA.ok || !navigator.xr){ toast(t("raPas"), 7000); return; }
       const dejà = etat.sel && etat.cible === "p" ? piecesL.find(q => q.it === etat.sel || (q.its || []).includes(etat.sel)) : null;
       if (dejà && coinsNets(dejà).length >= 4){ partir(dejà); return; }
       etat.sel = null; construireSel(); carte(null); dessiner();
-      RA.choix = partir; $("ecranVue").classList.add("choixRepere"); toast(t("vChoisir"), 9000);
+      RA.choix = partir; $("ecranVue").classList.add("choixRepere"); $("toast").hidden = true; bandeDire("vChoisir");
     };
   }
   RA.etat = S; RA.coinsNets = coinsNets;                // (pour les essais)
