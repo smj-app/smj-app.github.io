@@ -333,3 +333,4 @@ select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var
 #raMode .auto{display:none} #raMode.versAuto .auto{display:block} #raMode.versAuto .pts{display:none}
 #raMode .pts circle{fill:currentColor;stroke:none}
 .raEcart.doute{opacity:.42}
+/* SMJ 3D 1.0.75 */

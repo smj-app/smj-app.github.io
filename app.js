@@ -1,7 +1,7 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.74";
+const VERSION_APP = "1.0.75";
 
 /* ================================================================ langues */
 const TXT = {
@@ -29,7 +29,7 @@ const TXT = {
     sansJob: "Petite fenêtre : la job en traits. Ouvrez le fichier de la job pour la voir au complet.",
     horiz: "horiz.", vert: "vert.", piece: "Pièce", sansTitre: "Sans titre", jobFichier: "fichier de job",
     suppAuto: n => `${n} job(s) supprimée(s) du téléphone (pas ouvertes depuis longtemps ou terminées).`,
-    version: "Version", codesAsm: "assemblage(s)",
+    version: "Version", majFaite: "Mise à jour faite ·", codesAsm: "assemblage(s)",
     telechargement: "Téléchargement de la job…", pasInternet: "Pas d'Internet : la job complète se télécharge une seule fois, ensuite elle reste sur le téléphone.", lienBrise: "Cette job n'est pas encore en ligne. Dans SMJ : générer le dossier (ou l'aperçu de la feuille Installation) avec le jeton GitHub entré dans « Entreprise… ».",
     raBouton: "Sur place", raReposer: "Reposer", raAligner: "Aligner", raMurs: "Dalles et murs", raNiveau: "Niveau", raFin: "Quitter",
     raPas: "La réalité augmentée n'est pas disponible sur ce téléphone. Il faut un téléphone Android avec Chrome à jour.",
@@ -81,7 +81,7 @@ const TXT = {
     sansJob: "Small window: the job as lines. Open the job file to see all of it.",
     horiz: "horiz.", vert: "vert.", piece: "Part", sansTitre: "Untitled", jobFichier: "job file",
     suppAuto: n => `${n} job(s) removed from the phone (not opened for a long time or completed).`,
-    version: "Version", codesAsm: "assembly(ies)",
+    version: "Version", majFaite: "Updated ·", codesAsm: "assembly(ies)",
     telechargement: "Downloading the job…", pasInternet: "No Internet: the complete job downloads once, then it stays on the phone.", lienBrise: "This job is not (or no longer) online.",
     raBouton: "On site", raReposer: "Place again", raAligner: "Align", raMurs: "Slabs and walls", raNiveau: "Level", raFin: "Exit",
     raPas: "Augmented reality is not available on this phone. It needs an Android phone with an up-to-date Chrome.",
@@ -185,10 +185,39 @@ async function menage(){
 
 /* ================================================================ écrans + bouton retour d'Android */
 const ECRANS = ["ecranJobs", "ecranScan", "ecranVue", "ecranReglages"];
+/* LA MISE À JOUR ARRIVE TOUTE SEULE (v1.0.75, Jean-Julien 2026-12-24 : « la version SMJ 3D n'est pas à jour en ligne »).
+   sw.js installe une nouvelle version en entier et vérifiée. Ici : dès que le service worker qui sert CETTE page n'a plus son
+   numéro (`majVoir` le lui demande), la page SE RECHARGE TOUTE SEULE (`majAppliquer`) - mais seulement à l'accueil, quand
+   personne n'y touche depuis 1,5 s et qu'aucune job n'est en train de s'ouvrir ; job ouverte ou séance « Sur place » / « Vérifier » :
+   ce sera au retour à l'accueil. Un rechargement qui ne change rien n'est jamais refait (pas de boucle). */
+let majPrete = "", majOccupe = 0, majDoigt = 0;           // (la version arrivée · une job s'ouvre · le dernier geste)
+function majAppliquer(){
+  clearTimeout(majAppliquer.h);
+  if (!majPrete || $("ecranJobs").hidden || RA.session || majOccupe) return;
+  const calme = 1500 - (Date.now() - majDoigt);
+  if (calme > 0){ majAppliquer.h = setTimeout(majAppliquer, calme + 100); return; }
+  const cle = VERSION_APP + ">" + majPrete; majPrete = "";
+  try {
+    if (sessionStorage.getItem("smj3d.maj") === cle) return;   // (déjà rechargé pour cette version-là sans que rien ne change : on n'insiste pas)
+    sessionStorage.setItem("smj3d.maj", cle);
+  } catch (e) { return; }
+  location.reload();
+}
+function majVoir(){                                       // on demande son numéro au service worker qui sert cette page (sa réponse : tout en bas)
+  try { const c = navigator.serviceWorker.controller; if (c) c.postMessage({smj3d: "version"}); } catch (e) { /* rien */ }
+}
+function majAnnoncer(){                                   // « Mise à jour faite · 1.0.76 » : une fois, à la première ouverture de la nouvelle version
+  try {
+    if (reglage("version", "") === VERSION_APP) return;
+    garder("version", VERSION_APP);
+    if (reglage("version", "") !== VERSION_APP) return;   // (téléphone qui ne garde rien : on ne le redirait pas à chaque ouverture)
+    if (navigator.serviceWorker && navigator.serviceWorker.controller && $("toast").hidden) toast(t("majFaite") + " " + VERSION_APP, 5000);
+  } catch (e) { /* (page d'un lien 3D, navigateur sans service worker : rien à annoncer) */ }
+}
 function montrer(id, histo){
   ECRANS.forEach(e => { $(e).hidden = e !== id; });
   if (id !== "ecranScan") arreterScan();
-  if (id === "ecranJobs") afficherJobs();
+  if (id === "ecranJobs"){ afficherJobs(); majAppliquer(); }
   if (id === "ecranVue") { taille(); dessiner(); }
   if (histo && id !== "ecranJobs") history.pushState({e: id}, "");
 }
@@ -232,12 +261,14 @@ function remplir(box, L){
   }
 }
 async function ouvrirStocke(o, asm){
+  majOccupe++;                                            // (une job s'ouvre : pas de rechargement de mise à jour pendant ce temps)
   try {
     o.vu = Date.now(); BD.put(o);
     const JOBo = o.job ? await lire(o.job) : null;
     if (asm && o.asm[asm]) await afficher(await lire(o.asm[asm]), JOBo);
     else if (JOBo) await afficher(JOBo, JOBo, asm || "");
   } catch (e) { toast(t("pasCode")); }
+  finally { majOccupe--; }
 }
 /* LIEN DE JOB (prototype 2026-11-26) : le code QR contient https://smj-app.github.io/#j=<id>.<clé>.
    Le fichier j/<id> sur le site est chiffré ; la clé est après le #, elle n'est jamais envoyée sur Internet. */
@@ -586,6 +617,10 @@ async function ouvrirPlan(PL, pages, titre){
     ech = Math.max(1, Math.min(ZMAX, ech * (ev.deltaY < 0 ? 1.15 : 1 / 1.15))); appliquer(); planifierRendu(); }, {passive: false});
 }
 async function ouvrirTexte(texte){
+  majOccupe++;                                            // (une job s'ouvre : pas de rechargement de mise à jour pendant ce temps)
+  try { return await ouvrirTexte_(texte); } finally { majOccupe--; }
+}
+async function ouvrirTexte_(texte){
   const lien = String(texte).match(/[#&]j=([0-9a-f]{8,32})\.([A-Za-z0-9_-]{16,})/);
   // lien court d'un assemblage (code QR des plans, 2026-11-27) : …#j=<id>.<clé>&a=<assemblage>
   const asmLien = (String(texte).match(/[#&]a=([^&#\s]+)/) || [])[1];
@@ -1284,10 +1319,31 @@ function formesGoujon(c, ax, d, L, tp){
 }
 function quincaillerie(J, O, boite){
   const anc = {p: [], n: []}, bou = {p: [], n: []}, ron = {p: [], n: []}, tam = {p: [], n: []}, noi = {p: [], n: []}, chi = {p: [], n: []}, H = J.H || [];
-  for (let i = 0; i + 9 < H.length; i += 10){
+  /* « SUR PLACE » : ON NE VOIT PAS CE QUI EST DANS LE PLANCHER (v1.0.75, Jean-Julien 2026-12-24, photo de son téléphone : « j'aimerais
+     pas voir les ancrages quand ils sont dans le sol, pour faire encore plus réaliste »). Un ancrage qui DESCEND dans son support
+     (il a un enfoncement dans le béton, le bloc ou le bois : J.HE) est préparé DEUX FOIS, dans des lots à part :
+     - `entier` : tout l'ancrage, exactement comme avant - dessiné par la visionneuse normale seulement ;
+     - `dessus` : seulement ce qui dépasse de la surface d'appui (tête, rondelle, écrou, tige dans la plaque), la tige coupée net
+       à la surface (au point c, le long de l'axe) et refermée par son bout - dessiné par « Sur place » seulement (`dessinerModele`).
+     Vu d'en dessous (une dalle d'étage), il reste le bout de la tige à ras de la plaque, dans son trou, et plus rien qui pend.
+     À tous les niveaux, tous les types d'ancrages. Les ancrages dans les murs et au plafond, les vis et les boulons ne changent pas. */
+  const ENT = new Map([anc, ron, tam, noi, chi].map(o => [o, {p: [], n: []}])), DES = new Map([anc, ron, tam, noi, chi].map(o => [o, {p: [], n: []}]));
+  for (let i = 0, nq = 0; i + 9 < H.length; i += 10, nq++){
     const c = [H[i + 1] - O[0], H[i + 2] - O[1], H[i + 3] - O[2]], ax = [H[i + 4] / 1000, H[i + 5] / 1000, H[i + 6] / 1000];
     if (boite && !(c[0] > boite[0][0] - 80 && c[0] < boite[1][0] + 80 && c[1] > boite[0][1] - 80 && c[1] < boite[1][1] + 80 && c[2] > boite[0][2] - 80 && c[2] < boite[1][2] + 80)) continue;
     const d = H[i + 7], L = H[i + 8], tp = H[i + 9], at = k => [c[0] + ax[0] * k, c[1] + ax[1] * k, c[2] + ax[2] * k];
+    const auSol = ax[2] < -0.7 && (J.HE ? J.HE[nq] > 0 : true);     // (vieux liens sans J.HE : tout ancrage qui descend)
+    const kDe = p => (p[0] - c[0]) * ax[0] + (p[1] - c[1]) * ax[1] + (p[2] - c[2]) * ax[2];
+    const tronc = (o, a, b, ra, rb, cotes, cn) => {       // un morceau de l'ancrage (cn : un cône)
+      const pose = (oo, a_, b_, ra_, rb_) => cn ? cone(oo, a_, b_, ra_, rb_, cotes) : cylindre(oo, a_, b_, ra_, 0, cotes);
+      if (!auSol) return pose(o, a, b, ra, rb);
+      pose(ENT.get(o), a, b, ra, rb);                     // l'ancrage entier (la visionneuse normale)
+      const ka = kDe(a), kb = kDe(b), od = DES.get(o);    // ce qui dépasse de la surface d'appui (« Sur place »)
+      if (ka <= 1e-6 && kb <= 1e-6) return pose(od, a, b, ra, rb);
+      if (ka >= -1e-6 && kb >= -1e-6) return;
+      const u = ka / (ka - kb), m = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u], rm = ra + (rb - ra) * u;
+      if (ka < 0) pose(od, a, m, ra, rm); else pose(od, m, b, rm, rb);
+    };
     if (H[i] < 0){
       /* HY 270 + TIGE HAS-E + TAMIS HIT-SC DANS LE BLOC CREUX (Jean-Julien 2026-12-03, photo du site de Hilti) :
          mêmes formes que ancrages_murs.formes_chimique de SMJ */
@@ -1297,22 +1353,22 @@ function quincaillerie(J, O, boite){
       const hef = mode === 2 ? 152.4 : ({85: 79.4, 135: 130, 170: 160}[ls] || ls);   // (50 + 85 = 130, 85 + 85 = 160 : Hilti)
       for (const f of formesChimique(c, ax, d, L, tp, ds, ls, hef, mode)){
         const o = {acier: anc, rondelle: ron, tamis: tam, noir: noi, chimique: chi}[f[6]];
-        if (f[0] === "cyl") cylindre(o, f[1], f[2], f[3], 0, f[5]); else cone(o, f[1], f[2], f[3], f[4], f[5]);
+        if (f[0] === "cyl") tronc(o, f[1], f[2], f[3], f[3], f[5]); else tronc(o, f[1], f[2], f[3], f[4], f[5], true);
       }
     } else if (H[i] === 4){
       /* TAPCON : TÊTE FRAISÉE (chanfreinée) à ras de la plaque, SANS RONDELLE (Jean-Julien 2026-12-01, photo) :
          tête Ø 2 x Ø, cône à 82° jusqu'à la tige */
       const hc = (d - d / 2) / Math.tan(41 * Math.PI / 180);
-      cone(anc, at(-tp), at(-tp + hc), d, d / 2, 12);
-      cylindre(anc, at(-tp + hc), at(L), d / 2, 0, 8);
+      tronc(anc, at(-tp), at(-tp + hc), d, d / 2, 12, true);
+      tronc(anc, at(-tp + hc), at(L), d / 2, d / 2, 8);
     } else if (H[i] === 5){
-      for (const f of formesGoujon(c, ax, d, L, tp)) cylindre(f[4] === "rondelle" ? ron : anc, f[0], f[1], f[2], 0, f[3]);
+      for (const f of formesGoujon(c, ax, d, L, tp)) tronc(f[4] === "rondelle" ? ron : anc, f[0], f[1], f[2], f[2], f[3]);
     } else if (H[i] === 0){
       /* RONDELLE PLATE sous la tête de l'ancrage (2026-11-30) : ø ext. 2.1 x ø, épaisseur 0.2 x ø (min 3) */
       const tw = Math.max(3, 0.2 * d);
-      cylindre(ron, at(-(tp + tw)), at(-tp), 1.05 * d, 0, 16);
-      cylindre(anc, at(-(tp + tw + 0.45 * d)), at(-(tp + tw)), 0.85 * d, 0, 6);
-      cylindre(anc, at(-tp), at(Math.max(d, L - tp)), d / 2, 0, 6);
+      tronc(ron, at(-(tp + tw)), at(-tp), 1.05 * d, 1.05 * d, 16);
+      tronc(anc, at(-(tp + tw + 0.45 * d)), at(-(tp + tw)), 0.85 * d, 0.85 * d, 6);
+      tronc(anc, at(-tp), at(Math.max(d, L - tp)), d / 2, d / 2, 6);
     } else {
       /* sorte 2 / 3 : RONDELLE BISEAUTÉE (bevel washer) du côté de l'écrou / de la tête (aile en pente 1:6 d'un C),
          + 10 x (angle + 1) : sens vers l'âme du C ; la rondelle suit le C, côté épais vers le bout de l'aile */
@@ -1333,6 +1389,10 @@ function quincaillerie(J, O, boite){
   if (tam.p.length) L_.push(lot(tam, [0.91, 0.91, 0.90], 1));       /* toile blanche du tamis HIT-SC */
   if (noi.p.length) L_.push(lot(noi, [0.15, 0.16, 0.17], 1));       /* cadre noir du tamis HIT-SC */
   if (chi.p.length) L_.push(lot(chi, [0.50, 0.53, 0.50], 1));       /* chimique HIT-HY 270 (gris) */
+  for (const [o, col] of [[anc, [0.85, 0.2, 0.2]], [ron, [0.58, 0.61, 0.64]], [tam, [0.91, 0.91, 0.90]], [noi, [0.15, 0.16, 0.17]], [chi, [0.50, 0.53, 0.50]]]){
+    if (ENT.get(o).p.length) L_.push(Object.assign(lot(ENT.get(o), col, 1), {entier: true}));   /* les ancrages au sol, entiers : la visionneuse normale seulement */
+    if (DES.get(o).p.length) L_.push(Object.assign(lot(DES.get(o), col, 1), {dessus: true}));   /* … ce qui en dépasse : « Sur place » seulement */
+  }
   return L_;
 }
 
@@ -1722,7 +1782,7 @@ function rendu(){
   gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
   passe(M, lots, lumiereDe(CAM), true);
   gl.disable(gl.POLYGON_OFFSET_FILL);
-  if (extras.length) passe(M, extras, lumiereDe(CAM), false);     // trous, ancrages, boulons
+  if (extras.length) passe(M, extras.filter(o => !o.dessus), lumiereDe(CAM), false);     // trous, ancrages, boulons (les ancrages au sol : entiers)
   if (betons.length){                                              // dalles opaques, puis murs / existant transparents
     passe(M, betons.filter(o => o.a >= 1 && !o.lignes), lumiereDe(CAM), false);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -2876,7 +2936,7 @@ $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => gard
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
     passe(M, lots, L, true);
     gl.disable(gl.POLYGON_OFFSET_FILL);
-    if (extras.length) passe(M, extras, L, false);
+    if (extras.length) passe(M, extras.filter(o => !o.entier), L, false);     // (les ancrages au sol : seulement ce qui dépasse - on ne verrait pas le reste en vrai)
     const tr = [];
     if (S.reperes && betons.length){                    // dalles et murs du modèle : des repères transparents
       for (const o of betons) tr.push(o.lignes ? Object.assign({}, o, {al: Math.min(o.al || 1, 0.5)}) : Object.assign({}, o, {a: Math.min(o.a, 0.20)}));
@@ -4808,6 +4868,7 @@ async function demarrer(){
   if (!gl) toast("WebGL ?", 8000);
   try { await menage(); } catch (e) { /* rien */ }
   montrer("ecranJobs");
+  majAnnoncer();
   // un code dans l'adresse (…#SMJ1.xxx) ou un fichier partagé vers l'application (« Partager » > SMJ 3D)
   const h = decodeURIComponent(location.hash || "");
   if (/SMJ1\.|[#&]j=/.test(h)){ history.replaceState(null, "", location.pathname); await ouvrirTexte(h); return; }
@@ -4819,5 +4880,20 @@ async function demarrer(){
     } catch (e) { toast(t("pasCode")); }
   }
 }
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+/* LA MISE À JOUR (suite de `majVoir` / `majAppliquer`, en haut) : on redemande s'il y a du neuf à l'ouverture (le navigateur le fait),
+   puis toutes les 2 minutes et chaque fois que l'application revient devant - un téléphone qui la garde ouverte des jours ne le
+   demandait jamais. Une seule ouverture suffit : pas besoin de fermer, de rouvrir ni d'effacer quoi que ce soit. */
+if ("serviceWorker" in navigator) try {                   // (try : dans la page d'un lien 3D, rien ici ne doit jamais empêcher l'application de démarrer)
+  for (const ev of ["pointerdown", "pointermove", "keydown", "scroll"]) addEventListener(ev, () => { majDoigt = Date.now(); }, {capture: true, passive: true});
+  navigator.serviceWorker.addEventListener("message", e => {          // le service worker répond son numéro : pas celui de cette page = une nouvelle version est arrivée
+    const v = e.data && e.data.smj3d;
+    if (typeof v === "string" && /^\d+\.\d+\.\d+$/.test(v) && v !== VERSION_APP){ majPrete = v; majAppliquer(); }
+  });
+  navigator.serviceWorker.addEventListener("controllerchange", majVoir);
+  navigator.serviceWorker.register("sw.js").then(reg => {
+    const neuf = () => { if (!document.hidden){ reg.update().catch(() => {}); majVoir(); } };
+    setInterval(neuf, 120000); document.addEventListener("visibilitychange", neuf);
+    navigator.serviceWorker.ready.then(majVoir).catch(() => {});
+  }).catch(() => {});
+} catch (e) { /* rien */ }
 demarrer();
