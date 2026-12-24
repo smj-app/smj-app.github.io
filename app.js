@@ -1,7 +1,7 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.66";
+const VERSION_APP = "1.0.70";
 
 /* ================================================================ langues */
 const TXT = {
@@ -30,7 +30,20 @@ const TXT = {
     horiz: "horiz.", vert: "vert.", piece: "Pièce", sansTitre: "Sans titre", jobFichier: "fichier de job",
     suppAuto: n => `${n} job(s) supprimée(s) du téléphone (pas ouvertes depuis longtemps ou terminées).`,
     version: "Version", codesAsm: "assemblage(s)",
-    telechargement: "Téléchargement de la job…", pasInternet: "Pas d'Internet : la job complète se télécharge une seule fois, ensuite elle reste sur le téléphone.", lienBrise: "Cette job n'est pas encore en ligne. Dans SMJ : générer le dossier (ou l'aperçu de la feuille Installation) avec le jeton GitHub entré dans « Entreprise… »."
+    telechargement: "Téléchargement de la job…", pasInternet: "Pas d'Internet : la job complète se télécharge une seule fois, ensuite elle reste sur le téléphone.", lienBrise: "Cette job n'est pas encore en ligne. Dans SMJ : générer le dossier (ou l'aperçu de la feuille Installation) avec le jeton GitHub entré dans « Entreprise… ».",
+    raBouton: "Sur place", raReposer: "Reposer", raAligner: "Aligner", raMurs: "Dalles et murs", raNiveau: "Niveau", raFin: "Quitter",
+    raPas: "La réalité augmentée n'est pas disponible sur ce téléphone. Il faut un téléphone Android avec Chrome à jour.",
+    raRefus: "La caméra n'a pas été autorisée : la vue sur place ne peut pas s'ouvrir.",
+    raCherche: "Bougez lentement le téléphone en visant le plancher.", raPoser: "Visez l'endroit sur le plancher, puis touchez l'écran pour poser.",
+    raPlace: "Grandeur réelle, à quelques centimètres près. 1 doigt : déplacer · 2 doigts : tourner",
+    raAligner1: "Aligner : touchez le plancher au pied d'un mur.", raAligner2: "Touchez un 2e point au pied du même mur.",
+    raPerdu: "Repère perdu : bougez lentement le téléphone.",
+    vBouton: "Vérifier", vChoisir: "Touchez la pièce repère : celle que vous montrerez sur l'acier.", vPasCoins: "Cette pièce n'a pas de coins nets. Choisissez un plat, un U ou une cornière.",
+    vMontrer: "Glissez chaque point orange sur le même coin de la vraie pièce.", vGlisser: "Le centre de la mire sur le coin, puis levez le doigt.",
+    vEncore: n => n > 1 ? `Encore ${n} coins à montrer.` : "Encore 1 coin à montrer.",
+    vPlace: "Placé. Faites le tour : chaque coin de plus rend la pose plus juste.", vAutreVue: "Montrez un coin à l'autre bout, ou le même coin d'un autre endroit.",
+    vPrecision: "Précision", vTraits: "Traits seuls", vPlein: "Avec les faces", vDefaire: "Défaire", vOk: "Conforme", vKo: "À corriger",
+    vConforme: "CONFORME", vACorriger: "À CORRIGER", vEnvoyer: "Envoyer", vFermer: "Fermer"
   },
   en: {
     reglages: "Settings", scanner: "Scan a QR code", ouvrirFichier: "Open a job file (.smj3d)",
@@ -57,7 +70,20 @@ const TXT = {
     horiz: "horiz.", vert: "vert.", piece: "Part", sansTitre: "Untitled", jobFichier: "job file",
     suppAuto: n => `${n} job(s) removed from the phone (not opened for a long time or completed).`,
     version: "Version", codesAsm: "assembly(ies)",
-    telechargement: "Downloading the job…", pasInternet: "No Internet: the complete job downloads once, then it stays on the phone.", lienBrise: "This job is not (or no longer) online."
+    telechargement: "Downloading the job…", pasInternet: "No Internet: the complete job downloads once, then it stays on the phone.", lienBrise: "This job is not (or no longer) online.",
+    raBouton: "On site", raReposer: "Place again", raAligner: "Align", raMurs: "Slabs and walls", raNiveau: "Level", raFin: "Exit",
+    raPas: "Augmented reality is not available on this phone. It needs an Android phone with an up-to-date Chrome.",
+    raRefus: "The camera was not allowed: the on-site view cannot open.",
+    raCherche: "Move the phone slowly while aiming at the floor.", raPoser: "Aim at the spot on the floor, then tap the screen to place.",
+    raPlace: "Full size, within a few centimetres. 1 finger: move · 2 fingers: rotate",
+    raAligner1: "Align: tap the floor at the foot of a wall.", raAligner2: "Tap a 2nd point at the foot of the same wall.",
+    raPerdu: "Tracking lost: move the phone slowly.",
+    vBouton: "Check", vChoisir: "Tap the reference part: the one you will point out on the steel.", vPasCoins: "This part has no sharp corners. Choose a flat bar, a channel or an angle.",
+    vMontrer: "Drag each orange dot onto the same corner of the real part.", vGlisser: "Centre of the crosshair on the corner, then lift your finger.",
+    vEncore: n => n > 1 ? `${n} more corners to point out.` : "1 more corner to point out.",
+    vPlace: "Placed. Walk around: each extra corner makes the fit more accurate.", vAutreVue: "Point out a corner at the far end, or the same corner from another spot.",
+    vPrecision: "Accuracy", vTraits: "Lines only", vPlein: "With faces", vDefaire: "Undo", vOk: "Conforming", vKo: "To fix",
+    vConforme: "CONFORMING", vACorriger: "TO FIX", vEnvoyer: "Send", vFermer: "Close"
   }
 };
 const reglage = (k, d) => { try { const v = localStorage.getItem("smj3d." + k); return v === null ? d : v; } catch (e) { return d; } };
@@ -1289,6 +1315,7 @@ function quincaillerie(J, O, boite){
 /* ================================================================ WebGL : un petit moteur 3D maison */
 const cv = $("c");
 const gl = cv.getContext("webgl", {antialias: true, alpha: false, preserveDrawingBuffer: false});
+const RA = {ok: null, session: null};      // « Sur place » (réalité augmentée) : la séance en cours
 function prog(vs, fs){
   const sh = (ty, src) => { const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s); return s; };
   const p = gl.createProgram();
@@ -1662,7 +1689,7 @@ function majTriade(){
 function norm3(v){ const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; }
 function rendu(){
   aDessiner = false;
-  if (!gl || $("ecranVue").hidden) return;
+  if (!gl || RA.session || $("ecranVue").hidden) return;       // (sur place : c'est la séance qui dessine)
   const W = cv.width, H = cv.height;
   gl.viewport(0, 0, W, H); gl.disable(gl.SCISSOR_TEST);
   gl.clearColor(0.078, 0.09, 0.11, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -1868,6 +1895,7 @@ function viser(cx, cy){                          // quelle pièce est sous le do
 }
 function toucher(cx, cy){
   const p = viser(cx, cy);
+  if (RA.choix){ if (p) RA.choix(p); return; }   // « Vérifier » : la pièce touchée devient la pièce repère
   if (etat.mes){ mesurer(p, cx, cy); return; }
   if (quincTouchee(cx, cy)) return;          // (accroche aussi à côté d'une pièce)
   if (!p && dalleTouchee(cx, cy)) return;      // DALLE / MUR touché (Jean-Julien 2026-12-22) : le masquer
@@ -2708,6 +2736,749 @@ $("bReglages").onclick = () => montrer("ecranReglages", true);
 $("bLangue").onclick = () => { LANGUE = LANGUE === "fr" ? "en" : "fr"; garder("langue", LANGUE); traduire(); afficherJobs(); };
 $("sAuto").value = reglage("auto", "0"); $("sAuto").onchange = e => { garder("auto", e.target.value); menage(); };
 $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => garder("unites", e.target.value);
+
+/* ================================================================ SUR PLACE : la job en grandeur réelle (réalité augmentée)
+   (Jean-Julien 2026-12-23 : « Fait l'idée 9 » - avec le téléphone, on voit l'escalier en grandeur réelle dans la
+   cage, avant de fabriquer.) WebXR « immersive-ar » (Chrome sur Android, ARCore) : la caméra derrière, la 3D de
+   l'application par-dessus, à l'échelle 1:1. On vise le plancher et on touche pour poser ; 1 doigt déplace, 2 doigts
+   tournent ; « Aligner » met la job parallèle à un vrai mur (2 touches au pied du mur) ; « Niveau » choisit la dalle
+   du modèle qui est sous les pieds. Les dalles et les murs du modèle sont des repères transparents.
+   Rien n'est envoyé : l'image de la caméra ne quitte pas le téléphone. */
+(() => {
+  const bouton = $("bRA"), racine = $("ra");
+  if (!bouton || !racine || !gl) return;
+  if (typeof claude !== "undefined" && !!claude.use) return;       // (dans Claude : pas de caméra ; le bouton reste caché)
+  const msg = $("raMsg"), geste = $("raGeste");
+  const S = {};                                   // l'état d'une séance
+  bouton.hidden = false;
+  if (navigator.xr && navigator.xr.isSessionSupported)
+    navigator.xr.isSessionSupported("immersive-ar").then(v => { RA.ok = !!v; }).catch(() => { RA.ok = false; });
+  else RA.ok = false;
+
+  /* ---- petites mathématiques (matrices en colonnes, comme le reste de l'application) */
+  function inv4(m){
+    const a = m, o = new Array(16),
+      b00 = a[0] * a[5] - a[1] * a[4], b01 = a[0] * a[6] - a[2] * a[4], b02 = a[0] * a[7] - a[3] * a[4], b03 = a[1] * a[6] - a[2] * a[5],
+      b04 = a[1] * a[7] - a[3] * a[5], b05 = a[2] * a[7] - a[3] * a[6], b06 = a[8] * a[13] - a[9] * a[12], b07 = a[8] * a[14] - a[10] * a[12],
+      b08 = a[8] * a[15] - a[11] * a[12], b09 = a[9] * a[14] - a[10] * a[13], b10 = a[9] * a[15] - a[11] * a[13], b11 = a[10] * a[15] - a[11] * a[14];
+    let d = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
+    if (!d) return null;
+    d = 1 / d;
+    o[0] = (a[5] * b11 - a[6] * b10 + a[7] * b09) * d; o[1] = (a[2] * b10 - a[1] * b11 - a[3] * b09) * d;
+    o[2] = (a[13] * b05 - a[14] * b04 + a[15] * b03) * d; o[3] = (a[10] * b04 - a[9] * b05 - a[11] * b03) * d;
+    o[4] = (a[6] * b08 - a[4] * b11 - a[7] * b07) * d; o[5] = (a[0] * b11 - a[2] * b08 + a[3] * b07) * d;
+    o[6] = (a[14] * b02 - a[12] * b05 - a[15] * b01) * d; o[7] = (a[8] * b05 - a[10] * b02 + a[11] * b01) * d;
+    o[8] = (a[4] * b10 - a[5] * b08 + a[7] * b06) * d; o[9] = (a[1] * b08 - a[0] * b10 - a[3] * b06) * d;
+    o[10] = (a[12] * b04 - a[13] * b02 + a[15] * b00) * d; o[11] = (a[9] * b02 - a[8] * b04 - a[11] * b00) * d;
+    o[12] = (a[5] * b07 - a[4] * b09 - a[6] * b06) * d; o[13] = (a[0] * b09 - a[1] * b07 + a[2] * b06) * d;
+    o[14] = (a[13] * b01 - a[12] * b03 - a[14] * b00) * d; o[15] = (a[8] * b03 - a[9] * b01 + a[10] * b00) * d;
+    return o;
+  }
+  const pt4 = (m, p) => { const w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15] || 1;
+    return [(m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w, (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w, (m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]) / w]; };
+  const transl = p => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, p[0], p[1], p[2], 1];
+
+  /* le modèle (mm, Z en haut, par rapport à O) -> le monde de la caméra (m, Y en haut) : le pivot du modèle arrive à
+     S.pos, tourné de S.lacet autour de la verticale. X modèle -> (c, 0, -s) ; Y -> (-s, 0, -c) ; Z -> (0, 1, 0). */
+  function matModele(){
+    if (S.verif) return S.verif.M;
+    const c = Math.cos(S.lacet), s = Math.sin(S.lacet), k = 0.001, p = S.pivot;
+    const m = [c * k, 0, -s * k, 0, -s * k, 0, -c * k, 0, 0, k, 0, 0, 0, 0, 0, 1];
+    m[12] = S.pos[0] - (m[0] * p[0] + m[4] * p[1] + m[8] * p[2]);
+    m[13] = S.pos[1] - (m[1] * p[0] + m[5] * p[1] + m[9] * p[2]);
+    m[14] = S.pos[2] - (m[2] * p[0] + m[6] * p[1] + m[10] * p[2]);
+    return m;
+  }
+  /* l'ancre (un point que le téléphone suit) a bougé depuis la pose : la pose bouge pareil */
+  function suivreAncre(){
+    if (!S.ancreM || !S.ancre0) return;
+    const d = mul(S.ancreM, inv4(S.ancre0) || transl([0, 0, 0]));
+    if (S.verif){ verifDeplacer(d); S.ancre0 = S.ancreM.slice(); return; }
+    S.pos = pt4(d, S.pos);
+    S.lacet += Math.atan2(d[8], d[0]);                // (la part de rotation autour de la verticale)
+    S.ancre0 = S.ancreM.slice();
+  }
+
+  /* ---- ce qu'on pose : le pivot (centre de l'acier en plan, niveau d'une dalle) et les niveaux du modèle */
+  function mesurerModele(){
+    let zmin = 1e18;
+    for (const p of piecesL) for (const c of p.coins) if (c[2] < zmin) zmin = c[2];
+    const zs = [];
+    for (const d of betonsL) if (d.sorte === 0){ let z = -1e18; for (const c of d.coins) if (c[2] > z) z = c[2]; zs.push(Math.round(z)); }
+    S.niveaux = [...new Set(zs)].sort((a, b) => a - b);
+    if (zmin > 1e17) zmin = S.niveaux.length ? S.niveaux[0] : 0;
+    S.iNiveau = 0;
+    if (S.niveaux.length){                              // la dalle sur laquelle l'acier du bas est posé
+      for (let i = 0; i < S.niveaux.length; i++) if (S.niveaux[i] <= zmin + 60) S.iNiveau = i;
+      S.pivot = [sphere.c[0], sphere.c[1], S.niveaux[S.iNiveau]];
+    } else S.pivot = [sphere.c[0], sphere.c[1], zmin];
+  }
+
+  /* ---- dessin */
+  let viseur = null;
+  function lotViseur(){
+    if (viseur) return viseur;
+    const p = [], n = [], N = 56, anneau = (r0, r1) => {
+      for (let i = 0; i < N; i++){
+        const a = i / N * 2 * Math.PI, b = (i + 1) / N * 2 * Math.PI, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+        p.push(r0 * ca, 0, r0 * sa, r1 * ca, 0, r1 * sa, r1 * cb, 0, r1 * sb, r0 * ca, 0, r0 * sa, r1 * cb, 0, r1 * sb, r0 * cb, 0, r0 * sb);
+        for (let k = 0; k < 6; k++) n.push(0, 1, 0);
+      }
+    };
+    anneau(0.105, 0.14); anneau(0, 0.022);
+    viseur = {p: tampon(p), n: tampon(n), nv: p.length / 3, col: [0.84, 0.48, 0.23], a: 0.96};
+    return viseur;
+  }
+  function melange(on){
+    if (on){ gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
+    else gl.disable(gl.BLEND);
+  }
+  function dessinerViseur(PV, pos, ech){
+    const m = transl(pos); if (ech){ m[0] = m[10] = ech; }
+    gl.disable(gl.DEPTH_TEST); melange(true);
+    passe(mul(PV, m), [lotViseur()], [0, 1, 0], false);
+    melange(false); gl.enable(gl.DEPTH_TEST);
+  }
+  function dessinerModele(PV, oeilMonde){
+    if (S.verif) return dessinerVerif(PV, oeilMonde);
+    const Mm = matModele(), M = mul(PV, Mm), inv = inv4(Mm);
+    let L = [0.3, -0.5, 0.8];
+    if (inv){                                           // l'éclairage vient de celui qui regarde (comme dans la visionneuse)
+      const e = pt4(inv, oeilMonde), d = [e[0] - S.pivot[0], e[1] - S.pivot[1], e[2] - S.pivot[2]], l = Math.hypot(d[0], d[1], d[2]) || 1;
+      L = norm3([d[0], d[1], d[2] + 0.6 * l]);
+    }
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true); melange(false);
+    gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
+    passe(M, lots, L, true);
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    if (extras.length) passe(M, extras, L, false);
+    const tr = [];
+    if (S.reperes && betons.length){                    // dalles et murs du modèle : des repères transparents
+      for (const o of betons) tr.push(o.lignes ? Object.assign({}, o, {al: Math.min(o.al || 1, 0.5)}) : Object.assign({}, o, {a: Math.min(o.a, 0.20)}));
+    }
+    for (const o of fantomes) tr.push(o);
+    if (tr.length){
+      melange(true); gl.depthMask(false);
+      passe(M, tr.filter(o => !o.lignes), L, false);
+      passe(M, tr.filter(o => o.lignes), L, true);
+      gl.depthMask(true); melange(false);
+    }
+  }
+
+  /* ---- le plancher sous un point de l'écran (pour déplacer avec le doigt et pour « Aligner ») */
+  function surPlancher(x, y){
+    if (!S.vue || S.sol === null) return null;
+    const W = racine.clientWidth || innerWidth, H = racine.clientHeight || innerHeight;
+    const nx = x / W * 2 - 1, ny = 1 - y / H * 2;
+    const a = pt4(S.vue.inv, [nx, ny, -1]), b = pt4(S.vue.inv, [nx, ny, 1]);
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    if (d[1] > -1e-6) return null;                      // (on vise le ciel)
+    const k = (S.sol - a[1]) / d[1];
+    if (!(k > 0)) return null;
+    const p = [a[0] + d[0] * k, S.sol, a[2] + d[2] * k];
+    return Math.hypot(p[0] - S.vue.oeil[0], p[2] - S.vue.oeil[2]) < 40 ? p : null;
+  }
+
+  /* ---- messages et boutons */
+  function dire(cle, brut){ const x = brut || t(cle); if (msg.textContent !== x) msg.textContent = x; }
+  function majUI(){
+    const pose = !!S.pose, vf = !!S.verif;
+    $("raReposer").hidden = !pose; $("raAligner").hidden = !pose || vf;
+    $("raMurs").hidden = !(pose && S.aDesReperes) || vf;
+    $("raNiveau").hidden = !(pose && S.niveaux.length > 1) || vf;
+    verifUI();
+    $("raMurs").classList.toggle("on", !!S.reperes);
+    $("raAligner").classList.toggle("on", !!S.aligner);
+    if (S.niveaux.length > 1) $("raNiveau").textContent = t("raNiveau") + " " + (S.iNiveau + 1) + "/" + S.niveaux.length;
+  }
+  function majMessage(){
+    if (S.erreur) return dire(null, "⚠ " + S.erreur);
+    if (S.perdu) return dire("raPerdu");
+    if (S.verif) return verifMessage();
+    if (S.aligner) return dire(S.aligner.length ? "raAligner2" : "raAligner1");
+    if (S.pose) return dire("raPlace");
+    dire(S.reticule ? "raPoser" : "raCherche");
+  }
+
+  /* ---- gestes */
+  function poser(){
+    if (!S.reticule) return;
+    S.pos = S.reticule.slice(); S.sol = S.pos[1];
+    if (S.lacet === null){                              // tournée pour que le Y+ du modèle s'éloigne de celui qui regarde
+      const f = S.vue ? S.vue.avant : [0, 0, -1];
+      S.lacet = Math.atan2(-f[0], -f[2]);
+    }
+    S.pose = true; S.aligner = null; S.ancre = null; S.ancre0 = S.ancreM = null; S.veutAncre = true;
+    majUI();
+  }
+  function toucher(x, y){
+    if (S.aligner){
+      const p = surPlancher(x, y); if (!p) return;
+      S.aligner.push(p);
+      if (S.aligner.length >= 2){
+        const [a, b] = S.aligner; S.aligner = null;
+        if (Math.hypot(b[0] - a[0], b[2] - a[2]) > 0.15){
+          // la direction du mur, et l'axe X du modèle ((c, 0, -s) à un quart de tour près) : le plus petit angle qui les met parallèles
+          const mur = Math.atan2(-(b[2] - a[2]), b[0] - a[0]);
+          let d = mur - S.lacet; const q = Math.PI / 2;
+          d -= Math.round(d / q) * q;
+          S.lacet += d; S.veutAncre = true;
+        }
+      }
+      majUI(); return;
+    }
+    if (!S.pose) poser();
+  }
+  const pts = new Map(); let tape = null;
+  geste.addEventListener("pointerdown", e => {
+    if (S.verif) return verifBas(e);
+    try { geste.setPointerCapture(e.pointerId); } catch (err) { /* rien */ }
+    pts.set(e.pointerId, {x: e.clientX, y: e.clientY, ax: e.clientX, ay: e.clientY});
+    tape = pts.size === 1 ? {x: e.clientX, y: e.clientY, bouge: false} : null;
+  });
+  geste.addEventListener("pointermove", e => {
+    if (S.verif) return verifBouge(e);
+    const d = pts.get(e.pointerId); if (!d) return;
+    d.x = e.clientX; d.y = e.clientY;
+    if (tape && Math.hypot(e.clientX - tape.x, e.clientY - tape.y) > 9) tape.bouge = true;
+    if (!S.pose || S.aligner || (tape && !tape.bouge)) return;      // (pas encore un glissement : rien n'est perdu, on part du point touché)
+    const P = [...pts.values()], av = P.map(p => ({x: p.ax, y: p.ay}));
+    for (const p of P){ p.ax = p.x; p.ay = p.y; }
+    const cg = L => [L.reduce((s, p) => s + p.x, 0) / L.length, L.reduce((s, p) => s + p.y, 0) / L.length];
+    const c0 = cg(av), c1 = cg(P), a = surPlancher(c0[0], c0[1]), b = surPlancher(c1[0], c1[1]);
+    suivreAncre();
+    if (a && b){ S.pos[0] += b[0] - a[0]; S.pos[2] += b[2] - a[2]; }
+    if (P.length >= 2 && av.length >= 2){                // 2 doigts : tourner (sens de l'écran, vu de dessus)
+      let da = Math.atan2(P[1].y - P[0].y, P[1].x - P[0].x) - Math.atan2(av[1].y - av[0].y, av[1].x - av[0].x);
+      while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+      S.lacet -= da;
+    }
+    S.bouge = true;
+  });
+  const lever = e => {
+    if (S.verif) return verifLeve(e, false);
+    const seul = pts.size === 1; pts.delete(e.pointerId);
+    if (seul && tape && !tape.bouge) toucher(tape.x, tape.y);      // (toucher = lever le doigt sans avoir glissé, vite ou lentement)
+    if (!pts.size && S.bouge){ S.bouge = false; S.veutAncre = true; }
+    tape = null;
+  };
+  geste.addEventListener("pointerup", lever);
+  geste.addEventListener("pointercancel", e => { if (S.verif) return verifLeve(e, true); pts.delete(e.pointerId); tape = null; });
+  racine.addEventListener("beforexrselect", e => e.preventDefault());       // (les touches vont aux boutons et aux gestes, pas à « select »)
+  $("raReposer").onclick = () => { if (S.verif){ if (S.vue) verifDevant(); return; } S.pose = false; S.aligner = null; majUI(); };
+  $("raAligner").onclick = () => { S.aligner = S.aligner ? null : []; majUI(); };
+  $("raMurs").onclick = () => { S.reperes = !S.reperes; majUI(); };
+  $("raNiveau").onclick = () => { S.iNiveau = (S.iNiveau + 1) % S.niveaux.length; S.pivot[2] = S.niveaux[S.iNiveau]; majUI(); };
+  $("raFin").onclick = () => { if (RA.session) RA.session.end().catch(() => {}); };
+
+  /* ---- une image */
+  function image(temps, frame){
+    const s = RA.session; if (!s) return;
+    s.requestAnimationFrame(image);
+    try {
+      const couche = s.renderState.baseLayer, pose = frame.getViewerPose(S.repere);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, couche.framebuffer);
+      gl.disable(gl.SCISSOR_TEST); gl.colorMask(true, true, true, true);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      S.perdu = !pose;
+      if (pose){
+        const res = S.source ? frame.getHitTestResults(S.source) : [];
+        S.reticule = null;
+        if (res.length){ const hp = res[0].getPose(S.repere); if (hp){ const q = hp.transform.position; S.reticule = [q.x, q.y, q.z]; S.dernierHit = res[0]; } }
+        if (S.pose && S.veutAncre && !S.ancreEnCours){   // un point suivi par le téléphone, là où la job est posée
+          S.veutAncre = false;
+          let pr = null;
+          try {
+            if (frame.createAnchor && typeof XRRigidTransform !== "undefined")
+              pr = frame.createAnchor(new XRRigidTransform({x: S.pos[0], y: S.pos[1], z: S.pos[2], w: 1}), S.repere);
+          } catch (err) { pr = null; }
+          if (pr && pr.then){
+            S.ancreEnCours = true;
+            pr.then(a => { S.ancreEnCours = false; if (!RA.session) return; if (S.ancre && S.ancre.delete) try { S.ancre.delete(); } catch (err) { /* rien */ } S.ancre = a; S.ancre0 = S.ancreM = null; })
+              .catch(() => { S.ancreEnCours = false; });
+          }
+        }
+        if (S.ancre && !pts.size){
+          let ap = null;
+          try { if (!frame.trackedAnchors || frame.trackedAnchors.has(S.ancre)) ap = frame.getPose(S.ancre.anchorSpace, S.repere); } catch (err) { ap = null; }
+          if (ap){ S.ancreM = Array.from(ap.transform.matrix); if (!S.ancre0) S.ancre0 = S.ancreM.slice(); else suivreAncre(); }
+        }
+        for (const v of pose.views){
+          const vp = couche.getViewport(v); if (!vp) continue;
+          gl.viewport(vp.x, vp.y, vp.width, vp.height);
+          const cam = v.transform.matrix, PV = mul(v.projectionMatrix, v.transform.inverse.matrix);
+          S.vue = {inv: inv4(PV), oeil: [cam[12], cam[13], cam[14]], avant: [-cam[8], -cam[9], -cam[10]], PV, fy: v.projectionMatrix[5]}; S.vpL = vp.width; S.vpH = vp.height;
+          if (S.verif){                                  // l'image de la caméra (loupe, photo du verdict), si le téléphone la donne
+            S.camTex = null;
+            try { if (S.liaison && v.camera) S.camTex = S.liaison.getCameraImage(v.camera); } catch (err) { S.camTex = null; }
+            if (!S.pose) verifDevant();
+          }
+          if (S.pose) dessinerModele(PV, S.vue.oeil);
+          if (S.verif){ dessinerLoupe(PV, vp); verifPhoto(PV, vp); }
+          else if (S.reticule) dessinerViseur(PV, S.reticule);
+          if (S.aligner && S.aligner.length) dessinerViseur(PV, S.aligner[0], 0.55);
+        }
+      }
+      S.erreur = null;
+    } catch (err) { S.erreur = String(err && err.message || err); }
+    majMessage();
+  }
+
+  /* ---- ouvrir, fermer */
+  function fermer(){
+    const murs = S.mursAvant, vf = S.verif, fini = S.fini;
+    S.verif = null; S.fini = null; S.liaison = null; S.camTex = null;
+    if (vf) verifFermer(vf);
+    RA.session = null; racine.hidden = true; pts.clear();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (murs !== undefined && murs !== etat.murs){ etat.murs = murs; construire(); }
+    taille(); dessiner();
+    if (fini) verifResultat(fini);
+  }
+  async function ouvrir(repere){                       // repere : la pièce repère (« Vérifier ») ; rien : « Sur place »
+    if (RA.session) return;
+    if (!RA.ok || !navigator.xr){ toast(t("raPas"), 7000); return; }
+    if (!piecesL.length && !betonsL.length) return;
+    let s = null;
+    try {
+      s = await navigator.xr.requestSession("immersive-ar", {requiredFeatures: ["hit-test"], optionalFeatures: repere ? ["dom-overlay", "anchors", "camera-access"] : ["dom-overlay", "anchors"], domOverlay: {root: racine}});
+    } catch (err) { toast(t(err && err.name === "NotSupportedError" ? "raPas" : "raRefus"), 7000); return; }
+    try {
+      for (const k of Object.keys(S)) delete S[k];
+      Object.assign(S, {pose: false, lacet: null, pos: [0, 0, 0], sol: null, reticule: null, aligner: null, reperes: true, niveaux: [], iNiveau: 0, vue: null, ancre: null, erreur: null, perdu: false});
+      S.mursAvant = etat.murs;
+      if (!repere && !etat.murs && VUE && ((JOB || VUE).B || []).some(b => b[11] === 1)){ etat.murs = true; construire(); }   // les murs du modèle : des repères
+      mesurerModele();
+      if (repere){
+        S.verif = verifCreer(repere);
+        try { S.liaison = typeof XRWebGLBinding !== "undefined" ? new XRWebGLBinding(s, gl) : null; } catch (err) { S.liaison = null; }
+        if (S.liaison && !S.liaison.getCameraImage) S.liaison = null;
+      }
+      S.aDesReperes = betons.length > 0;
+      if (gl.makeXRCompatible) await gl.makeXRCompatible();
+      s.updateRenderState({baseLayer: new XRWebGLLayer(s, gl)});
+      S.repere = await s.requestReferenceSpace("local");
+      const viseurEspace = await s.requestReferenceSpace("viewer");
+      S.source = await s.requestHitTestSource({space: viseurEspace});
+      s.addEventListener("end", fermer);
+      s.addEventListener("select", () => { if (!s.domOverlayState) { if (!S.pose) poser(); } });   // (sans boutons à l'écran : toucher pose)
+      RA.session = s;
+      racine.hidden = false; majUI(); majMessage();
+      s.requestAnimationFrame(image);
+    } catch (err) {
+      try { await s.end(); } catch (e2) { /* rien */ }
+      RA.session = null; racine.hidden = true;
+      toast(t("raPas") + " (" + (err && err.message || err) + ")", 9000);
+    }
+  }
+  bouton.onclick = () => ouvrir(null);
+
+  /* ================================================================ VÉRIFIER : l'assemblage posé sur la vraie pièce
+     (Jean-Julien 2026-12-23 : « je veux que les assembleurs puissent vérifier les assemblages avec la réalité
+     augmentée » ; « téléphone seulement et pas de QR code comme repère » ; « le plus précis possible » ; « je choisis
+     la pièce repère et l'assemblage se place automatiquement avec la pièce réelle que je peux indiquer sur le
+     téléphone ».)
+     On touche la PIÈCE REPÈRE sur le modèle. Dans la caméra, elle flotte devant soi avec un point orange à chaque
+     coin : on glisse chaque point sur le même coin de la vraie pièce. Chaque coin montré est un RAYON dans l'espace
+     (de l'œil du téléphone vers le coin) ; l'assemblage se place là où les coins de la pièce repère tombent sur
+     leurs rayons (moindres carrés, toutes les vues ensemble). Plus on montre de coins, et de plus d'endroits, plus
+     c'est juste : la précision estimée est affichée en millimètres. Aucun code à coller, rien d'envoyé. */
+  const KM = 0.001, COUL_V = [0.914, 0.541, 0.259];
+  const rot3 = (R, v) => [R[0] * v[0] + R[1] * v[1] + R[2] * v[2], R[3] * v[0] + R[4] * v[1] + R[5] * v[2], R[6] * v[0] + R[7] * v[1] + R[8] * v[2]];
+  const mul3 = (A, B) => { const o = new Array(9); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) o[i * 3 + j] = A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j]; return o; };
+  function expRot(w){                                   // rotation d'axe w, d'angle |w| (Rodrigues)
+    const th = Math.hypot(w[0], w[1], w[2]); if (th < 1e-12) return [1, 0, 0, 0, 1, 0, 0, 0, 1];
+    const x = w[0] / th, y = w[1] / th, z = w[2] / th, c = Math.cos(th), s = Math.sin(th), C = 1 - c;
+    return [c + x * x * C, x * y * C - z * s, x * z * C + y * s, y * x * C + z * s, c + y * y * C, y * z * C - x * s, z * x * C - y * s, z * y * C + x * s, c + z * z * C];
+  }
+  function inverse6(H){                                 // inverse d'une matrice 6 x 6 (Gauss-Jordan, pivot partiel) ou null
+    const n = 6, a = []; for (let i = 0; i < n; i++){ a.push(new Array(2 * n).fill(0)); for (let j = 0; j < n; j++) a[i][j] = H[i * n + j]; a[i][n + i] = 1; }
+    for (let c = 0; c < n; c++){
+      let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(a[r][c]) > Math.abs(a[p][c])) p = r;
+      if (Math.abs(a[p][c]) < 1e-14) return null;
+      [a[c], a[p]] = [a[p], a[c]];
+      const d = a[c][c]; for (let j = 0; j < 2 * n; j++) a[c][j] /= d;
+      for (let r = 0; r < n; r++) if (r !== c){ const f = a[r][c]; if (f) for (let j = 0; j < 2 * n; j++) a[r][j] -= f * a[c][j]; }
+    }
+    const o = new Array(36); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) o[i * n + j] = a[i][n + j]; return o;
+  }
+  /* écart d'un coin à son rayon, et les équations normales (pondérées) de la pose : X = R·P + T, R <- exp(w)·R */
+  function equations(obs, R, T, avecH){
+    const H = avecH ? new Array(36).fill(0) : null, g = avecH ? new Array(6).fill(0) : null;
+    let cout = 0, e2 = 0, devant = true;
+    for (const o of obs){
+      const X = rot3(R, o.P), q = [X[0] + T[0] - o.o[0], X[1] + T[1] - o.o[1], X[2] + T[2] - o.o[2]];
+      const k = q[0] * o.d[0] + q[1] * o.d[1] + q[2] * o.d[2];
+      if (k < 0.05) devant = false;
+      const e = [q[0] - k * o.d[0], q[1] - k * o.d[1], q[2] - k * o.d[2]];
+      const sg = Math.max(0.0007, o.sa * Math.max(k, 0.2)), w = 1 / (sg * sg), ee = e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
+      cout += ee * w; e2 += ee;
+      if (!avecH) continue;
+      const C = [[0, -X[2], X[1]], [X[2], 0, -X[0]], [-X[1], X[0], 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]];
+      for (const c of C){ const s = c[0] * o.d[0] + c[1] * o.d[1] + c[2] * o.d[2]; c[0] -= s * o.d[0]; c[1] -= s * o.d[1]; c[2] -= s * o.d[2]; }
+      for (let i = 0; i < 6; i++){
+        g[i] += w * (C[i][0] * e[0] + C[i][1] * e[1] + C[i][2] * e[2]);
+        for (let j = i; j < 6; j++) H[i * 6 + j] += w * (C[i][0] * C[j][0] + C[i][1] * C[j][1] + C[i][2] * C[j][2]);
+      }
+    }
+    if (H) for (let i = 0; i < 6; i++) for (let j = 0; j < i; j++) H[i * 6 + j] = H[j * 6 + i];
+    return {H, g, cout, e2, devant};
+  }
+  /* la pose qui met les coins sur leurs rayons (Levenberg-Marquardt). Ce que les coins montrés ne fixent pas encore
+     ne bouge pas ; un seul coin : la pièce glisse sans tourner. */
+  function ajuster(obs, R0, T0, tours, tourner){
+    let R = R0.slice(), T = T0.slice(), lam = 1e-4, E = equations(obs, R, T, true);
+    for (let it = 0; it < tours; it++){
+      const A = E.H.slice();
+      for (let i = 0; i < 6; i++) A[i * 6 + i] = A[i * 6 + i] * (1 + lam) + 1e-9;
+      if (!tourner) for (let i = 0; i < 3; i++){ for (let j = 0; j < 6; j++){ A[i * 6 + j] = 0; A[j * 6 + i] = 0; } A[i * 6 + i] = 1; }
+      const inv = inverse6(A); if (!inv) break;
+      const x = new Array(6).fill(0);
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) x[i] -= inv[i * 6 + j] * (!tourner && j < 3 ? 0 : E.g[j]);
+      const R2 = mul3(expRot([x[0], x[1], x[2]]), R), T2 = [T[0] + x[3], T[1] + x[4], T[2] + x[5]];
+      const E2 = equations(obs, R2, T2, true);
+      if (E2.cout <= E.cout){ R = R2; T = T2; E = E2; lam = Math.max(lam / 4, 1e-6); if (Math.hypot(...x) < 1e-7) break; }
+      else { lam *= 8; if (lam > 1e6) break; }
+    }
+    return {R, T, cout: E.cout, e2: E.e2, devant: E.devant};
+  }
+  /* 72 orientations de départ (les 24 du cube + 48 tirées une fois pour toutes) : pour ne pas rester sur une fausse pose */
+  const DEPARTS = (() => {
+    const L = [], vu = new Set(), ajout = R => { const k = R.map(v => Math.round(v * 50)).join(","); if (!vu.has(k)){ vu.add(k); L.push(R); } };
+    const ax = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    for (const a of ax) for (const b of ax) for (const sa of [1, -1]) for (const sb of [1, -1]){
+      if (a === b) continue;
+      const x = a.map(v => v * sa), y = b.map(v => v * sb), z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]];
+      ajout([x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]]);
+    }
+    let g = 12345; const al = () => (g = (g * 1103515245 + 12345) % 2147483648) / 2147483648;
+    for (let i = 0; i < 48; i++) ajout(expRot([(al() - 0.5) * 6.2, (al() - 0.5) * 6.2, (al() - 0.5) * 6.2]));
+    return L;
+  })();
+  const cleS = c => Math.round(c[0] * 5) + "," + Math.round(c[1] * 5) + "," + Math.round(c[2] * 5);
+  function sommetsNets(p){                              // les sommets NETS d'une pièce (pas les points d'un rond) : clé -> point
+    const V = new Map(), out = new Map();
+    for (const [a, b] of p.ar){
+      const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(d[0], d[1], d[2]); if (l < 2) continue;
+      for (const [c, sg] of [[a, 1], [b, -1]]){ const k = cleS(c); if (!V.has(k)) V.set(k, {c, dirs: []}); V.get(k).dirs.push([d[0] / l * sg, d[1] / l * sg, d[2] / l * sg]); }
+    }
+    for (const [k, v] of V){
+      let net = v.dirs.length >= 3;
+      for (let i = 0; i < v.dirs.length && net; i++) for (let j = i + 1; j < v.dirs.length; j++)
+        if (v.dirs[i][0] * v.dirs[j][0] + v.dirs[i][1] * v.dirs[j][1] + v.dirs[i][2] * v.dirs[j][2] < -0.9){ net = false; break; }
+      if (net) out.set(k, v.c);
+    }
+    return out;
+  }
+  function coinsNets(p){                                // les coins à montrer : 16 au plus, les plus loin du centre
+    let out = [...sommetsNets(p).values()];
+    if (out.length > 16){ const c = centre(out), d = q => Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]); out = out.sort((a, b) => d(b) - d(a)).slice(0, 16); }
+    return out;
+  }
+  function traitsDe(L){                                 // les arêtes de pièces, sans le motif strié ni les facettes des ronds
+    const e = [];
+    for (const q of L){
+      const nets = sommetsNets(q);
+      q.ar.forEach(([a, b], k) => { if (k % 3 === 0 && !nets.has(cleS(a))) return; e.push(a[0], a[1], a[2], b[0], b[1], b[2]); });
+    }
+    return e;
+  }
+  const ptsBoite = $("raPts"), mire = $("raMire"), loupe = $("raLoupe"), puce = $("raEcart");
+  function verifCreer(p){
+    const coins = coinsNets(p), c = centre(coins);
+    const mn = [1e18, 1e18, 1e18], mx = [-1e18, -1e18, -1e18];
+    for (const q of piecesL) for (const k of q.coins) for (let i = 0; i < 3; i++){ mn[i] = Math.min(mn[i], k[i]); mx[i] = Math.max(mx[i], k[i]); }
+    const boite = []; for (let i = 0; i < 8; i++) boite.push([i & 1 ? mx[0] : mn[0], i & 2 ? mx[1] : mn[1], i & 4 ? mx[2] : mn[2]]);
+    const f = p.J.F[p.it[0]];
+    ptsBoite.textContent = "";
+    const pts = coins.map((q, i) => { const e = document.createElement("div"); e.className = "raPt"; e.hidden = true; ptsBoite.append(e); return e; });
+    return {p, coins, c, boite, obs: [], R: null, T: null, M: null, pts, pris: null, traits: false, prec: null, nb: 0, info: null, infoFin: 0, capture: null, photo: null, verdict: null,
+            nom: p.nom, marque: f[4] || "", lotRep: Object.assign(lot({p: [], n: [], e: traitsDe([p])}, [1, 1, 1], 1), {lignes: true, al: 1}), lotSel: null,
+            lotAr: Object.assign(lot({p: [], n: [], e: traitsDe(piecesL)}, COUL_V, 1), {lignes: true, al: 1}),
+            faces: lots.map(o => Object.assign({}, o, {col: COUL_V, a: 0.16}))};
+  }
+  const mdl = (v, q) => [(q[0] - v.c[0]) * KM, (q[1] - v.c[1]) * KM, (q[2] - v.c[2]) * KM];     // un point du modèle (mm) autour du centre de la pièce repère (m)
+  function verifMat(v){                                 // (modèle en mm, par rapport à O) -> le monde de la caméra (m)
+    const R = v.R, k = KM, c = rot3(R, [v.c[0] * k, v.c[1] * k, v.c[2] * k]);
+    v.M = [R[0] * k, R[3] * k, R[6] * k, 0, R[1] * k, R[4] * k, R[7] * k, 0, R[2] * k, R[5] * k, R[8] * k, 0, v.T[0] - c[0], v.T[1] - c[1], v.T[2] - c[2], 1];
+    S.pos = v.T.slice();
+  }
+  function verifDevant(){                               // la pièce repère flotte devant celui qui regarde, debout comme dans le modèle
+    const v = S.verif, f = S.vue.avant, l = Math.hypot(f[0], f[2]) || 1, a = Math.atan2(-f[0], -f[2]), c = Math.cos(a), s = Math.sin(a);
+    v.R = [c, -s, 0, 0, 0, 1, -s, -c, 0];
+    v.T = [S.vue.oeil[0] + f[0] / l * 1.3, S.vue.oeil[1] - 0.35, S.vue.oeil[2] + f[2] / l * 1.3];
+    v.obs = []; v.prec = null; v.nb = 0; verifMat(v); S.pose = true; S.veutAncre = false;
+    if (S.ancre && S.ancre.delete) try { S.ancre.delete(); } catch (err) { /* rien */ }
+    S.ancre = null; S.ancre0 = S.ancreM = null;
+    majUI();
+  }
+  function verifDeplacer(d){                            // le téléphone a corrigé sa carte : la pose et les rayons suivent
+    const v = S.verif, Rd = [d[0], d[4], d[8], d[1], d[5], d[9], d[2], d[6], d[10]];
+    v.R = mul3(Rd, v.R); v.T = pt4(d, v.T);
+    for (const o of v.obs){ o.o = pt4(d, o.o); o.d = rot3(Rd, o.d); }
+    verifMat(v);
+  }
+  function rayon(x, y){                                 // le rayon de l'œil vers un point de l'écran
+    const W = racine.clientWidth || innerWidth, H = racine.clientHeight || innerHeight;
+    const nx = x / W * 2 - 1, ny = 1 - y / H * 2, a = pt4(S.vue.inv, [nx, ny, -1]), b = pt4(S.vue.inv, [nx, ny, 1]);
+    return {o: S.vue.oeil.slice(), d: norm3([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), sa: (S.camTex ? 1.2 : 2.5) * 2 / ((S.vue.fy || 1.6) * H)};      // (visée : 1,2 pixel avec la loupe, 2,5 sans)
+  }
+  function ecran(X){                                    // un point du monde -> l'écran (null : derrière)
+    const M = S.vue.PV, w = M[3] * X[0] + M[7] * X[1] + M[11] * X[2] + M[15]; if (w < 0.05) return null;
+    const W = racine.clientWidth || innerWidth, H = racine.clientHeight || innerHeight;
+    return [((M[0] * X[0] + M[4] * X[1] + M[8] * X[2] + M[12]) / w * 0.5 + 0.5) * W, (1 - ((M[1] * X[0] + M[5] * X[1] + M[9] * X[2] + M[13]) / w * 0.5 + 0.5)) * H, w];
+  }
+  const monde = (v, q) => { const X = rot3(v.R, mdl(v, q)); return [X[0] + v.T[0], X[1] + v.T[1], X[2] + v.T[2]]; };
+  /* la précision estimée (mm) au point de l'assemblage le plus loin des coins montrés : ce que 2,5 pixels d'écart sur
+     chaque coin déplacent, plus 2 mm pour le suivi du téléphone. null : pas encore assez de coins. */
+  function verifPrecision(v){
+    const coinsVus = new Set(v.obs.map(o => o.i)); v.nb = coinsVus.size;
+    if (v.nb < 4) return null;                            // (3 coins vus d'un seul endroit : plusieurs poses possibles)
+    const E = equations(v.obs, v.R, v.T, true), inv = inverse6(E.H); if (!inv) return null;
+    let pire = 0;
+    for (const b of v.boite){
+      const X = rot3(v.R, mdl(v, b)), J = [[0, X[2], -X[1], 1, 0, 0], [-X[2], 0, X[0], 0, 1, 0], [X[1], -X[0], 0, 0, 0, 1]];
+      let tr = 0;
+      for (const r of J) for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) tr += r[i] * inv[i * 6 + j] * r[j];
+      if (!(tr >= 0) || tr > 1e6) return null;
+      pire = Math.max(pire, tr);
+    }
+    const ecart = v.obs.length ? Math.sqrt(E.e2 / v.obs.length) : 0;        // (ce qui ne colle pas entre les coins montrés)
+    return Math.sqrt(pire + ecart * ecart + 4e-6) * 1000;
+  }
+  function verifResoudre(v, obs, fin){
+    const nbCoins = new Set(obs.map(o => o.i)).size;
+    let r = ajuster(obs, v.R, v.T, fin ? 30 : 6, nbCoins >= 2);
+    if (fin && nbCoins >= 3 && (nbCoins === 4 || Math.sqrt(r.e2 / obs.length) > 0.004 || !r.devant)){    // au 4e coin, ou si ça ne colle pas : d'autres départs
+      for (const D of DEPARTS){
+        const q = ajuster(obs, mul3(D, v.R), v.T, 30, true);
+        if (q.devant && (q.cout < r.cout * 0.7 || !r.devant)) r = q;
+      }
+    }
+    v.R = r.R; v.T = r.T; verifMat(v);
+  }
+  function verifUI(){
+    const v = S.verif, place = !!v && v.prec !== null;
+    for (const id of ["raTraits", "raDefaire", "raOk", "raKo"]) $(id).hidden = !v;
+    if (!v){ puce.hidden = true; ptsBoite.textContent = ""; mire.hidden = true; loupe.hidden = true; return; }
+    $("raDefaire").hidden = !v.obs.length; $("raOk").hidden = $("raKo").hidden = !place;
+    $("raTraits").textContent = t(v.traits ? "vPlein" : "vTraits");
+    puce.hidden = !place;
+    if (place){ const mm = v.prec < 10 ? Math.round(v.prec) : Math.round(v.prec / 5) * 5; puce.textContent = t("vPrecision") + " ± " + mm + " mm"; puce.className = "raEcart" + (v.prec <= 6 ? " bon" : v.prec <= 20 ? " moyen" : " faible"); }
+  }
+  function verifMessage(){
+    const v = S.verif;
+    if (v.info && performance.now() < v.infoFin) return dire(null, v.info);
+    if (v.pris !== null) return dire("vGlisser");
+    if (v.prec === null) return dire(null, v.nb ? t("vEncore")(Math.max(1, 4 - v.nb)) : t("vMontrer"));
+    dire(v.prec > 20 && v.obs.length < 6 ? "vAutreVue" : "vPlace");      // (le conseil, tant qu'il peut encore aider)
+  }
+  /* gestes : on prend le point orange le plus proche du doigt ; la mire est au-dessus du doigt, pour voir le coin */
+  const HAUT = 68;
+  function verifBas(e){
+    const v = S.verif; if (!S.vue || v.pris !== null || pts.size) return;
+    try { geste.setPointerCapture(e.pointerId); } catch (err) { /* rien */ }
+    pts.set(e.pointerId, {x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, bouge: false});
+    let best = null, db = 46;
+    v.coins.forEach((q, i) => { if (v.pts[i].hidden) return; const s = ecran(monde(v, q)); if (!s) return; const d = Math.hypot(s[0] - e.clientX, s[1] - e.clientY); if (d < db){ db = d; best = {i, s}; } });
+    if (best){ v.pris = {i: best.i, id: e.pointerId, dx: best.s[0] - e.clientX, dy: best.s[1] - e.clientY, R: v.R.slice(), T: v.T.slice(), base: v.obs.slice(), x: best.s[0], y: best.s[1], decal: 0}; majUI(); }
+  }
+  function verifBouge(e){
+    const v = S.verif, d = pts.get(e.pointerId); if (!d || !S.vue) return;
+    d.x = e.clientX; d.y = e.clientY; if (Math.hypot(d.x - d.x0, d.y - d.y0) > 9) d.bouge = true;
+    const g = v.pris; if (!g || g.id !== e.pointerId || !d.bouge) return;
+    g.decal = Math.min(HAUT, g.decal + 6);                                       // la mire monte au-dessus du doigt, en douceur
+    g.x = e.clientX + g.dx; g.y = e.clientY + g.dy - g.decal;
+    verifViser(v, g, false);
+  }
+  function verifViser(v, g, fin){                        // le coin pris vise le point (g.x, g.y) de l'écran
+    const r = rayon(g.x, g.y), oeil = S.vue.oeil;
+    // le même coin, montré du même endroit (à 15 cm près) : on remplace ; d'un autre endroit : une vue de plus
+    const base = g.base.filter(o => !(o.i === g.i && Math.hypot(o.o[0] - oeil[0], o.o[1] - oeil[1], o.o[2] - oeil[2]) < 0.15));
+    const obs = base.concat([{i: g.i, P: mdl(v, v.coins[g.i]), o: r.o, d: r.d, sa: r.sa}]);
+    verifResoudre(v, obs, fin);                           // (on part de la pose en cours : le glissement est suivi pas à pas)
+    if (fin){ v.obs = obs; v.prec = verifPrecision(v); S.veutAncre = true; }
+  }
+  function verifLeve(e, annule){
+    const v = S.verif, d = pts.get(e.pointerId); pts.delete(e.pointerId); if (!d) return;
+    const g = v.pris;
+    if (g && g.id === e.pointerId){
+      v.pris = null;
+      if (d.bouge && !annule) verifViser(v, g, true); else { v.R = g.R; v.T = g.T; verifMat(v); }
+      majUI(); return;
+    }
+    if (!d.bouge && !annule) verifToucher(d.x, d.y);
+  }
+  function verifToucher(x, y){                           // une pièce touchée : son numéro
+    const v = S.verif; let best = null;
+    for (const p of piecesL){
+      const P = []; let w = 0, ok = true;
+      for (const c of p.coins){ const s = ecran(monde(v, c)); if (!s){ ok = false; break; } P.push(s); w += s[2]; }
+      if (!ok || P.length < 3) continue;
+      P.sort((a, b) => a[0] - b[0] || a[1] - b[1]);                              // enveloppe convexe (chaîne monotone)
+      const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), bas = [], haut = [];
+      for (const q of P){ while (bas.length >= 2 && cr(bas[bas.length - 2], bas[bas.length - 1], q) <= 0) bas.pop(); bas.push(q); }
+      for (let i = P.length - 1; i >= 0; i--){ const q = P[i]; while (haut.length >= 2 && cr(haut[haut.length - 2], haut[haut.length - 1], q) <= 0) haut.pop(); haut.push(q); }
+      const env = bas.slice(0, -1).concat(haut.slice(0, -1));
+      let dedans = env.length >= 3;
+      for (let i = 0; i < env.length && dedans; i++) if (cr(env[i], env[(i + 1) % env.length], [x, y]) < 0) dedans = false;
+      if (dedans && (!best || w / P.length < best.w)) best = {p, w: w / P.length};
+    }
+    if (v.lotSel){ libererLots([v.lotSel]); v.lotSel = null; }
+    if (!best){ v.info = null; return; }
+    const f = best.p.J.F[best.p.it[0]];
+    v.lotSel = Object.assign(lot({p: [], n: [], e: traitsDe([best.p])}, [1, 1, 1], 1), {lignes: true, al: 1});
+    v.info = [f[4], nomPiece(f[6]), best.p.J.P[f[5]]].filter(Boolean).join(" · "); v.infoFin = performance.now() + 5000;
+  }
+  /* dessin : l'assemblage en transparence cuivrée (traits nets), la pièce repère en blanc, ses coins en points */
+  function traitsEpais(M, L, larg, haut, gras){          // des traits épais à l'écran : dessinés plusieurs fois, décalés d'un pixel
+    for (const [ox, oy] of gras ? [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] : [[0, 0], [1, 0], [0, 1]]){
+      const D = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ox * 2 / larg, oy * 2 / haut, 0, 1];
+      passe(mul(D, M), L, [0, 0, 1], true);
+    }
+  }
+  function dessinerVerif(PV, oeilMonde, sansPoints, larg, haut){
+    const v = S.verif, M = mul(PV, v.M), L = [0.3, -0.5, 0.8], place = v.prec !== null;
+    larg = larg || S.vpL || 1000; haut = haut || S.vpH || 2000;
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); melange(false);
+    if (place){                                          // l'assemblage : une fois placé (avant, la pièce repère seule)
+      gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
+      gl.colorMask(false, false, false, false); passe(M, v.faces, L, false); gl.colorMask(true, true, true, true);   // la profondeur d'abord : les traits cachés restent cachés
+      melange(true); gl.depthMask(false);
+      if (!v.traits) passe(M, v.faces, L, false);
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+      traitsEpais(M, [v.lotAr], larg, haut, false);
+      gl.depthMask(true);
+    }
+    melange(true); gl.disable(gl.DEPTH_TEST);
+    traitsEpais(M, v.lotSel ? [v.lotRep, v.lotSel] : [v.lotRep], larg, haut, !place || !!v.lotSel);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); melange(false);
+    if (sansPoints) return;
+    const E = v.coins.map((q, i) => ({i, s: ecran(monde(v, q))})).filter(o => o.s).sort((a, b) => a.s[2] - b.s[2]), garde = [];
+    for (const e of v.pts) e._vu = false;
+    for (const o of E){                                  // 2 coins l'un sur l'autre à l'écran : on garde le plus proche de l'œil
+      if (garde.some(g => Math.hypot(g.s[0] - o.s[0], g.s[1] - o.s[1]) < 15) && !(v.pris && v.pris.i === o.i)) continue;
+      garde.push(o);
+      const e = v.pts[o.i]; e._vu = true; e.hidden = false; e.style.transform = "translate(" + o.s[0].toFixed(1) + "px," + o.s[1].toFixed(1) + "px)";
+      const cl = "raPt" + (v.obs.some(q => q.i === o.i) ? " vu" : "") + (v.pris && v.pris.i === o.i ? " pris" : ""); if (e.className !== cl) e.className = cl;
+    }
+    for (const e of v.pts) if (!e._vu) e.hidden = true;
+    const g = v.pris;
+    mire.hidden = !(g && g.decal > 0);
+    if (g && g.decal > 0) mire.style.transform = "translate(" + g.x.toFixed(1) + "px," + g.y.toFixed(1) + "px)";
+  }
+  /* la loupe : l'image de la caméra grossie 3 fois autour de la mire (si le téléphone donne l'image de la caméra) */
+  let quad = null;
+  function dessinerLoupe(PV, vp){
+    const v = S.verif, g = v.pris; loupe.hidden = !(g && g.decal > 0 && S.camTex);
+    if (loupe.hidden) return;
+    const W = racine.clientWidth || innerWidth, H = racine.clientHeight || innerHeight, C = 132, Z = 3;
+    const gauche = g.x > W / 2, lx = gauche ? 14 : W - C - 14, ly = 74;         // du côté opposé au doigt
+    loupe.style.transform = "translate(" + lx + "px," + ly + "px)";
+    const kx = vp.width / W, ky = vp.height / H, fx = Math.round(vp.x + lx * kx), fw = Math.round(C * kx), fh = Math.round(C * ky), fy = Math.round(vp.y + vp.height - (ly + C) * ky);
+    const nx = g.x / W * 2 - 1, ny = 1 - g.y / H * 2, sx = Z * W / C, sy = Z * H / C;
+    const Zm = [sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, 1, 0, -sx * nx, -sy * ny, 0, 1];
+    gl.viewport(fx, fy, fw, fh); gl.enable(gl.SCISSOR_TEST); gl.scissor(fx, fy, fw, fh);
+    gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    dessinerCamera(Zm);
+    dessinerVerif(mul(Zm, PV), S.vue.oeil, true, fw, fh);
+    gl.disable(gl.SCISSOR_TEST); gl.viewport(vp.x, vp.y, vp.width, vp.height);
+  }
+  function dessinerCamera(Mq){                           // l'image de la caméra, plein cadre (matrice de zoom Mq)
+    if (!PG.cam) PG.cam = prog(`attribute vec3 p;uniform mat4 M;varying vec2 uv;void main(){uv=p.xy*.5+.5;gl_Position=M*vec4(p.xy,0.,1.);}`,
+                               `precision mediump float;uniform sampler2D T;varying vec2 uv;void main(){gl_FragColor=vec4(texture2D(T,uv).rgb,1.);}`);
+    if (!quad) quad = tampon([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0]);
+    gl.useProgram(PG.cam); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+    gl.uniformMatrix4fv(gl.getUniformLocation(PG.cam, "M"), false, Mq);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.camTex); gl.uniform1i(gl.getUniformLocation(PG.cam, "T"), 0);
+    attrib(PG.cam, "p", quad); gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.bindTexture(gl.TEXTURE_2D, null); gl.enable(gl.DEPTH_TEST);
+  }
+  /* la photo du verdict : l'image de la caméra + l'assemblage par-dessus, lue une fois (elle ne quitte pas le téléphone) */
+  function verifPhoto(PV, vp){
+    const v = S.verif; if (!v.capture) return;
+    const verdict = v.capture; v.capture = null; v.verdict = verdict;
+    try {
+      if (S.camTex){
+        const k = Math.min(1, 1280 / Math.max(vp.width, vp.height)), w = Math.round(vp.width * k), h = Math.round(vp.height * k);
+        assurerFbo(w, h); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo.f); gl.viewport(0, 0, w, h);
+        gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        dessinerCamera([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+        dessinerVerif(PV, S.vue.oeil, true, w, h);
+        const px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        v.photo = {w, h, px};
+      }
+    } catch (err) { v.photo = null; }
+    S.fini = {verdict, photo: v.photo, nom: v.nom, prec: v.prec, nb: v.nb};
+    if (RA.session) RA.session.end().catch(() => {});
+  }
+  function verifFermer(v){
+    libererLots([v.lotRep, v.lotAr]); if (v.lotSel) libererLots([v.lotSel]);
+    ptsBoite.textContent = ""; mire.hidden = true; loupe.hidden = true; puce.hidden = true;
+  }
+  /* le résultat : « Conforme » ou « À corriger », gardé sur le téléphone, avec la photo à envoyer au bureau */
+  function verifResultat(f){
+    const J = JOB || VUE || {}, quand = new Date(), ok = f.verdict === "ok", nomJob = ($("titreVue") && $("titreVue").textContent) || "";
+    try { const d = JSON.parse(localStorage.getItem("smj3d.verif") || "{}"); d[(J.code || nomJob) + ":" + f.nom] = {e: f.verdict, d: quand.toISOString()}; localStorage.setItem("smj3d.verif", JSON.stringify(d)); } catch (err) { /* rien */ }
+    const E = $("verifFin"), titre = t("assemblage") + " " + f.nom, etatTxt = t(ok ? "vConforme" : "vACorriger");
+    $("vfTitre").textContent = titre; $("vfEtat").textContent = etatTxt; $("vfEtat").className = "vfEtat " + (ok ? "ok" : "ko");
+    $("vfQuand").textContent = quand.toLocaleDateString(LANGUE === "en" ? "en-CA" : "fr-CA", {year: "numeric", month: "long", day: "numeric"}) + " · " + quand.toLocaleTimeString(LANGUE === "en" ? "en-CA" : "fr-CA", {hour: "2-digit", minute: "2-digit"})
+      + (f.prec !== null ? " · ± " + Math.round(f.prec) + " mm" : "");
+    const cv2 = $("vfPhoto"); let fichier = null;
+    cv2.hidden = !f.photo;
+    if (f.photo){
+      const {w, h, px} = f.photo, bande = Math.round(w * 0.2); cv2.width = w; cv2.height = h + bande;
+      const g = cv2.getContext("2d"), im = g.createImageData(w, h);
+      for (let y = 0; y < h; y++) im.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);      // (lue de bas en haut)
+      g.putImageData(im, 0, 0);
+      g.fillStyle = ok ? "#1f7a45" : "#b3362b"; g.fillRect(0, h, w, bande);
+      g.fillStyle = "#fff"; g.textBaseline = "middle"; g.font = "700 " + Math.round(w * 0.058) + "px system-ui, sans-serif";
+      g.fillText(titre + " — " + etatTxt, Math.round(w * 0.04), h + bande * 0.34, w * 0.92);
+      g.font = "400 " + Math.round(w * 0.04) + "px system-ui, sans-serif";
+      g.fillText([nomJob, quand.toLocaleDateString("fr-CA"), f.prec !== null ? "± " + Math.round(f.prec) + " mm" : ""].filter(Boolean).join("  ·  "), Math.round(w * 0.04), h + bande * 0.72, w * 0.92);
+    }
+    const nomFichier = ("SMJ_" + (nomJob || "job") + "_" + f.nom + "_" + (ok ? "conforme" : "a_corriger")).replace(/[^\w.-]+/g, "_") + ".jpg";
+    const texte = titre + " : " + etatTxt + (nomJob ? " (" + nomJob + ")" : "");
+    $("vfEnvoyer").hidden = !(navigator.share);
+    $("vfEnvoyer").onclick = () => {
+      const partir = fl => { const d = {title: titre, text: texte}; if (fl && navigator.canShare && navigator.canShare({files: [fl]})) d.files = [fl]; navigator.share(d).catch(() => {}); };
+      if (f.photo && cv2.toBlob) cv2.toBlob(b => partir(b ? new File([b], nomFichier, {type: "image/jpeg"}) : null), "image/jpeg", 0.9); else partir(null);
+    };
+    $("vfFermer").onclick = () => { E.hidden = true; };
+    E.hidden = false;
+  }
+  $("raTraits").onclick = () => { if (S.verif){ S.verif.traits = !S.verif.traits; majUI(); } };
+  $("raDefaire").onclick = () => { const v = S.verif; if (!v || !v.obs.length) return; v.obs.pop(); if (v.obs.length) verifResoudre(v, v.obs, true); v.prec = verifPrecision(v); majUI(); };
+  $("raOk").onclick = () => { if (S.verif) S.verif.capture = "ok"; };
+  $("raKo").onclick = () => { if (S.verif) S.verif.capture = "ko"; };
+  /* le bouton « Vérifier » : on choisit la pièce repère sur le modèle (une pièce à coins nets), puis la caméra s'ouvre */
+  const bV = $("bVerif");
+  if (bV){
+    bV.hidden = false;
+    const partir = p => {
+      RA.choix = null; $("ecranVue").classList.remove("choixRepere");
+      if (coinsNets(p).length < 4){ toast(t("vPasCoins"), 6000); return; }
+      // UN assemblage à la fois : celui de la pièce repère, et un seul exemplaire (les copies des autres étages sont écartées).
+      // Rien à isoler avant : l'application le fait ici, comme « Isoler l'assemblage ».
+      const it = p.it, its = new Set(piecesL.filter(q => q.nom === p.nom && q.grp === p.grp).flatMap(q => q.its || [q.it]));
+      if (piecesL.some(q => !its.has(q.it))){
+        isoler(its, true);
+        p = piecesL.find(q => q.it === it || (q.its || []).includes(it)) || p;
+      }
+      ouvrir(p);
+    };
+    bV.onclick = () => {
+      if (RA.session) return;
+      if (RA.choix){ RA.choix = null; $("ecranVue").classList.remove("choixRepere"); $("toast").hidden = true; return; }   // (2e appui : on annule)
+      if (!RA.ok || !navigator.xr){ toast(t("raPas"), 7000); return; }
+      const dejà = etat.sel && etat.cible === "p" ? piecesL.find(q => q.it === etat.sel || (q.its || []).includes(etat.sel)) : null;
+      if (dejà && coinsNets(dejà).length >= 4){ partir(dejà); return; }
+      etat.sel = null; construireSel(); carte(null); dessiner();
+      RA.choix = partir; $("ecranVue").classList.add("choixRepere"); toast(t("vChoisir"), 9000);
+    };
+  }
+  RA.etat = S; RA.coinsNets = coinsNets;                // (pour les essais)
+})();
 
 /* ================================================================ démarrage */
 async function demarrer(){

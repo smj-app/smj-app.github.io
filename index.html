@@ -71,6 +71,8 @@
       <div class="aide" id="aide"></div>
       <button id="bTout" type="button" class="chip" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.7"/></svg><span data-t="toutAfficher">Tout afficher</span></button>
       <button id="bCrayon" type="button" class="fab" aria-label="Annoter">✏️</button>
+      <button id="bRA" type="button" class="surPlace" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5.5A2.5 2.5 0 0 1 5.5 3H8M16 3h2.5A2.5 2.5 0 0 1 21 5.5V8M21 16v2.5a2.5 2.5 0 0 1-2.5 2.5H16M8 21H5.5A2.5 2.5 0 0 1 3 18.5V16"/><path d="M12 7.1l4.3 2.45v4.9L12 16.9l-4.3-2.45v-4.9z"/><path d="M7.7 9.55L12 12l4.3-2.45M12 12v4.9"/></svg><span data-t="raBouton">Sur place</span></button>
+      <button id="bVerif" type="button" class="surPlace verif" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5.5A2.5 2.5 0 0 1 5.5 3H8M16 3h2.5A2.5 2.5 0 0 1 21 5.5V8M21 16v2.5a2.5 2.5 0 0 1-2.5 2.5H16M8 21H5.5A2.5 2.5 0 0 1 3 18.5V16"/><path d="M7.5 12.4l3 3 6-6.4"/></svg><span data-t="vBouton">Vérifier</span></button>
       <canvas id="annot" class="annot" hidden></canvas>
       <div id="annotBarre" class="annotBarre" hidden>
         <button id="aCouleur" type="button" class="pastille" aria-label="Couleur"></button>
@@ -119,6 +121,41 @@
       <p class="note petitTexte" id="version"></p>
     </main>
   </section>
+
+  <!-- SUR PLACE : ce qui s'affiche par-dessus la caméra (réalité augmentée) -->
+  <div id="ra" class="ra" hidden>
+    <div id="raGeste" class="raGeste"></div>
+    <div id="raPts" class="raPts"></div>
+    <div id="raMire" class="raMire" hidden></div>
+    <div id="raLoupe" class="raLoupe" hidden></div>
+    <p id="raMsg" class="raMsg"></p>
+    <p id="raEcart" class="raEcart" hidden></p>
+    <div class="raBas">
+      <button id="raReposer" type="button" data-t="raReposer" hidden>Reposer</button>
+      <button id="raAligner" type="button" data-t="raAligner" hidden>Aligner</button>
+      <button id="raMurs" type="button" data-t="raMurs" hidden>Dalles et murs</button>
+      <button id="raNiveau" type="button" hidden>Niveau</button>
+      <button id="raTraits" type="button" hidden>Traits seuls</button>
+      <button id="raDefaire" type="button" data-t="vDefaire" hidden>Défaire</button>
+      <button id="raOk" type="button" class="ok" data-t="vOk" hidden>Conforme</button>
+      <button id="raKo" type="button" class="ko" data-t="vKo" hidden>À corriger</button>
+      <button id="raFin" type="button" class="fin" data-t="raFin">Quitter</button>
+    </div>
+  </div>
+
+  <!-- VÉRIFIER : le résultat (« Conforme » ou « À corriger »), avec la photo à envoyer au bureau -->
+  <div id="verifFin" class="verifFin" hidden>
+    <div class="vfCarte">
+      <p id="vfTitre" class="vfTitre"></p>
+      <p id="vfEtat" class="vfEtat"></p>
+      <canvas id="vfPhoto" class="vfPhoto" hidden></canvas>
+      <p id="vfQuand" class="vfQuand"></p>
+      <div class="vfBoutons">
+        <button id="vfEnvoyer" type="button" class="principal" data-t="vEnvoyer">Envoyer</button>
+        <button id="vfFermer" type="button" data-t="vFermer">Fermer</button>
+      </div>
+    </div>
+  </div>
 
   <div id="toast" class="toast" hidden></div>
 </div>
