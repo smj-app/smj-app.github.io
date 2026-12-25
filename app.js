@@ -1,7 +1,7 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.76";
+const VERSION_APP = "1.0.77";
 
 /* ================================================================ langues */
 const TXT = {
@@ -50,12 +50,14 @@ const TXT = {
     vPas: n => "Faites un grand pas de côté, puis " + (n > 1 ? `montrez ${n} autres coins.` : n ? "montrez 1 autre coin." : "remettez un point sur son coin."),
     vDIci: n => "D'ici, " + (n > 1 ? `montrez ${n} autres coins.` : n ? "montrez 1 autre coin." : "remettez un point sur son coin."),
     vRecale: "Recalé sur ce coin.", vRecale2: "Recalé. Remettez un 2e point sur son coin, vu d'un autre endroit.", vRecommencer: "Recommencer", vAnnuler: "Annuler",
-    vAuto: "Mettez la vraie pièce repère dans le contour blanc.", vAutoAide: "Le contour n'est pas du bon côté ? 1 doigt le tourne, 2 doigts l'agrandissent.",
-    vAutoTient: "Ne bougez plus…", vAutoPas: "Bien aligné sur la vraie pièce\u00a0? Touchez «\u00a0Verrouiller\u00a0».", vAutoPlace: "Verrouillé. Faites le tour : la précision s'améliore toute seule.",
+    vAuto: "Reculez pour voir toute la pièce repère, puis tournez lentement autour : je cherche ses coins.", vAutoBord: "Gardez toute la pièce repère à l'écran et tournez lentement autour d'elle.",
+    vAutoCoins: n => n === 1 ? "1 coin trouvé sur 3. Continuez de tourner autour de la pièce." : "2 coins trouvés sur 3. Continuez de tourner autour de la pièce.", vAutoBouge: "3 coins trouvés. Continuez de tourner autour de la pièce.", vAutoRecule: "Reculez : il faut voir 3 coins de la pièce à la fois.",
+    vAutoSansCoins: "Cette pièce repère ne se place pas toute seule (il lui faut 3 coins nets et bien écartés) : placez-la avec des points, ou choisissez-en une autre.", vAutoVite: "Moins vite : l'image est floue.",
+    vAutoPas: "Bien aligné sur la vraie pièce\u00a0? Touchez «\u00a0Verrouiller\u00a0».", vAutoPlace: "Verrouillé. Faites le tour : la précision s'améliore toute seule.",
     vAutoPlace2: "Verrouillé. Comparez, puis touchez « Conforme » ou « À corriger ».", vVerrou: "Verrouiller", vDeverrou: "Déverrouiller", vUnCote: "vu d'un seul côté", vAutoPerdu: "Visez la pièce repère : l'assemblage se replace tout seul.",
     vAutoPasCam: "Ce téléphone ne donne pas l'image de la caméra : placez avec les points.", vPoints: "Avec des points", vAutoB: "Automatique",
-    vAutoReparti: "Le repère du téléphone a sauté : visez de nouveau la pièce repère.", vAutoBout: "Montrez un bout ou un coin de la pièce repère : elle glisse le long d'elle-même.",
-    vAutoLong: "Ça n'accroche pas ? Rapprochez-vous de la pièce repère, ou touchez « Avec des points »."
+    vAutoReparti: "Le repère du téléphone a sauté : visez de nouveau la pièce repère.",
+    vAutoLong: "Ça n'accroche pas ? Reculez encore et tournez autour de la pièce, ou touchez « Avec des points »."
   },
   en: {
     reglages: "Settings", scanner: "Scan a QR code", ouvrirFichier: "Open a job file (.smj3d)",
@@ -102,12 +104,14 @@ const TXT = {
     vPas: n => "Take a big step to the side, then " + (n > 1 ? `point out ${n} more corners.` : n ? "point out 1 more corner." : "put a dot back on its corner."),
     vDIci: n => "From here, " + (n > 1 ? `point out ${n} more corners.` : n ? "point out 1 more corner." : "put a dot back on its corner."),
     vRecale: "Re-locked on this corner.", vRecale2: "Re-locked. Put a 2nd dot back on its corner, from another spot.", vRecommencer: "Start over", vAnnuler: "Cancel",
-    vAuto: "Fit the real reference part inside the white outline.", vAutoAide: "Outline on the wrong side? 1 finger turns it, 2 fingers resize it.",
-    vAutoTient: "Hold still…", vAutoPas: "Lined up with the real part? Tap “Lock”.", vAutoPlace: "Locked. Walk around: accuracy improves by itself.",
+    vAuto: "Step back to see the whole reference part, then walk slowly around it: I am looking for its corners.", vAutoBord: "Keep the whole reference part on screen and walk slowly around it.",
+    vAutoCoins: n => n === 1 ? "1 corner of 3 found. Keep walking around the part." : "2 corners of 3 found. Keep walking around the part.", vAutoBouge: "3 corners found. Keep walking around the part.", vAutoRecule: "Step back: 3 corners of the part must be in view at once.",
+    vAutoSansCoins: "This reference part cannot be placed automatically (it needs 3 sharp, well-spread corners): place it with dots, or pick another one.", vAutoVite: "Slower: the image is blurred.",
+    vAutoPas: "Lined up with the real part? Tap “Lock”.", vAutoPlace: "Locked. Walk around: accuracy improves by itself.",
     vAutoPlace2: "Locked. Compare, then tap “Conforming” or “To fix”.", vVerrou: "Lock", vDeverrou: "Unlock", vUnCote: "seen from one side only", vAutoPerdu: "Aim at the reference part: the assembly realigns by itself.",
     vAutoPasCam: "This phone does not give the camera image: place with the dots.", vPoints: "With dots", vAutoB: "Automatic",
-    vAutoReparti: "The phone lost its bearings: aim at the reference part again.", vAutoBout: "Show an end or a corner of the reference part: it slides along itself.",
-    vAutoLong: "Not catching? Move closer to the reference part, or tap “With dots”."
+    vAutoReparti: "The phone lost its bearings: aim at the reference part again.",
+    vAutoLong: "Not catching? Step back further and walk around the part, or tap “With dots”."
   }
 };
 const reglage = (k, d) => { try { const v = localStorage.getItem("smj3d." + k); return v === null ? d : v; } catch (e) { return d; } };
@@ -3671,7 +3675,7 @@ void main(){
      que la pièce repère est dans l'image, le placement est corrigé tout seul, et il s'affine à chaque nouvel endroit d'où on
      la regarde (la profondeur se trouve en faisant le tour). Rien à coller sur l'acier, rien d'envoyé : l'image de la caméra
      ne quitte pas le téléphone. Si le téléphone ne donne pas l'image de la caméra, ou si on préfère : « Avec des points ». */
-  const AUTO = RA.AUTO = {cote: 960, loin: 32, tousCherche: 3, tousPlace: 6, bon: 3, seuil: 5, dedans: 1.5, part: 0.5, autres: 1, compte: 1 / 16, echelle: 0.008, tour: 0.006, vallee: true, valleeDirs: 3, valleePas: 0.05, retenu: 6, accord: 0.15, desaccord: 1.5, ferme: 0.01, partAutres: 0.25, departs: true, loinDepart: 240, partDepart: 0.75, partLignes: 0.6, defis: 7};
+  const AUTO = RA.AUTO = {cote: 960, loin: 32, tousCherche: 3, tousPlace: 6, bon: 3, seuil: 5, dedans: 1.5, part: 0.5, autres: 1e-6, compte: 1 / 16, echelle: 0.008, tour: 0.006, vallee: true, valleeDirs: 3, valleePas: 0.05, retenu: 6, accord: 0.15, desaccord: 1.5, ferme: 0.01, partAutres: 0.25, segSeuil: 26, segLong: 14, segTrou: 24, coinTrou: 40, maxCand: 3, partBord: 0.7, pisteRate: 8, base: 0.06, residu: 0.006, sigMax: 0.035, fixe: 0.02, exJum: true, ligne: true};
   let fboA = null, pxA = null;
   function autoFbo(w, h){                                  // un tampon à la taille de la zone (refait si l'écran tourne)
     if (fboA && fboA.w === w && fboA.h === h) return fboA;
@@ -3796,16 +3800,27 @@ void main(){
         const r = autoAretes(q); if (q === v.p) A = r;
         for (const e of r.ar){ e.iq = iq; G.push(e); }
       });
+      const brutRef = A.ar.map(e => ({a: e.a, b: e.b, n1: e.n1, n2: e.n2, c: e.c}));      // (v1.0.77 : les arêtes de la pièce repère, avant que ses voisines n'en cachent)
       G = autoFleur(G);
       const ipr = piecesL.indexOf(v.p), parPiece = new Map(); for (const e of G){ if (!parPiece.has(e.iq)) parPiece.set(e.iq, []); parPiece.get(e.iq).push(e); }
       const arRef = autoFondre(v, parPiece.get(ipr) || [], 0), arA = [];
       for (const [iq, L] of parPiece) if (iq !== ipr) for (const e of autoFondre(v, L, 20)) arA.push(e);
       A.ar = arRef;
       const boiteM = []; for (let i = 0; i < 8; i++) boiteM.push([i & 1 ? mx[0] : mn[0], i & 2 ? mx[1] : mn[1], i & 4 ? mx[2] : mn[2]]);
-      v.auto = {ar: A.ar, arA, coinsM, boiteM};
+      const dims = [0, 1, 2].map(i => mx[i] - mn[i]).sort((p, q) => q - p);      // (v1.0.77) « 2 coins écartés », « une arête assez longue » : à la taille de la pièce
+      // (v1.0.77) POUR LES COINS : les arêtes de la pièce repère TOUTE SEULE (ses propres joints à fleur ôtés - l'âme et les ailes d'un U -, pas ceux avec ses
+      // voisines). Une arête que seule une voisine cache (la plaque de bout soudée à fleur au bout d'un limon) y reste, marquée « fleur » : dans l'image
+      // le bord est là, à l'épaisseur de la plaque près. Sans elles, un limon fermé d'une plaque n'avait de coins qu'à son autre bout.
+      const memeAr = (x, e) => (Math.hypot(x.a[0] - e.a[0], x.a[1] - e.a[1], x.a[2] - e.a[2]) < 0.0006 && Math.hypot(x.b[0] - e.b[0], x.b[1] - e.b[1], x.b[2] - e.b[2]) < 0.0006) || (Math.hypot(x.a[0] - e.b[0], x.a[1] - e.b[1], x.a[2] - e.b[2]) < 0.0006 && Math.hypot(x.b[0] - e.a[0], x.b[1] - e.a[1], x.b[2] - e.a[2]) < 0.0006);
+      const arC = autoFondre(v, autoFleur(brutRef), 0).map(e => arRef.find(x => memeAr(x, e)) || Object.assign(e, {fleur: true}));
+      v.auto = {ar: A.ar, arA, arC, coinsM, boiteM, dmin: Math.max(0.02, Math.min(0.10, 0.6 * dims[1])), lmin: Math.max(0.015, Math.min(0.04, 0.25 * dims[1]))};
+      v.auto.sym = autoSymetries(v);
       v.lotRepF = lot({p: A.faces.p, n: A.faces.n}, [1, 1, 1], 0.10);
     }
-    Object.assign(v.auto, {etat: "cherche", n: 0, stab: 0, cand: null, su: null, vues: [], glisseur: 0, confirme: false, verrou: false, iv: 0, id: 0, calme: true, variante: false, depart: null, PV0: null, sens: null, sensE: 0, sensOk: false, rate: 0, vu: 0, dernier: 0, ms: 0, debut: performance.now(), sain: true, bilan: null, angle: 0, angleAcquis: 0, conflit: 0, des: 0});
+    Object.assign(v.auto, {etat: "cherche", n: 0, stab: 0, cand: null, su: null, vues: [], glisseur: 0, confirme: false, verrou: false, hyp: null, nbCoins: 0, attendBase: false, attendVue: false, tr: [], orph: [], refus: [], lect: 0, vite: 0, calme: true, variante: false, PV0: null, sens: null, sensE: 0, sensOk: false, rate: 0, vu: 0, dernier: 0, ms: 0, debut: performance.now(), sain: true, bilan: null, angle: 0, angleAcquis: 0, conflit: 0, des: 0});
+    // (v1.0.77) le placement automatique se fait sur les COINS de la pièce repère : il lui en faut 3 qui la tiennent bien (une barre ronde n'en a pas ;
+    // ceux d'un limon sont serrés dans sa largeur). Sinon : avec les points, et on le dit.
+    if (!autoTientParCoins(v)){ v.mode = "points"; v.sansCam = true; verifDevant(); v.info = t("vAutoSansCoins"); v.infoFin = performance.now() + 9000; majUI(); return; }
     const p = autoGabarit(v);
     v.R = p.R; v.T = p.T; v.obs = []; v.prec = null; v.nb = 0; v.unEndroit = true; v.info = null; v.ref = null; v.flou = false; v.pris = null; v.lis = null; v.Md = null;
     verifMat(v); S.pose = true; S.veutAncre = false;
@@ -3917,11 +3932,16 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
   const autoProf = (z, x, y) => { const i = (y * z.fw + x) * 4; return (pxA[i] / 255 + pxA[i + 1] / 65025 + pxA[i + 2] / 16581375) * AUTO.loin; };
   /* les points à chercher : le long des arêtes qu'on voit (pose R, T), tous les quelques pixels. « Vu » se décide à la pose
      de la lecture (Rz, Tz) : le point n'est caché ni par sa pièce ni par une autre pièce de l'assemblage.
+     (v1.0.77) LES AUTRES PIÈCES NE TIRENT PLUS LA POSE (AUTO.autres : un millionième). C'est la pièce repère qu'on place : ses 3 coins, vus de
+     plusieurs endroits, la fixent entièrement, et ce qu'on sait d'eux la retient quand on n'en voit que le milieu. Une pièce voisine dessinée
+     ailleurs que la vraie - c'est justement ce qu'on vérifie - n'a pas à emmener le dessin (essayé : les pattes de la table dessinées 32 mm à
+     côté des vraies ; le dessin, juste posé, partait de 40 mm puis se perdait). Les autres pièces restent comptées (soutenues ou non : le bon
+     sens de l'assemblage en dépend). Avant, depuis la 1.0.73 :
      LES AUTRES PIÈCES COMPTENT AUTANT QUE LA PIÈCE REPÈRE. Une pièce repère longue et mince - un limon - ne montre souvent que
      ses longues arêtes, toutes parallèles : seule, elle glisse le long d'elle-même et tourne sur elle-même sans que rien ne la
      retienne (essayé : 2 placements faux sur 4 quand elle pèse 4 fois plus que les autres, aucun sur 5 à poids égal). Ce sont
      les marches, l'autre limon, les plaques de bout qui tiennent la pose. La pièce repère garde son rôle : c'est ELLE qu'on
-     vise (le contour blanc), et rien n'accroche si elle n'est pas retrouvée (la moitié de ses points au moins sur un bord).
+     vise (le contour blanc, jusqu'à la 1.0.76), et rien n'accroche si elle n'est pas retrouvée (la moitié de ses points au moins sur un bord).
      Et une pièce mal posée ou oubliée ne déplace pas l'assemblage : un point à plus de 3 pixels de tout bord ne tire plus du
      tout (voir autoEq) - elle se voit donc à côté de sa couleur, c'est le but de la vérification. */
   function autoPoints(v, z, R, T, Rz, Tz, marge, pa, seule){
@@ -4460,120 +4480,693 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
     }
     return m / dt;
   }
-  /* (v1.0.76) VISER MOINS JUSTE. Jean-Julien 2026-12-24 (vidéo, sa table) : 5 à 7 secondes pour mettre la vraie pièce dans le contour -
-     il se tenait à 1 m, le contour était dessiné pour 1,8 m, et vu d'une autre hauteur. L'alignement ne rattrape, autour de son
-     départ, que 48 pixels, 25 % de taille et 8° de rotation (mesuré sur la table). Une lecture sur deux part donc d'AILLEURS que
-     du contour affiché : la même pièce plus près, plus loin, tournée, décalée. Le contour à l'écran ne bouge pas ; quand un de ces
-     départs accroche, il saute sur la vraie pièce (et c'est toujours celui qui regarde qui verrouille).
-     Un départ : [debout, taille, lacet (rad), dx, dy (pixels)].
-     « DEBOUT » : le téléphone sait où est la verticale. Si le contour montre l'assemblage à peu près debout (le « haut » du modèle à
-     moins de 35° de la verticale), on essaie aussi l'assemblage redressé PILE debout : c'est ainsi qu'il est s'il est monté, ou posé
-     comme sur le plan - et la hauteur d'où on le regarde n'a plus besoin d'être celle du modèle. Le lacet tourne alors autour de
-     la verticale (comme si on faisait un pas autour de la pièce). Couché sur des tréteaux, ces départs-là ne trouvent rien : il reste
-     ceux « tel que montré » (lacet : autour de la verticale de l'écran). */
-  const AUTO_DEPARTS = [
-    [1, 1.35, 0, 0, 0], [1, 1, 0.2, 0, 0], [1, 1, -0.2, 0, 0], [0, 1.35, 0, 0, 0], [1, 0.74, 0, 0, 0], [0, 0.74, 0, 0, 0],
-    [1, 1.35, 0.2, 0, 0], [1, 1.35, -0.2, 0, 0], [0, 1, 0, 60, 0], [0, 1, 0, -60, 0], [1, 1.8, 0, 0, 0], [0, 1.8, 0, 0, 0],
-    [1, 1, 0.4, 0, 0], [1, 1, -0.4, 0, 0], [0, 1, 0, 0, 60], [0, 1, 0, 0, -60], [1, 0.74, 0.2, 0, 0], [1, 0.74, -0.2, 0, 0],
-    [1, 0.56, 0, 0, 0], [0, 0.56, 0, 0, 0], [0, 1, 0.2, 0, 0], [0, 1, -0.2, 0, 0], [1, 1.8, 0.2, 0, 0], [1, 1.8, -0.2, 0, 0]];
-  function autoPenche(v){                                 // de combien le « haut » du modèle, tel que le contour le montre, s'écarte de la verticale (rad)
-    const R = mul3(S.vue.Rc, v.gab.R); return Math.acos(Math.max(-1, Math.min(1, R[5])));      // (R[2], R[5], R[8] : l'axe Z du modèle dans le monde ; la verticale du monde est Y)
-  }
-  function autoDepart(v, d){
-    const g = v.gab, vu = S.vue, Rc = vu.Rc, f = vu.P[5] * S.cssH / 2, D = g.D / d[1];
-    let R = mul3(Rc, g.R);
-    if (d[0]){                                            // redressé debout : le « haut » du modèle (sa colonne Z) amené sur la verticale, par le plus court
-      const u = [R[2], R[5], R[8]], l = Math.hypot(u[2], u[0]), an = Math.acos(Math.max(-1, Math.min(1, u[1])));
-      if (l > 1e-6) R = mul3(expRot([-u[2] / l * an, 0, u[0] / l * an]), R);
-      if (d[2]) R = mul3(expRot([0, d[2], 0]), R);
-    } else if (d[2]) R = mul3(expRot([Rc[1] * d[2], Rc[4] * d[2], Rc[7] * d[2]]), R);
-    const q = rot3(R, g.acc), c = [(g.x + d[3]) * D / f, -(g.y + d[4]) * D / f, -D], t = rot3(Rc, c);
-    return {R, T: [vu.oeil[0] + t[0] - q[0], vu.oeil[1] + t[1] - q[1], vu.oeil[2] + t[2] - q[2]]};
-  }
-  /* « C'EST LÀ QU'ON A MIS LA PIÈCE » : une pose trouvée loin de son départ n'est pas celle qu'on visait - le plus souvent la pièce
-     repère a glissé d'une longueur le long d'elle-même et s'est accrochée par l'autre bout (essayé sur la table : 1,18 m plus loin,
-     tout le dessin dans le vide). De combien de pixels les points VUS de la pièce repère sont allés, du départ à la pose trouvée. */
-  function autoDeplace(v, r, R0, T0){
-    let m = 0;
-    for (let i = 0; i < r.dans.length; i += 2){
-      const o = r.dans[i]; if (!o.ref) continue;
-      const A = rot3(R0, o.P), B = rot3(r.R, o.P), p = autoProj([A[0] + T0[0], A[1] + T0[1], A[2] + T0[2]]), q = autoProj([B[0] + r.T[0], B[1] + r.T[1], B[2] + r.T[2]]);
-      if (p[2] > 0.1 && q[2] > 0.1) m = Math.max(m, Math.hypot(p[0] - q[0], p[1] - q[1]));
+  /* ================================================================ (v1.0.77) ON BALAIE LA PIÈCE REPÈRE : PLUS DE CONTOUR À REMPLIR, 3 COINS
+     Jean-Julien 2026-12-24 17:42 (vidéo de son essai de la 1.0.76, sur sa table de cuisine) : « Le tracking automatique n'a jamais été à la
+     bonne place. C'était tout croche. […] Je n'aime pas les rectangles blancs, trouve une meilleure façon [pour] le setting du tracking » ;
+     18:05 : « Je veux rien faire manuellement, tout doit se faire automatiquement » ; 18:15 : « Je propose 3 points pour s'assurer de
+     bon positionnement ».
+     CE QUE SA VIDÉO MONTRAIT : accroché 5 fois, jamais à la bonne place. D'où il visait, 3 bords du dessus tombaient sur la table et le
+     4e dépassait de 10 cm : une seule vue, où on ne voit qu'un coin, ne dit ni la profondeur ni le basculement - et rien n'exigeait
+     les coins. Avec des points (4 coins montrés à la main, de 2 endroits), le dessin était juste, à ± 8 mm.
+     LA RÈGLE : le placement automatique fait TOUT SEUL ce que font les points orange. On passe le téléphone sur la pièce repère ;
+     l'application trouve ses COINS dans l'image (un coin : 2 bords qui se rencontrent ET s'arrêtent là) ; chaque coin trouvé est un
+     rayon dans l'espace, comme un point orange ; au 3e coin (3 coins qui ne sont pas en ligne, vus de 2 endroits un peu écartés),
+     la pose est calculée sur les rayons et contrôlée dans l'image : alors seulement le dessin se pose. Rien à l'écran pendant la
+     recherche, sauf les coins trouvés (en vert). Plus de contour blanc, plus de gestes, plus d'essais « au hasard » (les départs d'à
+     côté et le défi de la 1.0.76 sont retirés).
+     COMMENT :
+     (1) les segments droits de l'image (autoSegments) ;
+     (2) les COINS EN L : 2 segments qui se rencontrent, dont l'un au moins S'ARRÊTE là et dont aucun ne continue (autoCoinsL) ;
+     (3) chaque coin en L vu est un rayon. Le téléphone bouge : le MÊME coin, vu de 3 endroits, donne 3 rayons qui se croisent en un
+         point - sa vraie place, à sa vraie distance (autoSuivre). Ce qui n'est pas un vrai coin (un bord qui passe derrière un
+         barreau de chaise, un reflet) ne se recroise pas : il est oublié ;
+     (4) 2 coins ainsi trouvés, écartés comme 2 coins de la pièce repère : une pose possible (autoPoseDe2), aussitôt alignée sur
+         l'image (autoCaler : la pièce repère seule) et CONTRÔLÉE (autoControle) - c'est la PISTE ;
+     (5) à chaque lecture, les coins de la pièce confirmés dans l'image (leurs 2 arêtes soutenues jusqu'au coin, et qui s'y arrêtent)
+         deviennent des rayons, comme des points orange posés tout seuls, et la pose se recalcule sur eux (ajuster, comme les points) ;
+     (6) à 3 coins : accroché (transparent, cerné de vert). Reste à verrouiller. */
+  const autoZoneTout = () => { const W = S.cssW, H = S.cssH, s = Math.min(1, AUTO.cote / Math.max(W, H)), fw = Math.round(W * s), fh = Math.round(H * s); return {x: 0, y: 0, w: W, h: H, fw, fh, sx: fw / W, sy: fh / H}; };
+  const autoRayon = (z, fx, fy) => { const vu = S.vue, Pm = vu.P, Rc = vu.Rc, cx = ((z.x + fx / z.sx) / S.cssW * 2 - 1 + Pm[8]) / Pm[0], cy = (1 - (z.y + z.h - fy / z.sy) / S.cssH * 2 + Pm[9]) / Pm[5];
+    return norm3([Rc[0] * cx + Rc[1] * cy - Rc[2], Rc[3] * cx + Rc[4] * cy - Rc[5], Rc[6] * cx + Rc[7] * cy - Rc[8]]); };
+  const autoVec = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+  const autoDist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  /* (1) LES SEGMENTS DROITS DE L'IMAGE, à demi-résolution : là où le gris change d'un coup (un pixel par bord : le plus fort en travers),
+     les pixels voisins de même direction (à 23° près) forment une région ; une région mince et longue est un segment. Puis ceux qui
+     sont dans le prolongement l'un de l'autre (un bord coupé par un reflet, un nœud du bois) n'en font qu'un.
+     -> [{x0, y0, x1, y1}] en pixels du tampon (y vers le haut). */
+  let segT = null;
+  function autoSegments(z){
+    const fw = z.fw, fh = z.fh, w = fw >> 1, h = fh >> 1, n = w * h, px = pxA;
+    if (!segT || segT.n !== n) segT = {n, w, h, seuil: 0, g: new Float32Array(n), m: new Float32Array(n), an: new Float32Array(n), et: new Uint8Array(n), pile: new Int32Array(n)};
+    const g = segT.g, m = segT.m, an = segT.an, et = segT.et, pile = segT.pile; let som = 0;
+    for (let y = 0; y < h; y++){ let i = 2 * y * fw * 4 + 3, j = i + fw * 4, k = y * w; for (let x = 0; x < w; x++, i += 8, j += 8, k++) g[k] = (px[i] + px[i + 4] + px[j] + px[j + 4]) * 0.25; }
+    m.fill(0); et.fill(0);
+    for (let y = 1; y < h - 1; y++) for (let x = 1, k = y * w + 1; x < w - 1; x++, k++){
+      const gx = g[k - w + 1] + 2 * g[k + 1] + g[k + w + 1] - g[k - w - 1] - 2 * g[k - 1] - g[k + w - 1], gy = g[k + w - 1] + 2 * g[k + w] + g[k + w + 1] - g[k - w - 1] - 2 * g[k - w] - g[k - w + 1];
+      const mg = Math.sqrt(gx * gx + gy * gy); m[k] = mg; som += mg; if (mg > 8) an[k] = Math.atan2(gy, gx);
     }
-    return m;
-  }
-  /* DES LIGNES QUI CONTINUENT NE SONT PAS LES BORDS D'UNE PIÈCE. Un plancher de carreaux, des joints, des planches : un dessus de table
-     (un rectangle) se pose sur 4 joints aussi bien que sur une vraie table (essayé : la table « accrochée » en l'air au-dessus d'un
-     plancher de carreaux de 30 cm - la cuisine de Jean-Julien en a un). La différence : le bord d'une pièce S'ARRÊTE à son coin ; un
-     joint continue. On regarde donc juste APRÈS chaque bout des arêtes vues de la pièce repère (de 8 à 30 pixels plus loin, là où le
-     modèle ne dessine rien) : si l'image y montre encore un bord, dans le prolongement, ce n'est pas son bord. -> {n : bouts regardés, sur : avec un bord} */
-  function autoProlonge(v, r, vp){
-    const a = v.auto, z = r.z, o = S.vue.oeil, R = r.R, bouts = [], tous = [];
-    autoLire(v, z, R, r.T, vp);                            // (l'image, et la profondeur du modèle À LA POSE TROUVÉE : on sait où il ne dessine rien)
-    const d0 = [o[0] - r.T[0], o[1] - r.T[1], o[2] - r.T[2]], eL = [R[0] * d0[0] + R[3] * d0[1] + R[6] * d0[2], R[1] * d0[0] + R[4] * d0[1] + R[7] * d0[2], R[2] * d0[0] + R[5] * d0[1] + R[8] * d0[2]];
-    for (const e of a.ar){
-      const qx = eL[0] - e.a[0], qy = eL[1] - e.a[1], qz = eL[2] - e.a[2];
-      const f1 = e.n1[0] * qx + e.n1[1] * qy + e.n1[2] * qz > 0, f2 = e.n2[0] * qx + e.n2[1] * qy + e.n2[2] * qz > 0;
-      if (!(e.vif ? (f1 || f2) : (f1 !== f2))) continue;
-      const sg = autoSeg(e, R, r.T); if (!sg || sg.ta > 0 || sg.tb < 1) continue;      // (un bout derrière l'œil : rien à regarder)
-      const ax = (sg.pa[0] - z.x) * z.sx, ay = (z.y + z.h - sg.pa[1]) * z.sy, bx = (sg.pb[0] - z.x) * z.sx, by = (z.y + z.h - sg.pb[1]) * z.sy, lg = Math.hypot(bx - ax, by - ay);
-      if (lg < 40) continue;
-      const tx = (bx - ax) / lg, ty = (by - ay) / lg;
-      for (const [x0, y0, sens] of [[ax, ay, -1], [bx, by, 1]]){
-        const dedans = [], dehors = [];                  // sur l'arête juste avant son bout (la force de SON bord) ; juste après (là où il devrait s'arrêter)
-        for (const k of [-18, -13, -8]) dedans.push({x: x0 + sens * tx * k, y: y0 + sens * ty * k, tx, ty, C: []});
-        for (const k of [8, 13, 18, 24, 30]){
-          const x = x0 + sens * tx * k, y = y0 + sens * ty * k, ix = Math.floor(x), iy = Math.floor(y);
-          if (ix < 6 || iy < 6 || ix >= z.fw - 6 || iy >= z.fh - 6) continue;
-          let libre = true;
-          for (let b = -2; b <= 2 && libre; b += 2) for (let c = -2; c <= 2; c += 2) if (autoProf(z, ix + c, iy + b) < AUTO.loin * 0.95){ libre = false; break; }
-          if (libre) dehors.push({x, y, tx, ty, C: []});
+    const seuil = Math.max(AUTO.segSeuil, 1.8 * som / Math.max(1, (w - 2) * (h - 2))); segT.seuil = seuil;
+    for (let y = 2; y < h - 2; y++) for (let x = 2, k = y * w + 2; x < w - 2; x++, k++){
+      const mg = m[k]; if (mg < seuil) continue;
+      const c = Math.cos(an[k]), s = Math.sin(an[k]), d = (c > 0.38 ? 1 : c < -0.38 ? -1 : 0) + (s > 0.38 ? w : s < -0.38 ? -w : 0);
+      if (mg >= m[k + d] && mg > m[k - d]) et[k] = 1;
+    }
+    const out = [], TOL = 0.40, PI = Math.PI;
+    for (let y0 = 2; y0 < h - 2; y0++) for (let x0 = 2, k0 = y0 * w + 2; x0 < w - 2; x0++, k0++){
+      if (et[k0] !== 1) continue;
+      let np = 0, top = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+      const t0 = an[k0] + PI / 2; let sc = Math.cos(2 * t0), ss = Math.sin(2 * t0);
+      pile[top++] = k0; et[k0] = 2;
+      while (top > 0){
+        const k = pile[--top], x = k % w, yy = (k - x) / w; np++; sx += x; sy += yy; sxx += x * x; syy += yy * yy; sxy += x * yy;
+        const moy = Math.atan2(ss, sc) / 2;
+        for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++){
+          if (!b && !c) continue; const q = k + c + b * w; if (et[q] !== 1) continue;
+          const tq = an[q] + PI / 2; let dth = tq - moy; dth -= PI * Math.round(dth / PI);
+          if (Math.abs(dth) > TOL) continue;
+          et[q] = 2; pile[top++] = q; sc += Math.cos(2 * tq); ss += Math.sin(2 * tq);
         }
-        if (dehors.length){ bouts.push({dedans, dehors}); for (const s of dedans) tous.push(s); for (const s of dehors) tous.push(s); }
+      }
+      if (np < 8) continue;
+      const mx = sx / np, my = sy / np, cxx = sxx / np - mx * mx, cyy = syy / np - my * my, cxy = sxy / np - mx * my;
+      const th = 0.5 * Math.atan2(2 * cxy, cxx - cyy), ux = Math.cos(th), uy = Math.sin(th);
+      const l1 = cxx * ux * ux + 2 * cxy * ux * uy + cyy * uy * uy, l2 = cxx + cyy - l1;      // (les variances : le long, en travers)
+      if (l2 > 0.9) continue;                              // (pas droit)
+      const lg = Math.sqrt(12 * Math.max(0, l1)); if (lg < AUTO.segLong) continue;      // (un segment de longueur L, ses points étalés : variance L² / 12)
+      out.push({x0: (mx - ux * lg / 2) * 2 + 1, y0: (my - uy * lg / 2) * 2 + 1, x1: (mx + ux * lg / 2) * 2 + 1, y1: (my + uy * lg / 2) * 2 + 1, n: np});
+    }
+    for (let passe = 0; passe < 3; passe++){
+      let fait = false;
+      for (let i = 0; i < out.length; i++){
+        const p = out[i]; if (!p) continue;
+        for (let j = i + 1; j < out.length; j++){
+          const q = out[j]; if (!q) continue;
+          const pdx = p.x1 - p.x0, pdy = p.y1 - p.y0, pl = Math.hypot(pdx, pdy), qdx = q.x1 - q.x0, qdy = q.y1 - q.y0, ql = Math.hypot(qdx, qdy);
+          if (Math.abs(pdx * qdx + pdy * qdy) < 0.9965 * pl * ql) continue;      // (5°)
+          const ux = pdx / pl, uy = pdy / pl, nx = -uy, ny = ux, d0 = (q.x0 - p.x0) * nx + (q.y0 - p.y0) * ny, d1 = (q.x1 - p.x0) * nx + (q.y1 - p.y0) * ny;
+          if (Math.abs(d0) > 3 || Math.abs(d1) > 3) continue;
+          const a0 = (q.x0 - p.x0) * ux + (q.y0 - p.y0) * uy, a1 = (q.x1 - p.x0) * ux + (q.y1 - p.y0) * uy, lo = Math.min(a0, a1), hi = Math.max(a0, a1);
+          if (Math.max(lo - pl, -hi, 0) > AUTO.segTrou) continue;
+          const A = Math.min(0, lo), B = Math.max(pl, hi), off = (d0 + d1) / 2 * ql / (pl + ql), bx = p.x0, by = p.y0;
+          p.x0 = bx + ux * A + nx * off; p.y0 = by + uy * A + ny * off; p.x1 = bx + ux * B + nx * off; p.y1 = by + uy * B + ny * off; p.n += q.n;
+          out[j] = null; fait = true;
+        }
+      }
+      if (!fait) break;
+    }
+    return out.filter(Boolean);
+  }
+  /* la part d'un bout de droite (pixels du tampon) qui est sur un bord de l'image de même direction, à 1 pixel près de la demi-résolution
+     (les tableaux d'autoSegments ; un bord 2 fois moins net qu'un segment compte encore). -> 0 à 1, ou -1 si plus de la moitié sort de l'image */
+  function segSoutien(X0, Y0, X1, Y1){
+    const w = segT.w, h = segT.h, m = segT.m, an = segT.an, s2 = segT.seuil * 0.45, x0 = (X0 - 1) / 2, y0 = (Y0 - 1) / 2, x1 = (X1 - 1) / 2, y1 = (Y1 - 1) / 2;
+    const lg = Math.hypot(x1 - x0, y1 - y0); if (lg < 1e-6) return -1;
+    const n = Math.max(2, Math.round(lg / 1.5)), th = Math.atan2(y1 - y0, x1 - x0), nx = -(y1 - y0) / lg, ny = (x1 - x0) / lg, PI = Math.PI; let ok = 0, tot = 0;
+    for (let k = 0; k < n; k++){
+      const u = (k + 0.5) / n, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u;
+      if (x < 2 || y < 2 || x >= w - 2 || y >= h - 2) continue;
+      tot++;
+      for (let c = -1; c <= 1; c++){
+        const q = Math.round(y + ny * c) * w + Math.round(x + nx * c); if (m[q] < s2) continue;
+        let dth = an[q] + PI / 2 - th; dth -= PI * Math.round(dth / PI); if (Math.abs(dth) < 0.5){ ok++; break; }
       }
     }
-    if (!tous.length) return {n: 0, sur: 0};
-    autoBords(tous, z, 1, 3);
-    let n = 0, sur = 0;
-    for (const b of bouts){
-      const F = [];
-      for (const s of b.dedans){ let f = 0; for (const c of s.C) if (Math.abs(c.d) <= 1.5 && Math.abs(c.f) > f) f = Math.abs(c.f); if (f > 0) F.push(f); }
-      if (!F.length) continue;                           // (ce bout-là n'est pas sur un bord de l'image : rien à comparer)
-      F.sort((p, q) => p - q); const fm = F[F.length >> 1];
-      // (un bord qui CONTINUE a la force de celui de l'arête ; le grain du plancher ou un joint qui croise en travers sont bien plus faibles)
-      for (const s of b.dehors){ n++; if (s.C.some(c => Math.abs(c.d) <= 1.5 && Math.abs(c.f) >= 0.5 * fm)) sur++; }
+    return tot * 2 < n ? -1 : ok / tot;
+  }
+  /* (2) LES COINS EN L : 2 segments dont les droites se croisent près de leurs bouts (à 40 pixels au plus, et le bord va bien jusque-là :
+     un nœud du bois, un reflet peuvent avoir coupé le segment avant le coin), à plus de 25° l'un de l'autre. Et le coin est un VRAI
+     coin : après lui, dans le prolongement, l'un des 2 bords au moins S'ARRÊTE, et aucun ne continue (un joint de planche qui bute sur
+     le bord de la table, 2 joints de carreaux qui se croisent : ça continue, ce n'est pas un coin).
+     -> [{x, y, d1, d2 (les 2 bords, en partant du coin), l1, l2, net}] */
+  function autoCoinsL(L){
+    const C = [], n = L.length, G = AUTO.coinTrou, bout = (s, e) => e ? [s.x1, s.y1] : [s.x0, s.y0], W = 2 * segT.w, H = 2 * segT.h;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++){
+      const p = L[i], q = L[j];
+      for (let ei = 0; ei < 2; ei++) for (let ej = 0; ej < 2; ej++){
+        const a = bout(p, ei), b = bout(q, ej); if (Math.abs(a[0] - b[0]) > 2 * G || Math.abs(a[1] - b[1]) > 2 * G) continue;
+        const a2 = bout(p, 1 - ei), b2 = bout(q, 1 - ej), pl = Math.hypot(a2[0] - a[0], a2[1] - a[1]), ql = Math.hypot(b2[0] - b[0], b2[1] - b[1]);
+        const d1 = [(a2[0] - a[0]) / pl, (a2[1] - a[1]) / pl], d2 = [(b2[0] - b[0]) / ql, (b2[1] - b[1]) / ql], cr = d1[0] * d2[1] - d1[1] * d2[0];
+        if (Math.abs(cr) < 0.42) continue;
+        const t = ((b[0] - a[0]) * d2[1] - (b[1] - a[1]) * d2[0]) / cr, u = ((b[0] - a[0]) * d1[1] - (b[1] - a[1]) * d1[0]) / cr;      // (du bout du segment au coin : moins = au-delà du bout)
+        if (t > 6 || u > 6 || t < -Math.min(G, 0.8 * pl) || u < -Math.min(G, 0.8 * ql)) continue;
+        const x = a[0] + t * d1[0], y = a[1] + t * d1[1]; if (x < 8 || y < 8 || x > W - 8 || y > H - 8) continue;
+        if (t < -5 && segSoutien(x, y, a[0], a[1]) < 0.5) continue;      // (le bord ne va pas jusqu'au coin)
+        if (u < -5 && segSoutien(x, y, b[0], b[1]) < 0.5) continue;
+        let net = 0, passe = false;
+        for (const d of [d1, d2]){ const s = segSoutien(x - d[0] * 5, y - d[1] * 5, x - d[0] * 27, y - d[1] * 27); if (s < 0) continue; if (s >= 0.6){ passe = true; break; } if (s <= 0.34) net++; }
+        if (passe || !net) continue;
+        C.push({x, y, d1, d2, l1: pl, l2: ql, net});
+      }
     }
-    return {n, sur};
+    C.sort((p, q) => q.net - p.net || Math.min(q.l1, q.l2) - Math.min(p.l1, p.l2));
+    const out = [], dot = (p, q) => p[0] * q[0] + p[1] * q[1];
+    for (const c of C) if (!out.some(o => Math.abs(o.x - c.x) < 5 && Math.abs(o.y - c.y) < 5 && ((dot(o.d1, c.d1) > 0.9 && dot(o.d2, c.d2) > 0.9) || (dot(o.d1, c.d2) > 0.9 && dot(o.d2, c.d1) > 0.9)))) out.push(c);
+    return out;
   }
-  /* le départ de cette lecture. Une sur deux : le contour affiché - en alternance avec lui redressé debout, quand ça se peut ; les
-     autres : la liste, chacun son tour (ceux « debout » sautés quand le contour ne montre pas l'assemblage à peu près debout). */
-  function autoProchain(v, a){
-    const k = a.iv++, pen = autoPenche(v), debout = pen > 0.035 && pen < 0.61;
-    if (AUTO.departs === false) return null;
-    if (k % 2 === 0) return debout && k % 4 === 2 ? [1, 1, 0, 0, 0] : null;
-    for (let i = 0; i < AUTO_DEPARTS.length; i++){ const d = AUTO_DEPARTS[a.id++ % AUTO_DEPARTS.length]; if (debout || !d[0]) return d; }
-    return null;
+  /* (3) CHAQUE COIN EN L VU EST UN RAYON DANS L'ESPACE (de l'œil, par le coin), avec ses 2 bords : pour chacun, sa direction en travers du
+     rayon (g) et le plan qui passe par l'œil et par le bord (n). */
+  function autoObsL(z, C, tm, lu){
+    const o = S.vue.oeil.slice(), sa = 2 / (S.vue.P[5] * S.cssH * z.sy), out = [];
+    for (const c of C){
+      const r = autoRayon(z, c.x, c.y), n = [], g = [];
+      for (const d of [c.d1, c.d2]){ const q = autoRayon(z, c.x + d[0] * 40, c.y + d[1] * 40), k = autoPt(q, r), t = norm3([q[0] - k * r[0], q[1] - k * r[1], q[2] - k * r[2]]); g.push(t); n.push(autoVec(r, t)); }
+      out.push({o, r, n, g, sa, t: tm, lu});
+    }
+    return out;
   }
-  /* UN PLACEMENT PENCHÉ EST MIS AU DÉFI AVANT D'ÊTRE ACCROCHÉ. Essayé sur la table debout (le contour visé 30 % trop gros, tourné de 12° et
-     12°) : le dessus s'accrochait de travers - 2 de ses bords sur la vraie table, le 3e sur la ligne du plancher au pied du mur. 85 % de
-     ses points sur un bord, mais penché de 17°, et 6 % seulement des points des pattes ; la vraie place (98 % et 98 %), trouvée une
-     demi-seconde plus tard par un départ « debout », arrivait trop tard. Un assemblage monté, ou posé comme sur le plan, est debout PILE.
-     Un placement trouvé presque debout mais pas tout à fait (de 5° à 35° de la verticale), et que les autres pièces ne confirment pas,
-     attend donc : les départs « debout » sont essayés d'abord (7 lectures, entre celles qui le vérifient). Si l'un d'eux trouve une
-     place confirmée par les autres pièces, ou mieux soutenue (5 points de pourcentage de plus), c'est elle qui est prise. Sinon le
-     placement penché est accroché comme avant, une seconde plus tard (l'assemblage est vraiment posé de travers). */
-  const AUTO_DEFIS = [[1, 1, 0, 0, 0], [1, 1, 0.2, 0, 0], [1, 1, -0.2, 0, 0], [1, 1.35, 0, 0, 0], [1, 0.74, 0, 0, 0], [1, 1, 0.4, 0, 0], [1, 1, -0.4, 0, 0]];
-  const autoConfirme = r => r.aut >= 12 && r.autDans >= 0.6 * r.aut;      // (les autres pièces sont là où cette pose les met)
-  function autoSuspect(r){
-    const pen = Math.acos(Math.max(-1, Math.min(1, r.R[5])));      // (le « haut » du modèle, à cette pose, par rapport à la verticale)
-    return AUTO.departs !== false && AUTO.defis > 0 && pen > 0.09 && pen < 0.61 && !autoConfirme(r);
+  const autoTol = (k, sa) => 0.002 + 3 * sa * Math.max(k, 0.2);      // (de combien un rayon peut passer à côté d'un coin : 3 pixels à cette distance, et 2 mm)
+  const autoMemeL = (p, q) => autoPt(p.g[0], q.g[0]) > 0.95 && autoPt(p.g[1], q.g[1]) > 0.95 ? 1 : autoPt(p.g[0], q.g[1]) > 0.95 && autoPt(p.g[1], q.g[0]) > 0.95 ? 2 : 0;      // (les mêmes 2 bords, à 18° près : dans l'ordre, croisés, ou non)
+  const autoEcartR = (X, p) => { const w = [X[0] - p.o[0], X[1] - p.o[1], X[2] - p.o[2]], k = autoPt(w, p.r); return k < 0.15 ? 1e9 : Math.hypot(w[0] - k * p.r[0], w[1] - k * p.r[1], w[2] - k * p.r[2]) / autoTol(k, p.sa); };      // (d'un point à un rayon, en tolérances)
+  function autoCroiser(p, q){                              // là où 2 rayons passent au plus près l'un de l'autre -> {X, s, t, d} ou rien (parallèles à 1° près, ou derrière)
+    const w = [p.o[0] - q.o[0], p.o[1] - q.o[1], p.o[2] - q.o[2]], b = autoPt(p.r, q.r), d = autoPt(p.r, w), e = autoPt(q.r, w), den = 1 - b * b; if (den < 4e-4) return null;
+    const s = (b * e - d) / den, t = (e - b * d) / den; if (s < 0.2 || t < 0.2 || s > 9 || t > 9) return null;
+    const A = [p.o[0] + s * p.r[0], p.o[1] + s * p.r[1], p.o[2] + s * p.r[2]], B = [q.o[0] + t * q.r[0], q.o[1] + t * q.r[1], q.o[2] + t * q.r[2]];
+    return {X: [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2], s, t, d: autoDist(A, B)};
   }
+  function autoPoint(O){                                   // le point le plus près de tous les rayons (moindres carrés)
+    let a00 = 0, a01 = 0, a02 = 0, a11 = 0, a12 = 0, a22 = 0, b0 = 0, b1 = 0, b2 = 0;
+    for (const p of O){ const r = p.r, o = p.o, k = autoPt(r, o);
+      a00 += 1 - r[0] * r[0]; a01 -= r[0] * r[1]; a02 -= r[0] * r[2]; a11 += 1 - r[1] * r[1]; a12 -= r[1] * r[2]; a22 += 1 - r[2] * r[2];
+      b0 += o[0] - k * r[0]; b1 += o[1] - k * r[1]; b2 += o[2] - k * r[2]; }
+    const c00 = a11 * a22 - a12 * a12, c01 = a02 * a12 - a01 * a22, c02 = a01 * a12 - a02 * a11, det = a00 * c00 + a01 * c01 + a02 * c02; if (Math.abs(det) < 1e-12) return null;
+    const c11 = a00 * a22 - a02 * a02, c12 = a01 * a02 - a00 * a12, c22 = a00 * a11 - a01 * a01;
+    return [(c00 * b0 + c01 * b1 + c02 * b2) / det, (c01 * b0 + c11 * b1 + c12 * b2) / det, (c02 * b0 + c12 * b1 + c22 * b2) / det];
+  }
+  /* LE MÊME COIN, VU DE 3 ENDROITS : 3 rayons qui se croisent en un point (à 3 pixels près), pris à 3 cm au moins l'un de l'autre, les
+     2 bords tournés pareil. C'est un coin de quelque chose, à sa vraie place (a.tr). Tant qu'un rayon n'a pas trouvé les siens, il
+     attend 3 secondes (a.orph). Un coin déjà trouvé prend les rayons qui passent par lui : sa place s'affine. */
+  function autoSuivre(v, O, tm){
+    const a = v.auto, T = a.tr, orph = a.orph;
+    const fermer = t => {
+      let base = 0, k = 0; for (const p of t.obs){ k += autoDist(t.X, p.o); for (const q of t.obs) base = Math.max(base, autoDist(p.o, q.o)); }
+      k /= t.obs.length; t.base = base; t.sig = Math.min(0.2, 1.5 * t.obs[0].sa * k * k / Math.max(base, 0.01)); t.ok = t.obs.length >= 3 && base >= 0.05;      // (sig : ce que sa profondeur flotte)
+    };
+    for (const q of O){
+      let best = null, eb = 1.2, mb = 0;
+      for (const t of T){
+        const e = autoEcartR(t.X, q); if (e >= eb) continue;
+        const p = t.obs[t.obs.length - 1], m = autoDist(p.o, q.o) < 0.3 ? autoMemeL(p, q) : 3; if (!m) continue;
+        best = t; eb = e; mb = m;
+      }
+      if (best){
+        if (mb === 2){ q.g.reverse(); q.n.reverse(); }
+        const L2 = best.obs.concat([q]), X = autoPoint(L2);
+        if (X && L2.every(p => autoEcartR(X, p) < 1.3)){ best.obs = L2.length > 12 ? [L2[0]].concat(L2.slice(2)) : L2; best.X = X; best.vu = tm; fermer(best); continue; }
+      }
+      const cands = orph.filter(p => p.lu !== q.lu && autoDist(p.o, q.o) >= 0.03 && autoMemeL(p, q)); let fait = false;
+      for (let i = 0; i < cands.length && !fait; i++){
+        const p = cands[i], c = autoCroiser(p, q); if (!c || c.d > autoTol(c.s, p.sa) + autoTol(c.t, q.sa)) continue;
+        for (let j = 0; j < cands.length; j++){
+          const p2 = cands[j]; if (j === i || p2.lu === p.lu || autoDist(p2.o, p.o) < 0.03 || autoEcartR(c.X, p2) > 1) continue;
+          const parLect = new Map();                       // (tous les rayons en attente qui passent par là : un par lecture, le plus près)
+          for (const x of cands){ const e = autoEcartR(c.X, x); if (e > 1.2) continue; const y = parLect.get(x.lu); if (!y || e < y.e) parLect.set(x.lu, {x, e}); }
+          const obs = [...parLect.values()].map(y => y.x).sort((x, y) => x.t - y.t).concat([q]), X = autoPoint(obs);
+          if (!X || !obs.every(x => autoEcartR(X, x) < 1.3)) continue;
+          for (const x of obs) if (x !== q && autoMemeL(x, q) === 2){ x.g.reverse(); x.n.reverse(); }
+          const t = {X, obs: obs.slice(-12), vu: tm, ne: tm, id: a.trId = (a.trId || 0) + 1}; fermer(t); T.push(t);
+          for (const x of obs){ const k = orph.indexOf(x); if (k >= 0) orph.splice(k, 1); }
+          fait = true; break;
+        }
+      }
+      if (!fait) orph.push(q);
+    }
+    a.orph = orph.filter(p => tm - p.t < 3000); if (a.orph.length > 400) a.orph.splice(0, a.orph.length - 400);
+    a.tr = T.filter(t => tm - t.vu < 45000 && (t.ok || tm - t.vu < 4000)); if (a.tr.length > 60) a.tr.splice(0, a.tr.length - 60);
+  }
+  /* LES COINS DE LA PIÈCE REPÈRE QU'ON PEUT TROUVER DANS UNE IMAGE : 2 arêtes vives assez longues (4 cm ; moins pour une petite pièce), à plus de
+     25° l'une de l'autre, dont les droites se croisent PRÈS DU BOUT de chacune (à 25 mm du bout au plus, et à 8 mm l'une de l'autre au plus).
+     Pas seulement 2 arêtes qui partagent un sommet : un limon en U est dessiné en 3 solides (l'âme et 2 ailes) ; au bout, sa longue arête
+     et la coupe de l'âme se rejoignent à l'épaisseur d'une tôle près (l'une finit 19 mm avant le bout de l'autre, ou passe 4 mm à côté) -
+     dans l'image c'est UN coin (essayé : avec les seuls sommets communs, le limon de l'escalier droit n'avait que 2 coins, et le placement
+     automatique se repliait sur les points).
+     -> [{P (m, autour du centre), mm (mm du modèle), u (les 2 arêtes, en partant du coin), l (leurs longueurs), e (les 2 arêtes de a.ar), b (leur bout : 0 = a, 1 = b)}] */
+  function autoCoinsModele(v){
+    const a = v.auto; if (a.cm) return a.cm;
+    const E = [], out = [], J = 0.025;
+    for (const e of a.arC || a.ar){ if (!e.vif) continue; const d = [e.b[0] - e.a[0], e.b[1] - e.a[1], e.b[2] - e.a[2]], l = Math.hypot(d[0], d[1], d[2]); if (l >= a.lmin) E.push({e, u: [d[0] / l, d[1] / l, d[2] / l], l}); }
+    for (let i = 0; i < E.length; i++) for (let j = i + 1; j < E.length; j++){
+      const p = E[i], q = E[j]; if (Math.abs(autoPt(p.u, q.u)) > 0.906) continue;
+      for (let bp = 0; bp < 2; bp++) for (let bq = 0; bq < 2; bq++){
+        const pa = bp ? p.e.b : p.e.a, qa = bq ? q.e.b : q.e.a; if (autoDist(pa, qa) > 2 * J) continue;
+        const up = bp ? [-p.u[0], -p.u[1], -p.u[2]] : p.u, uq = bq ? [-q.u[0], -q.u[1], -q.u[2]] : q.u;      // (du bout vers l'intérieur de l'arête)
+        const w = [pa[0] - qa[0], pa[1] - qa[1], pa[2] - qa[2]], b = autoPt(up, uq), d = autoPt(up, w), f = autoPt(uq, w), den = 1 - b * b, s = (b * f - d) / den, t = (f - b * d) / den;
+        if (Math.abs(s) > J || Math.abs(t) > J) continue;      // (les droites se croisent près du bout de chaque arête - pas au milieu de l'une)
+        const X1 = [pa[0] + s * up[0], pa[1] + s * up[1], pa[2] + s * up[2]], X2 = [qa[0] + t * uq[0], qa[1] + t * uq[1], qa[2] + t * uq[2]]; if (autoDist(X1, X2) > 0.008) continue;
+        const P = [(X1[0] + X2[0]) / 2, (X1[1] + X2[1]) / 2, (X1[2] + X2[2]) / 2];
+        if (out.some(c => autoDist(c.P, P) < 0.0005 && ((autoPt(c.u[0], up) > 0.999 && autoPt(c.u[1], uq) > 0.999) || (autoPt(c.u[0], uq) > 0.999 && autoPt(c.u[1], up) > 0.999)))) continue;
+        out.push({P, mm: [P[0] / KM + v.c[0], P[1] / KM + v.c[1], P[2] / KM + v.c[2]], u: [up, uq], l: [p.l, q.l], e: [p.e, q.e], b: [bp, bq]});
+      }
+    }
+    a.cm = out; return out;
+  }
+  // le cosinus entre une arête du modèle (w, dans le monde) et le bord e d'un coin vu, en travers du rayon (0,3 si l'arête pointe vers l'œil : on ne sait pas)
+  const autoCosL = (o, e, w) => { const k = autoPt(w, o.r), p = [w[0] - k * o.r[0], w[1] - k * o.r[1], w[2] - k * o.r[2]], l = Math.hypot(p[0], p[1], p[2]); return l < 0.2 ? 0.3 : autoPt(p, o.g[e]) / l; };
+  /* (4) 2 COINS TROUVÉS (A, B), PRIS POUR 2 COINS DU MODÈLE (MA, MB) : la pose qui met MA sur A et MB sur B. Reste à tourner autour de la
+     droite A-B : on essaie tous les 15°, et on garde l'angle où les arêtes du modèle partent comme les bords vus à chaque coin. Puis
+     tout s'ajuste ensemble (les coins sur leurs rayons, les arêtes dans les plans des bords). -> {R, T, cout} ou rien */
+  function autoPoseDe2(v, A, B, MA, MB, compte){
+    const um = norm3([MB.P[0] - MA.P[0], MB.P[1] - MA.P[1], MB.P[2] - MA.P[2]]), uw = norm3([B.X[0] - A.X[0], B.X[1] - A.X[1], B.X[2] - A.X[2]]);
+    const ax = autoVec(um, uw), sn = Math.hypot(ax[0], ax[1], ax[2]), cs = autoPt(um, uw); let R0;
+    if (sn < 1e-6){ if (cs > 0) R0 = [1, 0, 0, 0, 1, 0, 0, 0, 1]; else { const p = norm3(autoVec(um, Math.abs(um[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])); R0 = expRot([p[0] * Math.PI, p[1] * Math.PI, p[2] * Math.PI]); } }
+    else { const th = Math.atan2(sn, cs); R0 = expRot([ax[0] / sn * th, ax[1] / sn * th, ax[2] / sn * th]); }
+    const OA = A.obs.slice(-3), OB = B.obs.slice(-3), tourne = phi => mul3(expRot([uw[0] * phi, uw[1] * phi, uw[2] * phi]), R0);
+    let phiB = 0, sB = 1e9;
+    for (let k = 0; k < 24; k++){
+      const R = tourne(k * Math.PI / 12); let s = 0;
+      for (const [O, Mx] of [[OA, MA], [OB, MB]]) for (const o of O) for (let e = 0; e < 2; e++){ let b = -1; for (const u of Mx.u){ const c = autoCosL(o, e, rot3(R, u)); if (c > b) b = c; } s += 1 - b; }
+      if (s < sB){ sB = s; phiB = k * Math.PI / 12; }
+    }
+    if (sB > 0.24 * (OA.length + OB.length)) return null;      // (en moyenne à plus de 28° des bords vus : ce n'est pas ça)
+    const R = tourne(phiB), mi = rot3(R, [(MA.P[0] + MB.P[0]) / 2, (MA.P[1] + MB.P[1]) / 2, (MA.P[2] + MB.P[2]) / 2]), T = [(A.X[0] + B.X[0]) / 2 - mi[0], (A.X[1] + B.X[1]) / 2 - mi[1], (A.X[2] + B.X[2]) / 2 - mi[2]];
+    const L = []; let pds = 0; if (compte) compte.n++;
+    for (const [t, Mx] of [[A, MA], [B, MB]]) for (const o of t.obs) for (let e = 0; e < 2; e++){
+      L.push({P: Mx.P, o: o.o, C: [{N: o.n[e]}], sa: o.sa, pd: 1}); pds += 1;
+      let b = 0.8, ub = null, lb = 0; Mx.u.forEach((u, i) => { const c = autoCosL(o, e, rot3(R, u)); if (c > b){ b = c; ub = u; lb = Mx.l[i]; } });
+      if (ub){ const s = Math.min(0.15, 0.5 * lb); L.push({P: [Mx.P[0] + ub[0] * s, Mx.P[1] + ub[1] * s, Mx.P[2] + ub[2] * s], o: o.o, C: [{N: o.n[e]}], sa: o.sa, pd: 0.5}); pds += 0.5; }
+    }
+    const s = autoSol(L, R, T, 2, 12, null, false, null), cout = autoEq(L, s.R, s.T, 2, false, null, false, null).cout / pds;
+    return cout > 1.5 ? null : {R: s.R, T: s.T, cout, A, B};
+  }
+  // 2 poses mettent-elles la pièce repère au même endroit (ses coins, à « tol » près) ? Une pièce symétrique peut y être tournée d'un demi-tour : c'est la même place.
+  function autoMemePlace(v, p, q, tol){
+    const M = autoCoinsModele(v), Q = M.map(c => { const X = rot3(q.R, c.P); return [X[0] + q.T[0], X[1] + q.T[1], X[2] + q.T[2]]; });
+    for (const c of M){ const X = rot3(p.R, c.P); X[0] += p.T[0]; X[1] += p.T[1]; X[2] += p.T[2]; let m = 1e9; for (const Y of Q){ const d = autoDist(X, Y); if (d < m) m = d; } if (m > tol) return false; }
+    return true;
+  }
+  /* LES SYMÉTRIES DE LA PIÈCE REPÈRE : les façons de la tourner qui remettent chacun de ses coins sur un coin, arêtes comprises (un plat
+     rectangulaire : 4 ; un tube carré : 8 ; une pièce encochée d'un seul côté : une seule, ne rien faire). Dans une image, rien ne
+     distingue ces poses-là. -> [{g (rotation), t (glissement), pm (quel coin va sur quel coin)}], « ne rien faire » en premier */
+  function autoSymetries(v){
+    const M = autoCoinsModele(v), n = M.length, out = [{g: [1, 0, 0, 0, 1, 0, 0, 0, 1], t: [0, 0, 0], pm: M.map((c, i) => i)}]; if (n < 3 || n > 64) return out;
+    const de = (p, q) => [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
+    const repere = (A, B, C) => { const e1 = norm3(de(A, B)), w = de(A, C), k = autoPt(w, e1), e2 = norm3([w[0] - k * e1[0], w[1] - k * e1[1], w[2] - k * e1[2]]), e3 = autoVec(e1, e2); return [e1[0], e2[0], e3[0], e1[1], e2[1], e3[1], e1[2], e2[2], e3[2]]; };
+    let ref = null;
+    for (let i = 1; i < n && !ref; i++) for (let j = i + 1; j < n; j++){ const c = autoVec(de(M[0].P, M[i].P), de(M[0].P, M[j].P)); if (Math.hypot(c[0], c[1], c[2]) > 1e-4){ ref = [M[0].P, M[i].P, M[j].P]; break; } }
+    if (!ref) return out;
+    const F0 = repere(ref[0], ref[1], ref[2]), F0t = [F0[0], F0[3], F0[6], F0[1], F0[4], F0[7], F0[2], F0[5], F0[8]], d01 = autoDist(ref[0], ref[1]), d02 = autoDist(ref[0], ref[2]), d12 = autoDist(ref[1], ref[2]);
+    for (const A of M) for (const B of M){
+      if (A === B || Math.abs(autoDist(A.P, B.P) - d01) > 0.002) continue;
+      for (const C of M){
+        if (C === A || C === B || Math.abs(autoDist(A.P, C.P) - d02) > 0.002 || Math.abs(autoDist(B.P, C.P) - d12) > 0.002) continue;
+        const g = mul3(repere(A.P, B.P, C.P), F0t), q = rot3(g, ref[0]), t = [A.P[0] - q[0], A.P[1] - q[1], A.P[2] - q[2]];
+        if (out.some(h => h.g.every((x, i) => Math.abs(x - g[i]) < 1e-3) && autoDist(h.t, t) < 0.001)) continue;
+        const pm = M.map(m => { const X = rot3(g, m.P); X[0] += t[0]; X[1] += t[1]; X[2] += t[2]; return M.findIndex(k => autoDist(k.P, X) < 0.002 && m.u.every(u => { const w = rot3(g, u); return k.u.some(x => autoPt(x, w) > 0.99); })); });
+        if (pm.every(i => i >= 0)) out.push({g, t, pm});
+      }
+    }
+    return out;
+  }
+  /* les paires de coins du modèle (p, q) à essayer : une seule par famille de paires que les symétries échangent (elles donnent la même place à la pièce) */
+  function autoPaires(v){
+    const a = v.auto; if (a.paires) return a.paires;
+    const M = autoCoinsModele(v), n = M.length, out = [];
+    for (let p = 0; p < n; p++) for (let q = 0; q < n; q++){
+      if (p === q) continue; let mini = p * n + q; for (const s of a.sym) mini = Math.min(mini, s.pm[p] * n + s.pm[q]);
+      if (mini === p * n + q) out.push({p, q, d: autoDist(M[p].P, M[q].P)});
+    }
+    a.paires = out; return out;
+  }
+  /* les poses possibles : chaque paire de coins trouvés (vus depuis 30 s au plus, et dont la profondeur est sûre à 3,5 cm : il faut avoir
+     assez bougé) écartés comme 2 coins du modèle (à 12 mm près, plus ce que leur profondeur flotte), les coins les plus sûrs d'abord ;
+     6 au plus, la mieux ajustée d'abord, chacune une seule fois. (Sans cette exigence, 2 coins du dossier d'une chaise, vus de 3
+     endroits trop proches, passaient pour 2 coins du dessus de la table : la distance entre eux n'était pas encore connue.) */
+  function autoCandidats(v, tm){
+    const a = v.auto, M = autoCoinsModele(v), PQ = autoPaires(v), T = a.tr.filter(t => t.ok && t.sig <= AUTO.sigMax && tm - t.vu < 30000), paires = [], out = [], compte = {n: 0};
+    for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++){ const d = autoDist(T[i].X, T[j].X); if (d >= a.dmin) paires.push({A: T[i], B: T[j], d, s: T[i].sig + T[j].sig}); }
+    paires.sort((x, y) => x.s - y.s);
+    for (const pr of paires){
+      const tol = Math.min(0.06, 0.012 + 2 * pr.s);
+      for (const k of PQ){
+        if (Math.abs(k.d - pr.d) > tol || compte.n >= 40) continue;
+        for (const [A, B] of [[pr.A, pr.B], [pr.B, pr.A]]){ const c = autoPoseDe2(v, A, B, M[k.p], M[k.q], compte); if (c) out.push(c); }
+      }
+    }
+    out.sort((x, y) => x.cout - y.cout);
+    const uniq = []; for (const c of out){ if (uniq.length >= 6) break; if (!uniq.some(u => autoMemePlace(v, u, c, 0.012))) uniq.push(c); }
+    return uniq;
+  }
+  /* ALIGNER LA PIÈCE REPÈRE SEULE sur l'image déjà lue (à la pose R0, T0), du plus large au plus fin. En cherchant, les autres pièces ne
+     tirent pas : c'est la pièce repère qu'on place, et ce sont SES coins qui comptent. « su » : ce que les rayons des coins disent déjà
+     de la pose (l'image n'ajuste alors que le reste) ; et rien ne part loin d'où il était (la retenue, comme toujours). -> {z, R, T, colle, nvu, nin, rms, nar, dans} ou rien (trop peu de la pièce à l'écran) */
+  const ETAPES_PISTE = [[2, 10, 2.5, 8], [1, 9, 1.5, 8], [1, 5, 1, 10]];
+  function autoCaler(v, z, R0, T0, su){
+    let R = R0, T = T0, E = null, L = null;
+    for (const [pas, K, sig, tours] of ETAPES_PISTE){
+      E = autoPoints(v, z, R, T, R0, T0, (K + 2) * pas + 4, 0, true); if (E.nref < 12) return null;
+      autoBords(E, z, pas, K); if (pas === 1) autoUnique(E); L = autoPlans(E, z); if (L.length < 10) return null;
+      let s = autoSol(L, R, T, sig, tours, autoRetenue(v, R, T, z, K > 6 ? 12 : 5), false, su); R = s.R; T = s.T;
+      if (K <= 6){ s = autoSol(L, R, T, sig, tours, autoRetenue(v, R, T, z, 5), true, su); R = s.R; T = s.T; }
+    }
+    const b = autoBilan(L, R, T);
+    return {z, R, T, nvu: E.nref, nin: b.nin, rms: b.rms, nar: b.nar, dans: b.dans, colle: b.nin >= 20 && b.nin >= AUTO.part * E.nref && b.rms <= 1.15 && b.nar >= 2};
+  }
+  const autoDroite = P => { let sx = 0, sy = 0; for (const p of P){ sx += p[0]; sy += p[1]; } const mx = sx / P.length, my = sy / P.length; let cxx = 0, cyy = 0, cxy = 0;
+    for (const p of P){ cxx += (p[0] - mx) * (p[0] - mx); cyy += (p[1] - my) * (p[1] - my); cxy += (p[0] - mx) * (p[1] - my); } const th = 0.5 * Math.atan2(2 * cxy, cxx - cyy); return {x: mx, y: my, dx: Math.cos(th), dy: Math.sin(th)}; };
+  const autoCroise = (p, q) => { const cr = p.dx * q.dy - p.dy * q.dx; if (Math.abs(cr) < 0.2) return null; const t = ((q.x - p.x) * q.dy - (q.y - p.y) * q.dx) / cr; return [p.x + t * p.dx, p.y + t * p.dy]; };
+  /* LE CONTRÔLE D'UNE POSE DANS L'IMAGE. Ce qui manquait (sa vidéo : 3 bords sur la table, le 4e dans le vide, et « accroché ») :
+     - les bords visibles de la pièce repère doivent tomber sur un bord de l'image (à 2 pixels près) : 60 % de leurs points en tout, et
+       AUCUN bord dans le vide (moins de 30 % de ses points). Les arêtes jumelles - le dessus et le dessous d'un plat mince, 2 traits à
+       quelques pixels - comptent pour un seul bord. Un bord en partie caché (une chaise devant, un outil posé dessus) passe ;
+     - un COIN est confirmé quand ses 2 arêtes sont soutenues jusqu'à lui ET s'arrêtent là : juste après le coin, dans le prolongement,
+       plus de bord (un joint de planche qui bute sur le bord de la table continue ; le coin de la table, non). Sa place exacte
+       dans l'image : là où se croisent les 2 bords trouvés. Et si une de ses arêtes a une jumelle visible, la jumelle doit être soutenue aussi.
+     -> {ok, part, bords, manque, faibles, coins: [{k (dans autoCoinsModele), x, y}]} */
+  function autoControle(v, z, R, T, vp){
+    const a = v.auto, M = autoCoinsModele(v), o = S.vue.oeil, fw = z.fw, fh = z.fh, A = [], tous = [], larges = [];
+    autoLire(v, z, R, T, vp);                              // (l'image, et la profondeur du modèle À CETTE POSE : ce qu'il cache, là où il ne dessine rien)
+    const d0 = [o[0] - T[0], o[1] - T[1], o[2] - T[2]], eL = [R[0] * d0[0] + R[3] * d0[1] + R[6] * d0[2], R[1] * d0[0] + R[4] * d0[1] + R[7] * d0[2], R[2] * d0[0] + R[5] * d0[1] + R[8] * d0[2]];
+    if (!a.arT) a.arT = a.ar.concat((a.arC || []).filter(e => e.fleur));      // (les arêtes visibles, plus celles qu'une voisine à fleur cache : pour les coins seulement)
+    for (const e of a.arT){
+      const qx = eL[0] - e.a[0], qy = eL[1] - e.a[1], qz = eL[2] - e.a[2], f1 = e.n1[0] * qx + e.n1[1] * qy + e.n1[2] * qz > 0, f2 = e.n2[0] * qx + e.n2[1] * qy + e.n2[2] * qz > 0;
+      if (!(e.vif ? (f1 || f2) : (f1 !== f2))) continue;
+      const sg = autoSeg(e, R, T); if (!sg) continue;
+      const ax = (sg.pa[0] - z.x) * z.sx, ay = (z.y + z.h - sg.pa[1]) * z.sy, bx = (sg.pb[0] - z.x) * z.sx, by = (z.y + z.h - sg.pb[1]) * z.sy, lg = Math.hypot(bx - ax, by - ay); if (lg < 12) continue;
+      A.push({e, ax, ay, bx, by, lg, tx: (bx - ax) / lg, ty: (by - ay) / lg, wa: sg.pa[2], wb: sg.pb[2], coupe: sg.ta > 0 || sg.tb < 1, P: [], n: 0, ok: 0, fleur: !!e.fleur, pli: f1 && f2});      // (pli : ses 2 faces se voient - un pli entre 2 faces, pas le bord de la pièce sur le fond)
+    }
+    for (const s of A){
+      const nb = Math.floor(s.lg / 6);
+      for (let k = 0; k < nb; k++){
+        const d = 3 + k * 6, x = s.ax + s.tx * d, y = s.ay + s.ty * d, ix = Math.floor(x), iy = Math.floor(y); if (ix < 7 || iy < 7 || ix >= fw - 7 || iy >= fh - 7) continue;
+        const u = d / s.lg, wP = 1 / ((1 - u) / s.wa + u / s.wb); let zm = 0;
+        for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++){ const q = autoProf(z, ix + c, iy + b); if (q > zm) zm = q; }
+        if (wP > zm + 0.0015 + 0.0007 * wP) continue;      // (caché par une pièce)
+        const p = {x, y, tx: s.tx, ty: s.ty, C: [], f: 0, dc: 0, sg: 0, k}; s.P.push(p); (s.fleur ? larges : tous).push(p);
+      }
+    }
+    if (tous.length) autoBords(tous, z, 1, 3);
+    if (larges.length) autoBords(larges, z, 1, 6);          // (une arête cachée par une voisine à fleur : le bord est à l'épaisseur de la voisine près - ± 5 pixels)
+    let nT = 0, okT = 0;
+    for (const s of A){ const lim = s.fleur ? 5 : 2;
+      for (const p of s.P){ let fm = 0; for (const c of p.C) if (Math.abs(c.d) <= lim && Math.abs(c.f) > fm) fm = Math.abs(c.f);
+        for (const c of p.C) if (Math.abs(c.d) <= lim && Math.abs(c.f) >= 0.4 * fm && (!p.f || Math.abs(c.d) < Math.abs(p.dc))){ p.f = Math.abs(c.f); p.dc = c.d; p.sg = c.f > 0 ? 1 : -1; }      // (le bord le plus près de l'arête, s'il n'est pas 2 fois et demie moins net que le plus net)
+      }
+      // UN BORD EST UNE LIGNE, PAS DU GRAIN. Sur un mur crépi, un tapis, du bois veiné, chaque point trouve « un bord » à 2 pixels : essayé, dans la
+      // cuisine SANS la table, le dessus dressé contre un dossier de chaise était soutenu à 75-83 % par le crépi du mur, et un « coin » s'allumait sur la
+      // chaise. Un point ne compte que s'il fait partie d'une suite d'au moins 3 points voisins le long de l'arête (18 pixels) qui trouvent le MÊME bord :
+      // du même sens (clair -> foncé), à 1 pixel près l'un de l'autre. Une vraie arête en fait de longues suites ; le grain, presque jamais.
+      const P = s.P;
+      if (AUTO.ligne && P.length >= 3) for (let i = 0; i < P.length; ){
+        let j = i; while (j + 1 < P.length && P[j].f > 0 && P[j + 1].f > 0 && P[j + 1].k === P[j].k + 1 && P[j + 1].sg === P[j].sg && Math.abs(P[j + 1].dc - P[j].dc) <= 1) j++;
+        if (j - i < 2) for (let q = i; q <= j; q++) P[q].f = 0;
+        i = j + 1;
+      }
+      s.n = P.length; s.ok = P.reduce((n, q) => n + (q.f > 0 ? 1 : 0), 0);
+      if (!s.fleur){ nT += s.n; okT += s.ok; } }
+    const G = [];
+    for (const s of A){
+      if (s.n < 5 || s.fleur) continue; let g = null;
+      for (const q of G){
+        const r = q[0]; if (Math.abs(s.tx * r.tx + s.ty * r.ty) < 0.992) continue;
+        if (Math.abs(((s.ax + s.bx) / 2 - r.ax) * -r.ty + ((s.ay + s.by) / 2 - r.ay) * r.tx) > 16) continue;
+        const t0 = (s.ax - r.ax) * r.tx + (s.ay - r.ay) * r.ty, t1 = (s.bx - r.ax) * r.tx + (s.by - r.ay) * r.ty;
+        if (Math.min(Math.max(t0, t1), r.lg) - Math.max(Math.min(t0, t1), 0) > 0.6 * Math.min(s.lg, r.lg)){ g = q; break; }
+      }
+      if (g) g.push(s); else G.push([s]);
+    }
+    for (const g of G) for (const s of g) s.g = g;
+    let manque = 0, faibles = 0; for (const g of G){ const b = Math.max(...g.map(s => s.ok / s.n)); if (b < AUTO.partBord) manque++; if (b < 0.3) faibles++; }
+    const coins = [], tr = RA.essai ? [] : null, non = (k, quoi) => { if (tr) tr.push(k + ":" + quoi); };      // (tr : essais seulement - ce qui est décidé pour chaque coin)
+    M.forEach((c, k) => {
+      const X = rot3(R, c.P), pr = autoProj([X[0] + T[0], X[1] + T[1], X[2] + T[2]]); if (!(pr[2] > 0.15)) return;
+      const cx = (pr[0] - z.x) * z.sx, cy = (z.y + z.h - pr[1]) * z.sy; if (cx < 14 || cy < 14 || cx >= fw - 14 || cy >= fh - 14) return;
+      const inc = [];
+      for (let n = 0; n < 2; n++){ const s = A.find(x => x.e === c.e[n]); if (s && !s.coupe && s.lg >= 28) inc.push(c.b[n] ? {s, sx: -s.tx, sy: -s.ty} : {s, sx: s.tx, sy: s.ty}); }
+      if (inc.length < 2) return non(k, "arêtes " + inc.length);
+      const paire = Math.abs(inc[0].sx * inc[1].sy - inc[0].sy * inc[1].sx) > 0.34 ? inc : null;
+      if (!paire) return non(k, "paire");
+      // LES ARÊTES JUMELLES (le dessus et le dessous d'un plat : 2 traits parallèles à quelques pixels). Si le modèle en montre 2 près de ce coin et
+      // que l'image n'en soutient qu'une, la pose est peut-être décalée d'un trait (le dessus du modèle sur le dessous de la vraie pièce) : on ne
+      // sait pas lequel des 2 coins on voit - pas de rayon (essayé : un coin pris pour son jumeau, 21 mm plus bas, le dessus posé penché de 1,8°).
+      // UNE EXCEPTION, vue sur une VRAIE image de la table de Jean-Julien : le dessous du plateau ne s'y voit pas (le tablier, du même bois, est juste
+      // derrière) - le coin proche n'était jamais confirmé. Quand l'arête du coin est un PLI (ses 2 faces se voient : le dessus et le chant) et que sa
+      // jumelle est le bord du chant sur le fond, la jumelle peut manquer SI l'image ne montre aucun trait de l'autre côté de l'arête, à la même
+      // distance : une pose décalée d'un trait y montrerait le vrai pli. (L'inverse - le bord soutenu, le pli pas - reste refusé.)
+      // Un coin confirmé grâce à cette exception (ex) n'ouvre pas une piste, et ne compte que sur une piste déjà tenue par 2 coins sûrs (voir
+      // autoNoterCoins) : les 2 traits d'un plat mince, c'est aussi ce qui fait reconnaître la pièce quand la pose est encore libre.
+      let exc = false;
+      for (const q of paire) for (const t of q.s.g || []){
+        if (t === q.s) continue;
+        const nx = -q.s.ty, ny = q.s.tx; if (Math.abs((t.ax - q.s.ax) * nx + (t.ay - q.s.ay) * ny) < 3) continue;      // (à moins de 3 pixels : on ne les sépare pas)
+        const pr = t.P.filter(p => Math.hypot(p.x - cx, p.y - cy) <= 60); if (pr.length < 3) continue;
+        const sj = pr.filter(p => p.f > 0).length; if (sj >= 0.5 * pr.length) continue;      // (la jumelle est soutenue : c'est le bon trait)
+        let passe = false, sm = -1;
+        if (AUTO.exJum && q.s.pli && !t.pli){
+          const F = q.s.P.filter(p => p.f > 0 && Math.hypot(p.x - cx, p.y - cy) <= 70).map(p => p.f).sort((x, y) => x - y), fm = F.length ? F[F.length >> 1] : 0;
+          const mi = pr.map(p => { const dp = (p.x - q.s.ax) * nx + (p.y - q.s.ay) * ny; return {x: p.x - 2 * dp * nx, y: p.y - 2 * dp * ny, tx: q.s.tx, ty: q.s.ty, C: []}; }).filter(p => p.x >= 7 && p.y >= 7 && p.x < fw - 7 && p.y < fh - 7);
+          if (mi.length >= 3 && fm > 0){ autoBords(mi, z, 1, 3); sm = mi.filter(p => p.C.some(c2 => Math.abs(c2.d) <= 2 && Math.abs(c2.f) >= 0.4 * fm)).length / mi.length; passe = sm <= 0.3; }
+        }
+        if (tr) tr.push(k + ":jum " + sj + "/" + pr.length + (q.s.pli ? " pli" : " bord") + (t.pli ? "-pli" : "-bord") + (sm >= 0 ? " miroir " + Math.round(sm * 100) + "%" : ""));
+        if (!passe) return non(k, "jumelle");
+        exc = true;
+      }
+      let net = 0; const dr = [];
+      for (const q of paire){
+        const pres = q.s.P.filter(p => { const d = (p.x - cx) * q.sx + (p.y - cy) * q.sy; return d >= 3 && d <= 40; }), sout = pres.filter(p => p.f > 0);
+        if (pres.length < 3 || sout.length < 0.6 * pres.length) return non(k, "soutien " + sout.length + "/" + pres.length);      // (l'arête n'est pas soutenue jusqu'au coin)
+        const F = sout.map(p => p.f).sort((x, y) => x - y), fm = F[F.length >> 1], apres = [];
+        for (const d of [8, 13, 18, 24, 30]){
+          const x = cx - q.sx * d, y = cy - q.sy * d, ix = Math.floor(x), iy = Math.floor(y); if (ix < 7 || iy < 7 || ix >= fw - 7 || iy >= fh - 7) continue;
+          let libre = true; for (let b = -2; b <= 2 && libre; b += 2) for (let c2 = -2; c2 <= 2; c2 += 2) if (autoProf(z, ix + c2, iy + b) < AUTO.loin * 0.95){ libre = false; break; }
+          if (libre) apres.push({x, y, tx: q.sx, ty: q.sy, C: []});
+        }
+        if (apres.length >= 3){
+          autoBords(apres, z, 1, 3);
+          const cont = apres.filter(p => p.C.some(c2 => Math.abs(c2.d) <= 1.5 && Math.abs(c2.f) >= 0.5 * fm)).length;
+          if (cont >= 0.6 * apres.length) return non(k, "continue");      // (elle CONTINUE après le coin : une ligne qui passe, pas un coin)
+          if (cont <= 0.34 * apres.length) net++;
+        }
+        const P = q.s.P.filter(p => p.f > 0 && Math.hypot(p.x - cx, p.y - cy) <= 70).map(p => [p.x - p.ty * p.dc, p.y + p.tx * p.dc]); if (P.length < 3) return non(k, "droite");
+        dr.push(autoDroite(P));
+      }
+      if (!net) return non(k, "pas net");                   // (on n'a pu voir d'aucune des 2 arêtes qu'elle s'arrête : on ne sait pas)
+      const X2 = autoCroise(dr[0], dr[1]); if (!X2 || Math.hypot(X2[0] - cx, X2[1] - cy) > (paire.some(q => q.s.fleur) ? 8 : 5)) return non(k, "à " + (X2 ? Math.hypot(X2[0] - cx, X2[1] - cy).toFixed(1) : "?") + " px");
+      coins.push({k, x: X2[0], y: X2[1], ex: exc}); non(k, exc ? "OUI (sans sa jumelle)" : "OUI");
+    });
+    if (tr) a.ctl = {part: Math.round(100 * (nT ? okT / nT : 0)), bords: G.length, manque, faibles, coins: tr.join(" ")};
+    return {ok: G.length >= 2 && nT >= 16 && okT >= 0.6 * nT && !faibles, part: nT ? okT / nT : 0, bords: G.length, manque, faibles, coins};
+  }
+  /* 3 COINS QUI FIXENT LA PIÈCE : pas en ligne, et assez écartés (au moins 10 cm entre eux et du troisième à la ligne des 2 autres - moins
+     pour une pièce étroite : 60 % de sa 2e dimension). -> [nombre de coins bien écartés (3 au plus), vrai si 3 coins fixent la pose] */
+  function autoTrois(a, P){
+    const m = a.dmin, garde = [];
+    for (const p of P) if (garde.every(q => autoDist(p, q) >= m)) garde.push(p);
+    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) for (let k = j + 1; k < P.length; k++){
+      const ab = autoDist(P[i], P[j]), bc = autoDist(P[j], P[k]), ca = autoDist(P[k], P[i]); if (ab < m || bc < m || ca < m) continue;
+      const n = autoVec([P[j][0] - P[i][0], P[j][1] - P[i][1], P[j][2] - P[i][2]], [P[k][0] - P[i][0], P[k][1] - P[i][1], P[k][2] - P[i][2]]);
+      if (Math.hypot(n[0], n[1], n[2]) / Math.max(ab, bc, ca) >= m) return [3, true];
+    }
+    return [Math.min(2, garde.length), false];
+  }
+  /* LA PIÈCE REPÈRE SE PLACE-T-ELLE PAR SES COINS ? Il lui faut 3 coins qui la tiennent BIEN : écartés, pas en ligne, et pas serrés dans la
+     largeur d'une pièce longue. On prend les 3 meilleurs coins du modèle et on regarde de combien une erreur d'un millimètre sur eux déplace
+     le point de la pièce le plus loin d'eux (son éloignement, divisé par la hauteur du triangle des 3 coins) : pas plus de 4 fois. Le dessus
+     d'une table : 1,5 fois. Un limon de 3,2 m, large de 19 cm : 8 fois - la piste trouvée à un bout restait à 5 ou 15 cm de la vraie place à
+     l'autre bout, le coin de l'autre bout n'y était jamais confirmé, et rien ne se posait (essayé : en tournant autour d'un bout, et en
+     longeant la pièce d'un bout à l'autre). Dans ce cas, comme pour une barre ronde, le placement se fait avec les points, et on le dit. */
+  function autoTientParCoins(v){
+    const a = v.auto, M = autoCoinsModele(v), P = [];
+    for (const c of M) if (P.every(q => autoDist(q, c.P) >= a.dmin)) P.push(c.P);      // (un coin par endroit)
+    let mieux = 1e9;
+    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) for (let k = j + 1; k < P.length; k++){
+      const ab = autoDist(P[i], P[j]), bc = autoDist(P[j], P[k]), ca = autoDist(P[k], P[i]);
+      const n = autoVec([P[j][0] - P[i][0], P[j][1] - P[i][1], P[j][2] - P[i][2]], [P[k][0] - P[i][0], P[k][1] - P[i][1], P[k][2] - P[i][2]]), h = Math.hypot(n[0], n[1], n[2]) / Math.max(ab, bc, ca); if (h < a.dmin) continue;
+      const g = [(P[i][0] + P[j][0] + P[k][0]) / 3, (P[i][1] + P[j][1] + P[k][1]) / 3, (P[i][2] + P[j][2] + P[k][2]) / 3]; let loin = 0; for (const q of a.coinsM) loin = Math.max(loin, autoDist(q, g));
+      mieux = Math.min(mieux, loin / h);
+    }
+    a.tenue = mieux; return mieux <= 4;
+  }
+  /* (5) LES COINS CONFIRMÉS D'UNE LECTURE DEVIENNENT DES RAYONS de la piste (comme des points orange posés tout seuls). Un rayon par coin et
+     par endroit (tous les 8 cm le long du geste) ; 5 au plus par coin. Puis la pose de la piste se recalcule sur tous ses rayons, en partant de l'alignement de
+     cette lecture : ce que les rayons ne fixent pas encore reste là où l'image l'a mis. */
+  function autoNoterCoins(v, h, r, c, tm){
+    const a = v.auto, M = autoCoinsModele(v), z = r.z, o = S.vue.oeil.slice(), sa = 2 * 2 / (S.vue.P[5] * S.cssH), neufs = [];
+    // UN COIN CONFIRMÉ SANS SA JUMELLE (l'exception d'autoControle) NE COMPTE QUE SUR UNE PISTE DÉJÀ TENUE PAR 2 COINS SÛRS, bien écartés (confirmés sans
+    // l'exception) : la pose n'a alors plus qu'un tour libre, autour de ces 2 coins, et le 3e coin ne peut être que là où le modèle le met. Essayé sans cette
+    // condition, en longeant la table de près : une piste juste (1 coin sûr) partait à 20-60 cm de sa place dès qu'un coin « sans jumelle » s'y ajoutait.
+    const surs = new Set(h.obs.filter(q => !q.ex).map(q => q.i)); for (const k of c.coins) if (!k.ex) surs.add(k.k);
+    const deuxSurs = autoTrois(a, [...surs].map(i => M[i].P))[0] >= 2;
+    for (const k of c.coins){
+      if (k.ex && !deuxSurs) continue;
+      const ob = {i: k.k, P: M[k.k].P, o, d: autoRayon(z, k.x, k.y), sa: M[k.k].e.some(e => e.fleur) ? 2.5 * sa : sa, tm, ex: !!k.ex};
+      const memes = h.obs.filter(q => q.i === k.k), pres = memes.find(q => autoDist(q.o, o) < 0.08);
+      if (pres){ if (tm - pres.tm < 10000) continue; h.obs[h.obs.indexOf(pres)] = ob; }      // (déjà un rayon de cet endroit : on le garde, sauf s'il date)
+      else {
+        if (memes.length >= 5){                           // (5 au plus par coin : on garde les plus ÉCARTÉS - celui qui part est le plus près d'un autre, pas le plus vieux)
+          let part = null, dp = 1e9;
+          for (const q of memes){ let d = autoDist(q.o, o); for (const x of memes) if (x !== q) d = Math.min(d, autoDist(q.o, x.o)); if (d < dp - 1e-9){ dp = d; part = q; } }
+          h.obs.splice(h.obs.indexOf(part), 1);
+        }
+        h.obs.push(ob);
+      }
+      neufs.push(ob);
+    }
+    h.obs = h.obs.filter(q => tm - q.tm < 25000 || h.obs.filter(x => x.i === q.i && x.tm > q.tm).length < 2);
+    const resoudre = () => { const s2 = ajuster(h.obs, r.R, r.T, 20, new Set(h.obs.map(q => q.i)).size >= 2); return s2.devant ? s2 : null; };
+    let s = h.obs.length ? resoudre() : null;
+    if (s && neufs.length){
+      // LES RAYONS S'ACCORDENT-ILS ? Une vraie pièce : chaque coin est sur tous ses rayons, d'où qu'on le regarde. Une fausse piste (un objet de la
+      // même forme vue mais pas de la même taille, pris pour la pièce plus loin ou plus près) : dès qu'on bouge, les rayons ne se croisent plus
+      // sur ses coins. Un rayon à plus de 2 tolérances : la lecture compte CONTRE la piste (3 de suite : abandonnée), ses rayons ne sont pas gardés.
+      const ec = q => { const X = rot3(s.R, q.P); return autoEcartR([X[0] + s.T[0], X[1] + s.T[1], X[2] + s.T[2]], {o: q.o, r: q.d, sa: q.sa}); };
+      if (h.obs.some(q => ec(q) > 2)){ h.contre = (h.contre || 0) + 1; h.obs = h.obs.filter(q => !neufs.includes(q)); s = h.obs.length ? resoudre() : null; }
+      else h.contre = 0;
+    }
+    if (s){ h.R = s.R; h.T = s.T; h.e2 = s.e2; } else { h.R = r.R; h.T = r.T; h.e2 = 0; }
+    const I = [...new Set(h.obs.map(q => q.i))], seg = [];      // ce qu'on montre : les coins trouvés (des ronds verts), et le bord entre 2 coins trouvés (en millimètres du modèle)
+    for (let i = 0; i < I.length; i++) for (let j = i + 1; j < I.length; j++){ const p = M[I[i]], q = M[I[j]]; if (p.e.some(e => q.e.includes(e))) seg.push(p.mm[0], p.mm[1], p.mm[2], q.mm[0], q.mm[1], q.mm[2]); }
+    h.vus = I.map(i => M[i].mm); h.seg = seg;
+    h.reste = M.filter((m, i) => !I.includes(i) && I.every(j => autoDist(m.P, M[j].P) >= a.dmin)).map(m => m.mm);      // (les coins qui restent à montrer : assez loin de ceux qu'on a)
+    const tr = autoTrois(a, I.map(i => M[i].P)); h.trois = tr[1];
+    if (tr[0] !== a.nbCoins){ if (tr[0] > a.nbCoins) vibrer(8); a.nbCoins = tr[0]; majUI(); }
+    if (RA.essai) (a.hist77 = a.hist77 || []).push({l: a.lect, c: c.coins.map(k => k.k), obs: h.obs.length, contre: h.contre || 0, trois: h.trois, f: h.trois ? Math.round(autoFixe(v, h) * 1000) : null});
+    h.t = tm; return c.coins.length;
+  }
+  /* LE BON SENS DE L'ASSEMBLAGE. Une pièce repère symétrique (un plat rectangulaire, un tube carré) se retrouve aussi bien tournée d'un
+     demi-tour : la pièce est à la même place, mais le reste de l'assemblage part de l'autre côté. Ce sont LES AUTRES PIÈCES qui le
+     disent : de tous les sens possibles, on garde celui où le plus de leurs arêtes tombent sur un bord de l'image. Rien d'autre à
+     voir d'ici (ou à égalité) : debout comme dans le modèle. */
+  function autoBonSens(v, R, T, vp){
+    const a = v.auto; if (a.sym.length < 2) return {R, T};
+    let best = {R, T}, nb = -1e9; a.sens2 = [];
+    for (const y of a.sym){
+      const Rg = mul3(R, y.g), d = rot3(R, y.t), Tg = [T[0] + d[0], T[1] + d[1], T[2] + d[2]], z = autoZone(v, Rg, Tg); if (!z) continue;
+      autoLire(v, z, Rg, Tg, vp); const s = autoSoutien(v, z, Rg, Tg, Rg, Tg), note = (s.naut >= 12 ? s.aut - 0.35 * s.naut : 0) + 3 * Rg[5];
+      a.sens2.push([s.aut, s.naut, Math.round(Rg[5] * 100) / 100]);
+      if (note > nb + 1e-6){ nb = note; best = {R: Rg, T: Tg}; }
+    }
+    return best;
+  }
+  /* LES RAYONS FIXENT-ILS VRAIMENT LA PIÈCE ? De combien le point de la pièce le plus mal tenu peut bouger (en mètres) si chaque rayon se trompe de sa
+     tolérance (2 pixels) : la même mesure que la précision affichée (autoPrecision), sur les seuls rayons de la piste. Pas plus de 2 cm pour poser
+     (AUTO.fixe). 3 coins dont 2 vus de 2 endroits ne suffisent pas : essayé, debout au bout de la table sans se déplacer - les 2 coins du fond
+     regardés de 2 endroits à 9 cm l'un de l'autre, à 1,7 m, et le coin proche vu une seule fois : toute la pièce glisse le long des rayons (elle
+     s'éloigne et pique du nez) sans qu'aucun rayon ni l'image de ce point de vue ne le montre - posée 1 fois sur 6 à 11 cm de sa place à l'autre bout.
+     Il faut s'être DÉPLACÉ : c'est ce que demandent les messages (« tournez autour », « continuez de tourner autour de la pièce »). */
+  function autoFixe(v, h){
+    const inv = inverse6(equations(h.obs, h.R, h.T, true).H); if (!inv) return 9;
+    let pire = 0;
+    for (const b of v.boite){
+      const X = rot3(h.R, mdl(v, b)), J = [[0, X[2], -X[1], 1, 0, 0], [-X[2], 0, X[0], 0, 1, 0], [X[1], -X[0], 0, 0, 0, 1]]; let tr = 0;
+      for (const r of J) for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) tr += r[i] * inv[i * 6 + j] * r[j];
+      if (tr > pire) pire = tr;
+    }
+    return Math.sqrt(Math.max(0, pire));
+  }
+  /* UNE VUE D'ENSEMBLE ? 3 coins de la pièce repère qui fixent sa pose (bien écartés, pas en ligne - autoTrois) sont à l'écran EN MÊME TEMPS, à la pose R, T.
+     (Toute la pièce à l'écran serait trop demander : le téléphone tenu debout ne voit que 32° de large - une table de 74 cm vue par le bout, il faudrait
+     1,3 m de recul ; vue de coin, un de ses 4 coins sort toujours de l'écran.) */
+  function autoEntier(v, R, T){
+    const P = [];
+    for (const c of autoCoinsModele(v)){ const X = rot3(R, c.P), q = autoProj([X[0] + T[0], X[1] + T[1], X[2] + T[2]]); if (q[2] > 0.15 && q[0] >= 6 && q[1] >= 6 && q[0] <= S.cssW - 6 && q[1] <= S.cssH - 6) P.push(c.P); }
+    return autoTrois(v.auto, P)[1];
+  }
+  /* (6) PRÊT À POSER LE DESSIN ? UNE VUE D'ENSEMBLE (3 coins de la pièce à l'écran à la fois), chacun de ses bords visibles sur l'image (voir plus bas) ; 3 coins qui fixent la pièce ; 2 de ces coins au moins vus chacun de 2 endroits écartés de 6 cm (d'un seul endroit, un
+     objet de la même forme mais plus grand et plus loin ferait les mêmes rayons, et 3 rayons laissent plusieurs poses) ; LES RAYONS QUI TIENNENT LA PIÈCE À
+     2 CM PRÈS (autoFixe : il faut s'être déplacé autour d'elle) ; les rayons d'accord entre eux (6 mm, ou 0,6 % de l'écart entre les coins) ; et, dans
+     l'image de maintenant, la pièce qui colle (r) et passe le contrôle (c), à 3 cm au plus de la pose des rayons. Alors : accroché
+     (transparent, cerné de vert) - reste à verrouiller. LA POSE POSÉE est celle qui colle à l'image de maintenant, retenue par tous les
+     rayons (un dernier alignement) : c'est ce que l'œil va juger avant de verrouiller. */
+  function autoPoser(v, h, r, c, vp, tm){
+    const a = v.auto; if (!h.trois || !r || !r.colle || !c || !c.ok) return false;
+    const bases = new Map(); for (const p of h.obs) for (const q of h.obs) if (p.i === q.i) bases.set(p.i, Math.max(bases.get(p.i) || 0, autoDist(p.o, q.o)));
+    const attend = [...bases.values()].filter(b => b >= AUTO.base).length < 2 || autoFixe(v, h) > AUTO.fixe; if (attend !== a.attendBase){ a.attendBase = attend; majUI(); } if (attend) return false;
+    let portee = 0; for (const p of h.obs) for (const q of h.obs) portee = Math.max(portee, autoDist(p.P, q.P));
+    if (Math.sqrt((h.e2 || 0) / h.obs.length) > Math.max(AUTO.residu, 0.006 * portee) || autoBouge(v, h.R, h.T, r.R, r.T) > 0.03) return false;
+    const E = equations(h.obs, h.R, h.T, true); let f = r;
+    const z2 = autoZone(v, h.R, h.T);
+    if (z2){ autoLire(v, z2, h.R, h.T, vp); const r2 = autoCaler(v, z2, h.R, h.T, {L: E.H, R: h.R, T: h.T}); if (r2 && r2.colle && autoBouge(v, h.R, h.T, r2.R, r2.T) <= 0.03) f = r2; }
+    // LE DESSIN NE SE POSE QUE D'UNE VUE D'ENSEMBLE : 3 coins de la pièce repère à l'écran en même temps (autoEntier), et CHACUN de ses bords visibles sur
+    // un bord de l'image (aucun groupe sous 70 %). De près, on ne voit qu'un bout de la pièce : une pose qui pique du nez (le bout proche sur un bord parallèle plus bas - le bas du tablier
+    // d'une table) y colle aussi bien que la vraie - essayé : posée à 11 cm, puis à 67 mm de sa place à l'autre bout. Vue en entier, ses longs bords
+    // s'écartent de l'image d'un bout à l'autre et le contrôle la refuse (un long bord vu en entier ne peut pas coller à moitié). C'était aussi le défaut de sa vidéo : 3 bords sur la table, le 4e dans le vide.
+    const cf = f === r ? c : autoControle(v, z2, f.R, f.T, vp), vue = autoEntier(v, f.R, f.T) && !!cf && cf.ok && !cf.manque;
+    if (vue === !!a.attendVue){ a.attendVue = !vue; majUI(); } if (!vue) return false;
+    const H = autoInfo(f), vues = [];
+    for (const p of h.obs){ const q = rot3(h.R, v.gab.acc), d = [p.o[0] - h.T[0] - q[0], p.o[1] - h.T[1] - q[1], p.o[2] - h.T[2] - q[2]], l = Math.hypot(d[0], d[1], d[2]) || 1, c2 = {dir: [d[0] / l, d[1] / l, d[2] / l], dist: l};
+      if (vues.every(q2 => autoEcart(q2, c2) > 0.17)) vues.push(c2); }
+    const bs = autoBonSens(v, f.R, f.T, vp);
+    if (RA.essai){ const M = autoCoinsModele(v); a.pose77 = {coins: [...bases.entries()].map(([i, b]) => ({i, base: Math.round(b * 1000), n: h.obs.filter(q => q.i === i).length, ex: h.obs.filter(q => q.i === i && q.ex).length, mm: M[i].mm, fleur: M[i].e.some(e => e.fleur)})), res: Math.sqrt((h.e2 || 0) / h.obs.length) * 1000, fixe: autoFixe(v, h) * 1000, portee, bouge: autoBouge(v, h.R, h.T, r.R, r.T) * 1000, ctl: a.ctl, hR: h.R, hT: h.T, fR: f.R, fT: f.T, bsR: bs.R, bsT: bs.T, r2: f !== r, hist: (a.hist77 || []).slice(-14)}; }      // (essais seulement : de quoi juger un placement)
+    a.etat = "place"; v.R = bs.R; v.T = bs.T; verifMat(v);
+    a.su = H.map((x, i) => x + E.H[i] * 0.5);             // ce qu'on sait de la pose : cette image, et les rayons des coins (comptés à moitié)
+    a.vues = vues.length ? vues : [autoVue(f)];
+    a.rate = 0; a.sain = true; a.cand = null; a.stab = 0; a.confirme = false; a.verrou = false; a.hyp = null;
+    v.lis = null; v.Md = null; v.prec = autoPrecision(v); v.depuis = tm; S.veutAncre = true; vibrer(14); majUI();
+    return true;
+  }
+  /* UNE LECTURE EN CHERCHANT.
+     Pas de piste : les coins en L de l'image, leurs rayons, les coins trouvés (vus de 3 endroits) ; puis les poses que 2 coins trouvés
+     permettent, la mieux ajustée d'abord (3 au plus par lecture) : alignée sur l'image, contrôlée - la première qui passe avec un coin
+     confirmé (sans l'exception des jumelles) devient la piste.
+     Une piste : on la suit. L'alignement part de sa pose, retenu par ses rayons ; les coins confirmés s'ajoutent. 8 lectures de suite
+     où la pièce devrait se voir et où rien ne colle, 3 lectures dont les rayons la contredisent, ou 20 s sans un coin confirmé : la piste est abandonnée (et
+     pas reprise avant 7 s). Tant qu'elle n'est pas à l'écran, on continue de chercher : une autre pose qui passe la remplace. */
+  function autoChercher(v, vp, tm){
+    const a = v.auto; a.lect = (a.lect || 0) + 1;
+    const lacher = h => { a.refus.push({R: h.R, T: h.T, t: tm + 6000}); if (a.refus.length > 12) a.refus.shift(); a.hyp = null; a.nbCoins = 0; a.attendBase = false; a.attendVue = false; majUI(); };
+    let h = a.hyp;
+    if (h){
+      const z = autoZone(v, h.R, h.T); let r = null;
+      if (z){
+        autoLire(v, z, h.R, h.T, vp); autoSens(a, z, v.gab.D);
+        let base = 0; for (const p of h.obs) for (const q of h.obs) base = Math.max(base, autoDist(p.o, q.o));
+        const su = new Set(h.obs.map(q => q.i)).size >= 2 ? {L: equations(h.obs, h.R, h.T, true).H, R: h.R, T: h.T, libre: base < AUTO.base} : null;
+        r = autoCaler(v, z, h.R, h.T, su);
+      }
+      if (r){
+        const c = r.colle ? autoControle(v, z, r.R, r.T, vp) : null;
+        if (c && c.ok){ if (c.coins.length){ autoNoterCoins(v, h, r, c, tm); h.rate = 0; } } else h.rate++;
+        if (h.rate >= AUTO.pisteRate || (h.contre || 0) >= 3 || tm - h.t > 20000){ lacher(h); return false; }      // (… ou plus aucun coin confirmé depuis 20 s : elle n'avance plus)
+        return autoPoser(v, h, r, c, vp, tm);
+      }
+      if (tm - h.t > 20000){ lacher(h); h = null; }       // (pas revue depuis 20 s)
+      // d'ici, la piste ne se voit pas (hors de l'écran, ou presque) : on continue de chercher - la pièce est peut-être ailleurs
+    }
+    const z = autoZoneTout();
+    autoLire(v, z, v.R, v.T, vp); autoSens(a, z, v.gab.D);
+    if (!(a.sensOk || tm - a.debut > 2500)) return false;  // (le sens de l'image : vu, ou à défaut celui de la dernière fois)
+    const L = autoSegments(z), C = autoCoinsL(L);
+    autoSuivre(v, autoObsL(z, C, tm, a.lect), tm);
+    a.vuSeg = L.length; a.vuL = C.length; a.vuTr = a.tr.reduce((n, t) => n + (t.ok ? 1 : 0), 0);
+    const K = autoCandidats(v, tm).filter(k => !(h && autoMemePlace(v, h, k, 0.05)) && !a.refus.some(q => tm - q.t < 1500 && autoMemePlace(v, q, k, 0.02))); a.vuCand = K.length;
+    for (const k of K.slice(0, AUTO.maxCand)){
+      const zk = autoZone(v, k.R, k.T); if (!zk) continue;   // (cette pose met la pièce hors de l'écran : on ne peut pas la contrôler d'ici)
+      autoLire(v, zk, k.R, k.T, vp);
+      const r = autoCaler(v, zk, k.R, k.T, null), c = r && r.colle ? autoControle(v, zk, r.R, r.T, vp) : null;
+      if (!c || !c.ok || !c.coins.some(q => !q.ex)){ a.refus.push({R: k.R, T: k.T, t: tm}); if (a.refus.length > 12) a.refus.shift(); continue; }      // (pour ouvrir une piste : un coin confirmé sans l'exception des jumelles)
+      const p = {R: r.R, T: r.T, obs: [], rate: 0, contre: 0, t: tm, ne: tm, vus: [], reste: [], seg: [], trois: false, e2: 0};
+      a.hyp = p; a.nbCoins = 0; autoNoterCoins(v, p, r, c, tm);
+      if (!p.obs.length){ a.hyp = h; continue; }
+      return autoPoser(v, p, r, c, vp, tm);
+    }
+    return false;
+  }
+  RA.autoEssai = (R, T, montre) => {                      // (essais : une pose donnée, alignée sur l'image de maintenant et contrôlée ; montre = "piste" ou "place" : l'afficher comme la recherche le ferait)
+    const v = S.verif, a = v.auto, vp = {x: 0, y: 0, width: S.vpL, height: S.vpH}, tm = performance.now(), z = autoZone(v, R, T); if (!z || !S.camTex) return null;
+    autoLire(v, z, R, T, vp);
+    const r = autoCaler(v, z, R, T, null), c = r && r.colle ? autoControle(v, z, r.R, r.T, vp) : null;
+    const out = {r: r && {R: r.R, T: r.T, colle: r.colle, nvu: r.nvu, nin: r.nin, rms: r.rms, nar: r.nar, bouge: autoBouge(v, R, T, r.R, r.T)}, c: c && {ok: c.ok, part: c.part, bords: c.bords, manque: c.manque, faibles: c.faibles, coins: c.coins}, ctl: a.ctl || null};
+    if (montre && r && c && c.coins.some(q => !q.ex)){
+      const h = a.hyp = {R: r.R, T: r.T, obs: [], rate: 0, t: tm, ne: tm, vus: [], reste: [], seg: [], trois: false, e2: 0}; autoNoterCoins(v, h, r, c, tm);
+      if (montre === "place"){
+        const bs = autoBonSens(v, h.R, h.T, vp); a.etat = "place"; v.R = bs.R; v.T = bs.T; verifMat(v); a.su = autoInfo(r); a.vues = [autoVue(r)];
+        a.rate = 0; a.sain = true; a.hyp = null; a.verrou = false; a.confirme = false; v.lis = null; v.Md = null; v.prec = autoPrecision(v); v.depuis = tm; majUI();
+      }
+    }
+    return out;
+  };
+  RA.autoVoir = () => {                                   // (essais : ce que la recherche voit dans l'image de maintenant)
+    const v = S.verif, z = autoZoneTout(); if (!v || !v.auto || !S.camTex) return null;
+    autoLire(v, z, v.R, v.T, {x: 0, y: 0, width: S.vpL, height: S.vpH});
+    const L = autoSegments(z), C = autoCoinsL(L), a = v.auto;
+    return {fw: z.fw, fh: z.fh, seg: L.map(s => [s.x0, s.y0, s.x1, s.y1]), coins: C.map(c => [c.x, c.y, c.d1[0], c.d1[1], c.d2[0], c.d2[1], c.net]), seuil: segT.seuil,
+      tr: (a.tr || []).map(t => ({X: t.X, n: t.obs.length, base: t.base, ok: t.ok, sig: t.sig})), orph: (a.orph || []).length, cm: autoCoinsModele(v).length};
+  };
   /* à chaque image de la séance (avant de dessiner) : chercher, ou tenir le placement */
   function autoImage(v, vp, tm){
     const a = v.auto; if (!a || v.mode !== "auto") return;
     a.n++;
-    if (a.etat === "cherche" && !a.cand){ const p = autoGabarit(v); v.R = p.R; v.T = p.T; verifMat(v); }
-    const app = autoDefile(v, a, tm);                     // la pièce repère défile vite dans l'image (rad/s) : elle est floue, on attend
+    if (a.etat === "cherche"){ const p = a.hyp || autoGabarit(v); v.R = p.R; v.T = p.T; verifMat(v); }      // (en cherchant, rien n'est dessiné à cette pose : elle dit seulement à quelle vitesse l'image défile)
+    const app = autoDefile(v, a, tm);                     // ce qui est devant (la piste, une fois trouvée) défile vite dans l'image (rad/s) : c'est flou, on attend
     a.calme = app < 0.15;                                 // (le téléphone est tenu)
     const noter = r => { a.bilan = r && {nvu: r.nvu, nin: r.nin, rms: r.rms, nar: r.nar, flou: r.flou, bon: r.bon, aut: r.aut, autDans: r.autDans, seule: r.seule, acc: r.acc && [Math.round(r.acc.ici * 100), Math.round(r.acc.cote * 100), r.acc.sur]}; };
     if (a.etat === "cherche"){
@@ -4583,47 +5176,11 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
         return;
       }
       a.sansCam = 0;
-      if (a.n % autoCadence(a, AUTO.tousCherche) || pts.size) return;
-      if (app > 0.30){ a.stab = 0; a.cand = null; return; }
-      // le dernier pas de l'accrochage compare aux autres pièces (une vingtaine d'alignements : l'image se fige un dixième de
-      // seconde). On attend que le téléphone soit tenu - « Ne bougez plus… » est à l'écran : figée pendant qu'on bouge, l'image saccade.
-      if (a.cand && a.stab >= AUTO.bon - 1 && !a.calme) return;
-      if (a.cand && a.suspect && a.defis < AUTO.defis && (a.stab >= AUTO.bon || (a.tourDefi = !a.tourDefi))){      // LE DÉFI (voir AUTO_DEFIS) : une lecture sur deux, puis toutes
-        const d = AUTO_DEFIS[a.defis++ % AUTO_DEFIS.length], dc = autoDepart(v, d), c = a.cand; a.variante = true;
-        const t0 = performance.now(), rc = autoAligner(v, dc.R, dc.T, vp, true, null); a.variante = false;
-        a.ms = performance.now() - t0; a.msMoy = a.msMoy ? a.msMoy * 0.7 + a.ms * 0.3 : a.ms;
-        let ok = !!rc && rc.bon && autoDeplace(v, rc, dc.R, dc.T) <= AUTO.loinDepart && rc.nin >= AUTO.partDepart * rc.nvu;      // (les mêmes preuves que tout départ d'ailleurs que du contour)
-        if (ok){ const pl = autoProlonge(v, rc, vp); ok = !(pl.n >= 5 && pl.sur >= AUTO.partLignes * pl.n); }
-        if (ok && (autoConfirme(rc) || rc.nin * c.nvu >= (c.nin + 0.05 * c.nvu) * rc.nvu)){
-          a.cand = rc; a.stab = 1; a.candExige = AUTO.partDepart; a.candDe = d; a.suspect = false; a.remplace = (a.remplace || 0) + 1;
-          v.R = rc.R; v.T = rc.T; verifMat(v); noter(rc);      // (le contour saute sur la place debout)
-        }
-        return;
-      }
-      let dep = a.cand; a.variante = false;
-      if (!dep){ const d = autoProchain(v, a); if (d){ dep = autoDepart(v, d); a.variante = true; a.depart = d; } else dep = {R: v.R, T: v.T}; }
-      const t0 = performance.now(), r = autoAligner(v, dep.R, dep.T, vp, a.cand ? "serre" : true, null);      // (d'une pose déjà bonne : on vérifie qu'elle tient, à 5 pixels près - chercher plus large la ferait repartir vers un bord voisin)
+      if (a.n % autoCadence(a, AUTO.tousCherche)) return;
+      if (app > 0.30){ if (++a.vite === 4) majUI(); return; }      // (ça défile trop vite pour lire l'image ; au bout d'une demi-seconde, on le dit : « Moins vite »)
+      if (a.vite >= 4){ a.vite = 0; majUI(); } else a.vite = 0;
+      const t0 = performance.now(); autoChercher(v, vp, tm);
       a.ms = performance.now() - t0; a.msMoy = a.msMoy ? a.msMoy * 0.7 + a.ms * 0.3 : a.ms;
-      if (r && r.bon && !a.cand && autoDeplace(v, r, dep.R, dep.T) > AUTO.loinDepart){ r.bon = false; a.tropLoin = (a.tropLoin || 0) + 1; }      // (trouvée à plus de 240 pixels de son départ : ce n'est pas là qu'on visait)
-      // un départ d'ailleurs que du contour doit PROUVER davantage : les 3/4 des points vus de la pièce repère sur un bord (la moitié suffit
-      // depuis le contour, qui dit déjà où est la pièce). Un seul coin dans l'image colle à n'importe quelle taille (essayé sur la table :
-      // accrochée 1,8 fois trop près, 57 % des points) ; un cran plus loin le long d'un limon, 76 %. Jusqu'à l'accrochage.
-      const exige = a.cand ? a.candExige || 0 : a.variante ? AUTO.partDepart : 0;
-      if (r && r.bon && exige && r.nin < exige * r.nvu){ r.bon = false; a.tropPeu = (a.tropPeu || 0) + 1; }
-      // … et les bords doivent S'ARRÊTER aux coins (tous les départs, le contour affiché aussi, au moment où une pose est proposée : une lecture de plus)
-      if (r && r.bon && !a.cand){ const pl = autoProlonge(v, r, vp); a.prolonge = pl; if (pl.n >= 5 && pl.sur >= AUTO.partLignes * pl.n){ r.bon = false; a.lignes = (a.lignes || 0) + 1; } }
-      noter(r);
-      const sensPret = a.sensOk || tm - a.debut > 2500;    // (le sens de l'image : vu, ou à défaut celui de la dernière fois)
-      if (!r || !r.bon || !sensPret){ a.stab = 0; a.cand = null; return; }
-      if (a.cand && autoBougeVu(v, a.cand.R, a.cand.T, r.R, r.T) > Math.max(0.004, 3 * r.flou)) a.stab = 0;      // (pas d'accord avec l'image d'avant - en travers du regard : la profondeur, elle, flotte encore)
-      if (!a.cand){ a.candExige = exige; a.candDe = a.variante ? a.depart : null; a.suspect = autoSuspect(r); a.defis = 0; a.tourDefi = false; }
-      a.stab++; a.cand = r; v.R = r.R; v.T = r.T; verifMat(v);       // (le contour saute sur la vraie pièce et verdit)
-      if (a.stab < AUTO.bon || (a.suspect && a.defis < AUTO.defis)) return;      // (un placement penché attend la fin de son défi)
-      // ACCROCHÉ : l'assemblage apparaît, TRANSPARENT, la pièce repère cernée de vert - on voit la vraie pièce au travers. Reste à
-      // VERROUILLER (v1.0.76 : un bouton, plus de pas de côté) : c'est l'œil de celui qui regarde qui dit « c'est bien elle, c'est
-      // bien aligné ». Ce qu'une seule vue dit mal (la profondeur) se corrige ensuite tout seul quand il fait le tour.
-      a.etat = "place"; a.su = autoInfo(r); a.vues = [autoVue(r)]; a.rate = 0; a.sain = true; a.cand = null; a.confirme = false; a.verrou = false;
-      v.lis = null; v.Md = null; v.prec = autoPrecision(v); v.depuis = tm; S.veutAncre = true; vibrer(14); majUI();
       return;
     }
     // PLACÉ : tant que la pièce repère est dans l'image, le placement est tenu sur ce qu'on voit
@@ -4646,7 +5203,8 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
     /* (v1.0.76) ON NE REPART PLUS AU CONTOUR BLANC POUR 4 LECTURES MANQUÉES. Jean-Julien 2026-12-24 (vidéo) : accroché sur sa table, le
        dessin est reparti chercher à 7 s et à 64 s, pendant qu'il bougeait. Accroché ou verrouillé, on fait pareil : d'abord reprendre
        plus large (à la 4e), griser la précision, le dire (à la 8e). Le contour blanc ne revient qu'après 16 lectures de suite qui ne
-       collent pas une fois verrouillé (on le dit : « visez de nouveau ») - 10 avant de verrouiller, où rien n'est encore promis. */
+       collent pas une fois verrouillé (on le dit : « visez de nouveau ») - 10 avant de verrouiller, où rien n'est encore promis.
+       (v1.0.77) Il n'y a plus de contour blanc : « repartir », c'est recommencer à chercher les coins de la pièce repère (autoChercher). */
     if (!ok){
       a.rate++; if (a.rate === 2) majUI();                // (2 lectures de suite qui ne collent plus : la précision affichée se grise - on ne l'annonce plus pour sûre)
       if (a.rate >= 8 && a.sain){ a.sain = false; majUI(); }
@@ -4683,25 +5241,7 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
     const doute = a.rate >= 2; a.rate = 0; if (!a.sain || doute){ a.sain = true; majUI(); }
     const un0 = v.unEndroit, pr = autoPrecision(v); if (Math.abs(pr - v.prec) > 0.5 || un0 !== v.unEndroit){ v.prec = pr; verifUI(); }
   }
-  /* les gestes sur le gabarit : 1 doigt le tourne, 2 doigts l'agrandissent, le font pivoter et le déplacent */
-  function autoGeste(e, quoi){
-    const v = S.verif, g = v.gab;
-    if (quoi === "bas"){ try { geste.setPointerCapture(e.pointerId); } catch (err) { /* rien */ } pts.set(e.pointerId, {x: e.clientX, y: e.clientY}); return; }
-    const d = pts.get(e.pointerId); if (!d) return;
-    if (quoi === "leve"){ pts.delete(e.pointerId); return; }
-    const P = [...pts.values()], av = P.map(p => ({x: p.x, y: p.y})); d.x = e.clientX; d.y = e.clientY;
-    if (P.length === 1){
-      const k = Math.PI / 320, ry = (P[0].x - av[0].x) * k, rx = (P[0].y - av[0].y) * k;
-      g.R = mul3(expRot([rx, ry, 0]), g.R);
-    } else if (P.length >= 2){
-      const l0 = Math.hypot(av[1].x - av[0].x, av[1].y - av[0].y) || 1, l1 = Math.hypot(P[1].x - P[0].x, P[1].y - P[0].y) || 1;
-      let da = Math.atan2(P[1].y - P[0].y, P[1].x - P[0].x) - Math.atan2(av[1].y - av[0].y, av[1].x - av[0].x);
-      while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
-      g.R = mul3(expRot([0, 0, -da]), g.R); g.D = Math.max(0.25, Math.min(9, g.D * l0 / l1));
-      g.x += (P[0].x + P[1].x - av[0].x - av[1].x) / 2; g.y += (P[0].y + P[1].y - av[0].y - av[1].y) / 2;
-    }
-    if (v.auto){ v.auto.stab = 0; v.auto.cand = null; v.auto.sens = null; v.auto.touche = true; }
-  }
+  function autoGeste(e, quoi){ /* (v1.0.77) plus de contour à l'écran : rien à tourner ni à agrandir */ }
   RA.autoMesure = (R, T) => {                             // (essais : les bords trouvés autour d'une pose donnée, point par point)
     const v = S.verif, z = autoZone(v, R, T); if (!z || !S.camTex) return null;
     autoLire(v, z, R, T, {x: 0, y: 0, width: S.vpL, height: S.vpH});
@@ -4749,8 +5289,9 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
       $("raContour").classList.toggle("on", v.contour);
       if (+$("raTranspR").value !== v.transp) $("raTranspR").value = v.transp;
       $("raTranspV").textContent = v.transp + " %";
-      const pas = $("raPas"), fl = pas.querySelector("svg"); pas.hidden = place || auto;      // l'avancement : 2 coins, un autre endroit, 2 coins
-      pas.querySelectorAll("i").forEach((e, i) => e.classList.toggle("on", i < v.nb));
+      const pas = $("raPas"), fl = pas.querySelector("svg"), nc = auto ? (v.auto && v.auto.nbCoins) || 0 : v.nb; pas.hidden = place;      // l'avancement - avec des points : 2 coins, un autre endroit, 2 coins ; en automatique (v1.0.77) : 3 coins
+      pas.classList.toggle("auto", auto);
+      pas.querySelectorAll("i").forEach((e, i) => { e.classList.toggle("on", i < nc); e.classList.toggle("suivant", auto && i === nc); });
       fl.classList.toggle("on", v.nb >= 2 && !v.unEndroit); fl.classList.toggle("afaire", v.nb >= 2 && v.unEndroit);
       puce.hidden = !sur;
       if (sur){
@@ -4776,8 +5317,11 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
     if (v.mode === "auto"){
       const a = v.auto;
       if (v.prec === null){
-        const dt = a ? performance.now() - a.debut : 0;
-        return dire(a && a.stab ? "vAutoTient" : a && a.glisseur >= 6 ? "vAutoBout" : dt > 25000 ? "vAutoLong" : a && !a.touche && dt > 9000 && dt < 17000 ? "vAutoAide" : "vAuto");
+        const dt = a ? performance.now() - a.debut : 0, nc = a ? a.nbCoins || 0 : 0;
+        if (a && a.vite >= 4) return dire("vAutoVite");
+        if (nc >= 3) return dire(a.attendBase ? "vAutoBouge" : a.attendVue ? "vAutoRecule" : "vAuto");
+        if (nc > 0) return dire(null, t("vAutoCoins")(nc));
+        return dire(dt > 25000 ? "vAutoLong" : dt > 9000 ? "vAutoBord" : "vAuto");
       }
       return dire(a && !a.sain ? "vAutoPerdu" : a && !a.verrou ? "vAutoPas" : v.unEndroit || (v.prec > 30 && !(a && a.angle >= 0.7)) ? "vAutoPlace" : "vAutoPlace2");      // (« Faites le tour » tant que ça peut encore s'améliorer : moins de 3 cm, ou 40° de tour déjà faits)
     }
@@ -4885,7 +5429,8 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
      large d'un pixel, se perdait sur le bois verni et le mur pâle. Le téléphone ne trace que des traits d'un pixel : on fabrique
      donc à chaque image un RUBAN par arête (2 triangles, et un petit disque à chaque bout pour les coins), en pixels d'écran -
      un liseré foncé plus large d'abord, le trait par-dessus. Sa profondeur est celle de l'arête, avancée de 12 mm vers l'œil :
-     une arête cachée par la pièce reste cachée, et le ruban d'une arête visible ne s'enfonce pas dans la face d'à côté. */
+     une arête cachée par la pièce reste cachée, et le ruban d'une arête visible ne s'enfonce pas dans la face d'à côté.
+     (v1.0.77) Le contour blanc de la visée n'existe plus : ces rubans font le cerne VERT de la pièce posée, et le trait vert entre 2 coins trouvés. */
   const UN4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
   let grasT = null, grasF = new Float32Array(0);
   function traitsGras(PVM, seg, larg, haut, rayon, col, alpha){
@@ -4951,20 +5496,20 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
       if (contour) traitsEpais(M, traits, larg, haut, false);
       gl.depthMask(true);
     }
-    if (auto && !place && v.lotRepF){                    // ON VISE : la pièce repère seule - un voile, et son contour gros (blanc, qui verdit en accrochant)
-      const k = a ? Math.min(1, a.stab / AUTO.bon) : 0, col = [1 - 0.63 * k, 1 - 0.18 * k, 1 - 0.46 * k];
-      v.lotRep.col = col; v.lotRepF.col = col;
-      gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
-      gl.colorMask(false, false, false, false); passe(M, [v.lotRepF], L, false); gl.colorMask(true, true, true, true);
-      gl.disable(gl.POLYGON_OFFSET_FILL);
-      melange(true); gl.depthMask(false); passe(M, [v.lotRepF], L, false);
-      traitsGras(M, seg, larg, haut, 3.0 * dpr, LISERE, 0.5); traitsGras(M, seg, larg, haut, 1.5 * dpr, col, 1);
-      gl.depthMask(true); gl.depthFunc(gl.LESS); melange(false);
+    if (auto && !place){                                 // (v1.0.77) ON CHERCHE : rien à l'écran que les coins trouvés, et le bord entre 2 coins trouvés - en vert
+      const hy = a && a.hyp;
+      if (hy && hy.seg && hy.seg.length){                 // (les coins eux-mêmes : des ronds lisses par-dessus l'image - voir plus bas)
+        const Mh = mul(PV, autoMat(v, hy.R, hy.T));
+        melange(true); gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
+        traitsGras(Mh, hy.seg, larg, haut, 2.4 * dpr, LISERE, 0.45); traitsGras(Mh, hy.seg, larg, haut, 1.2 * dpr, VERT_REPERE, 1);
+        gl.depthMask(true); gl.enable(gl.DEPTH_TEST);
+      }
+      gl.depthFunc(gl.LESS); melange(false);
     } else {
       melange(true);
       if (a && place && mix < 1){                        // ACCROCHÉ : la pièce repère cernée de vert, gros (cachée là où l'assemblage la cache)
         gl.depthMask(false);
-        traitsGras(M, seg, larg, haut, 3.0 * dpr, LISERE, 0.5 * (1 - mix) * fondu); traitsGras(M, seg, larg, haut, 1.5 * dpr, VERT_REPERE, (1 - mix) * fondu);
+        traitsGras(M, seg, larg, haut, 2.4 * dpr, LISERE, 0.45 * (1 - mix) * fondu); traitsGras(M, seg, larg, haut, 1.2 * dpr, VERT_REPERE, (1 - mix) * fondu);
         gl.depthMask(true);
       }
       const Lr = [];                                     // (le trait blanc fin de la pièce repère : en montrant des points, et une fois verrouillé)
@@ -4974,7 +5519,16 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
       gl.depthFunc(gl.LESS); melange(false);
     }
     if (sansPoints) return;
-    if (v.mode === "auto"){ for (const e of v.pts) e.hidden = true; mire.hidden = true; return; }      // (pas de points orange : c'est l'image qui place)
+    if (v.mode === "auto"){                               // (pas de points orange : c'est l'image qui place) ; (v1.0.77) en cherchant, les coins trouvés sont des ronds verts
+      const hy = !place && a && a.hyp, I = hy && hy.vus ? hy.vus : [], Rr = hy && hy.reste ? hy.reste : [], montres = []; mire.hidden = true;
+      v.pts.forEach((e, k) => {                           // d'abord les coins trouvés (verts), puis ceux qui restent à montrer (des ronds blancs, là où la piste les met)
+        const q = k < I.length ? I[k] : k - I.length < Rr.length ? Rr[k - I.length] : null, s = q ? ecran(monde(v, q)) : null, cl = k < I.length ? "raPt trouve" : "raPt reste";
+        if (!s || montres.some(m => Math.hypot(m[0] - s[0], m[1] - s[1]) < (k < I.length ? 12 : 26))){ e.hidden = true; return; }      // (2 coins l'un sur l'autre à l'écran - le dessus et le dessous d'un plat : un seul rond)
+        montres.push(s); if (e.className !== cl) e.className = cl;
+        e.hidden = false; e.style.transform = "translate(" + s[0].toFixed(1) + "px," + s[1].toFixed(1) + "px)";
+      });
+      return;
+    }
     const E = v.coins.map((q, i) => ({i, s: ecran(monde(v, q))})).filter(o => o.s).sort((a, b) => a.s[2] - b.s[2]), garde = [];
     for (const e of v.pts) e._vu = false;
     for (const o of E){                                  // 2 coins l'un sur l'autre à l'écran : on garde le plus proche de l'œil
