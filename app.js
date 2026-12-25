@@ -1,7 +1,7 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.77";
+const VERSION_APP = "1.0.79";
 
 /* ================================================================ langues */
 const TXT = {
@@ -30,6 +30,9 @@ const TXT = {
     horiz: "horiz.", vert: "vert.", piece: "Pièce", sansTitre: "Sans titre", jobFichier: "fichier de job",
     suppAuto: n => `${n} job(s) supprimée(s) du téléphone (pas ouvertes depuis longtemps ou terminées).`,
     version: "Version", majFaite: "Mise à jour faite ·", codesAsm: "assemblage(s)",
+    majBouton: "Mettre à jour l'application", majCherche: "Recherche d'une mise à jour…", majInstalle: v => `Installation de la version ${v}…`,
+    majAJour: v => `À jour : la ${v} est la dernière version en ligne.`, majHorsLigne: "Pas de réponse du site. Vérifiez Internet, puis réessayez.",
+    majPasPrete: v => `La version ${v} n'est pas encore complète en ligne. Réessayez dans quelques minutes.`, majLong: v => `La version ${v} se télécharge encore : elle s'installera toute seule.`,
     telechargement: "Téléchargement de la job…", pasInternet: "Pas d'Internet : la job complète se télécharge une seule fois, ensuite elle reste sur le téléphone.", lienBrise: "Cette job n'est pas encore en ligne. Dans SMJ : générer le dossier (ou l'aperçu de la feuille Installation) avec le jeton GitHub entré dans « Entreprise… ».",
     raBouton: "Sur place", raReposer: "Reposer", raAligner: "Aligner", raMurs: "Dalles et murs", raNiveau: "Niveau", raFin: "Quitter",
     raPas: "La réalité augmentée n'est pas disponible sur ce téléphone. Il faut un téléphone Android avec Chrome à jour.",
@@ -84,6 +87,9 @@ const TXT = {
     horiz: "horiz.", vert: "vert.", piece: "Part", sansTitre: "Untitled", jobFichier: "job file",
     suppAuto: n => `${n} job(s) removed from the phone (not opened for a long time or completed).`,
     version: "Version", majFaite: "Updated ·", codesAsm: "assembly(ies)",
+    majBouton: "Update the app", majCherche: "Checking for an update…", majInstalle: v => `Installing version ${v}…`,
+    majAJour: v => `Up to date: ${v} is the latest version online.`, majHorsLigne: "No answer from the site. Check your Internet connection, then try again.",
+    majPasPrete: v => `Version ${v} is not fully online yet. Try again in a few minutes.`, majLong: v => `Version ${v} is still downloading: it will install by itself.`,
     telechargement: "Downloading the job…", pasInternet: "No Internet: the complete job downloads once, then it stays on the phone.", lienBrise: "This job is not (or no longer) online.",
     raBouton: "On site", raReposer: "Place again", raAligner: "Align", raMurs: "Slabs and walls", raNiveau: "Level", raFin: "Exit",
     raPas: "Augmented reality is not available on this phone. It needs an Android phone with an up-to-date Chrome.",
@@ -198,19 +204,23 @@ let majPrete = "", majOccupe = 0, majDoigt = 0;           // (la version arrivé
 function majAppliquer(){
   clearTimeout(majAppliquer.h);
   if (!majPrete || $("ecranJobs").hidden || RA.session || majOccupe) return;
-  const calme = 1500 - (Date.now() - majDoigt);
+  const calme = majVoulue ? 0 : 1500 - (Date.now() - majDoigt);   // (v1.0.79 : demandée par le bouton des Réglages, elle n'attend pas que personne n'y touche)
   if (calme > 0){ majAppliquer.h = setTimeout(majAppliquer, calme + 100); return; }
   const cle = VERSION_APP + ">" + majPrete; majPrete = "";
   try {
-    if (sessionStorage.getItem("smj3d.maj") === cle) return;   // (déjà rechargé pour cette version-là sans que rien ne change : on n'insiste pas)
+    if (!majVoulue && sessionStorage.getItem("smj3d.maj") === cle) return;   // (déjà rechargé pour cette version-là sans que rien ne change : on n'insiste pas - sauf si on le demande)
     sessionStorage.setItem("smj3d.maj", cle);
-  } catch (e) { return; }
+  } catch (e) { if (!majVoulue) return; }
   location.reload();
 }
 function majVoir(){                                       // on demande son numéro au service worker qui sert cette page (sa réponse : tout en bas)
   try { const c = navigator.serviceWorker.controller; if (c) c.postMessage({smj3d: "version"}); } catch (e) { /* rien */ }
 }
 function majAnnoncer(){                                   // « Mise à jour faite · 1.0.76 » : une fois, à la première ouverture de la nouvelle version
+  try {                                                   // (v1.0.79) le bouton des Réglages vient de recharger la page pour une version qui n'est pas celle-ci : on le dit
+    const voulue = sessionStorage.getItem("smj3d.majVoulue"); sessionStorage.removeItem("smj3d.majVoulue");
+    if (voulue && majAvant(VERSION_APP, voulue)) return toast(t("majPasPrete")(voulue), 7000);
+  } catch (e) { /* rien */ }
   try {
     if (reglage("version", "") === VERSION_APP) return;
     garder("version", VERSION_APP);
@@ -218,10 +228,97 @@ function majAnnoncer(){                                   // « Mise à jour fai
     if (navigator.serviceWorker && navigator.serviceWorker.controller && $("toast").hidden) toast(t("majFaite") + " " + VERSION_APP, 5000);
   } catch (e) { /* (page d'un lien 3D, navigateur sans service worker : rien à annoncer) */ }
 }
+/* LE BOUTON « METTRE À JOUR L'APPLICATION » (Réglages, v1.0.79). Jean-Julien 2026-12-25, devant « Version 1.0.77 » dans les
+   Réglages de son téléphone : « Rajoute un bouton pour mettre à jour l'application ». La mise à jour arrive déjà toute seule
+   (ci-dessus) ; le bouton la fait TOUT DE SUITE et DIT CE QU'IL A TROUVÉ :
+   - il redemande au site son numéro (sw.js, frais - jamais la mémoire du navigateur) ;
+   - rien de plus récent : « À jour : la 1.0.77 est la dernière version en ligne » (ce jour-là c'était le cas : la 1.0.78 était
+     sur son PC, pas encore en ligne - c'est SMJ qui met une version en ligne, à « Aperçu des plans ») ;
+   - plus récent : la nouvelle version s'installe PAR LE MÊME CHEMIN que toute seule (sw.js : en entier, vérifiée, sinon rien),
+     puis la page se recharge par `majAppliquer`, de l'accueil, sans attendre que personne n'y touche (`majVoulue`) ;
+   - pas de réponse du site, ou version pas encore complète en ligne : il le dit, et rien ne change ; et si la page rechargée
+     n'est toujours pas la version demandée (navigateur sans service worker, qui garde ses fichiers 10 minutes), `majAnnoncer` le dit.
+   Rien d'autre n'est effacé : les jobs et les réglages restent dans le téléphone (plus besoin d'« effacer les données du site »). */
+let majVoulue = false, majEnCours = false;                // (la personne a demandé la mise à jour · le bouton travaille)
+const majAvant = (a, b) => {                              // la version a est-elle plus vieille que b ? (la même règle que `avant` dans sw.js)
+  const A = a.split(".").map(Number), B = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++){ const x = A[i] || 0, y = B[i] || 0; if (x !== y) return x < y; }
+  return false;
+};
+async function majEnLigne(){                              // le numéro de la version qui est EN LIGNE (sw.js redemandé frais) ; null : le site ne répond pas
+  if (navigator.onLine === false) return null;
+  const c = new AbortController(), h = setTimeout(() => c.abort(), 12000);
+  try {
+    const r = await fetch("sw.js?maj=" + Date.now(), {cache: "no-store", signal: c.signal});
+    const m = r.ok ? /const CACHE = "smj3d-v(\d+\.\d+\.\d+)";/.exec(await r.text()) : null;
+    return m ? m[1] : null;
+  } catch (e) { return null; } finally { clearTimeout(h); }
+}
+function majArrivee(reg, ms){                             // la version en train de s'installer : "ok" (en service), "non" (refusée par sw.js : pas complète en ligne), "long", "rien" (aucune)
+  return new Promise(fin => {
+    const w = reg.installing || reg.waiting; if (!w) return fin("rien");
+    let h = 0;
+    const voir = () => {
+      if (w.state !== "activated" && w.state !== "redundant") return;
+      clearTimeout(h); w.removeEventListener("statechange", voir); fin(w.state === "activated" ? "ok" : "non");
+    };
+    h = setTimeout(() => { w.removeEventListener("statechange", voir); fin("long"); }, ms);
+    w.addEventListener("statechange", voir); voir();
+  });
+}
+function majServie(reg){                                  // le numéro que sert le service worker en place (null : pas de réponse) - `majVoir`, mais avec la réponse
+  return new Promise(fin => {
+    const w = reg.active; if (!w) return fin(null);
+    let h = 0;
+    const lire = e => {
+      const v = e.data && e.data.smj3d; if (typeof v !== "string" || !/^\d+\.\d+\.\d+$/.test(v)) return;
+      clearTimeout(h); navigator.serviceWorker.removeEventListener("message", lire); fin(v);
+    };
+    h = setTimeout(() => { navigator.serviceWorker.removeEventListener("message", lire); fin(null); }, 3000);
+    navigator.serviceWorker.addEventListener("message", lire);
+    try { w.postMessage({smj3d: "version"}); } catch (e) { /* rien */ }
+  });
+}
+function majMontrer(etat, v){                             // le bouton et la ligne dessous : "" (au repos), "cherche", "installe", "aJour", "horsLigne", "pasPrete", "long"
+  const travail = etat === "cherche" || etat === "installe", b = $("bMaj"), e = $("majEtat");
+  if (!b || !e) return;                                   // (une page plus vieille que ce code, le temps d'une publication : rien à montrer)
+  b.disabled = travail; b.classList.toggle("cherche", travail);
+  $("majTitre").textContent = etat === "cherche" ? t("majCherche") : etat === "installe" ? t("majInstalle")(v) : t("majBouton");
+  const m = etat === "aJour" ? t("majAJour")(VERSION_APP) : etat === "horsLigne" ? t("majHorsLigne") : etat === "pasPrete" ? t("majPasPrete")(v) : etat === "long" ? t("majLong")(v) : "";
+  e.hidden = true; e.className = "majEtat" + (etat === "aJour" ? " ok" : ""); $("majEtatT").textContent = m; e.hidden = !m;
+}
+async function majChercher(){
+  if (majEnCours) return;
+  majEnCours = true; majMontrer("cherche");
+  let t0 = Date.now(), etat = "horsLigne", v = null;
+  const lisible = () => new Promise(f => setTimeout(f, Math.max(0, 600 - (Date.now() - t0))));   // (chaque message se lit au moins une demi-seconde : pas d'éclair)
+  try {
+    v = await majEnLigne();
+    if (v && !majAvant(VERSION_APP, v)) etat = "aJour";   // rien de plus récent en ligne
+    else if (v){
+      etat = "pasPrete"; await lisible(); majMontrer("installe", v); t0 = Date.now();
+      const reg = navigator.serviceWorker ? await navigator.serviceWorker.getRegistration() : null;
+      if (!reg) etat = "recharge";                        // (navigateur sans service worker : la page vient du site à chaque ouverture)
+      else {
+        await reg.update();                               // le même chemin que toute seule : sw.js installe la version en entier et vérifiée, ou rien
+        const r = await majArrivee(reg, 90000);
+        if (r === "ok" || (r === "rien" && await majServie(reg) === v)) etat = "recharge";      // (« rien » : elle était déjà arrivée toute seule, la page ne s'était pas encore rechargée)
+        else if (r === "long") etat = "long";
+      }
+    }
+  } catch (e) { if (navigator.onLine === false) etat = "horsLigne"; }
+  await lisible(); majEnCours = false;
+  if (etat !== "recharge") return majMontrer(etat, v);
+  majPrete = v;                                           // la nouvelle version est en service : la page se recharge, de l'accueil, comme toute seule
+  try { sessionStorage.setItem("smj3d.majVoulue", v); } catch (e) { /* rien */ }      // (au retour, `majAnnoncer` vérifie que c'est bien elle)
+  if (!$("ecranReglages").hidden){ majVoulue = true; history.back(); setTimeout(majAppliquer, 600); }
+  else { majVoulue = !$("ecranJobs").hidden; majAppliquer(); }          // (parti ouvrir une job entre-temps : ce sera au retour à l'accueil)
+}
 function montrer(id, histo){
   ECRANS.forEach(e => { $(e).hidden = e !== id; });
   if (id !== "ecranScan") arreterScan();
   if (id === "ecranJobs"){ afficherJobs(); majAppliquer(); }
+  if (id === "ecranReglages" && !majEnCours) majMontrer("");    // (on rouvre les Réglages : le bouton au repos, sans le résultat de la dernière fois)
   if (id === "ecranVue") { taille(); dessiner(); }
   if (histo && id !== "ecranJobs") history.pushState({e: id}, "");
 }
@@ -2821,6 +2918,10 @@ $("bFinScan").onclick = () => history.back();
 $("bRetour").onclick = () => history.back();
 $("bRetourR").onclick = () => history.back();
 $("bReglages").onclick = () => montrer("ecranReglages", true);
+if ($("bMaj")){                                           // (v1.0.79) le bouton « Mettre à jour l'application »
+  $("bMaj").onclick = majChercher;
+  if (!/^https?:$/.test(location.protocol)) $("bMaj").hidden = true;    // (page ouverte d'un fichier : il n'y a pas de site à qui demander une version)
+}
 $("bLangue").onclick = () => { LANGUE = LANGUE === "fr" ? "en" : "fr"; garder("langue", LANGUE); traduire(); afficherJobs(); };
 $("sAuto").value = reglage("auto", "0"); $("sAuto").onchange = e => { garder("auto", e.target.value); menage(); };
 $("sUnites").value = reglage("unites", "imp"); $("sUnites").onchange = e => garder("unites", e.target.value);
@@ -3675,7 +3776,7 @@ void main(){
      que la pièce repère est dans l'image, le placement est corrigé tout seul, et il s'affine à chaque nouvel endroit d'où on
      la regarde (la profondeur se trouve en faisant le tour). Rien à coller sur l'acier, rien d'envoyé : l'image de la caméra
      ne quitte pas le téléphone. Si le téléphone ne donne pas l'image de la caméra, ou si on préfère : « Avec des points ». */
-  const AUTO = RA.AUTO = {cote: 960, loin: 32, tousCherche: 3, tousPlace: 6, bon: 3, seuil: 5, dedans: 1.5, part: 0.5, autres: 1e-6, compte: 1 / 16, echelle: 0.008, tour: 0.006, vallee: true, valleeDirs: 3, valleePas: 0.05, retenu: 6, accord: 0.15, desaccord: 1.5, ferme: 0.01, partAutres: 0.25, segSeuil: 26, segLong: 14, segTrou: 24, coinTrou: 40, maxCand: 3, partBord: 0.7, pisteRate: 8, base: 0.06, residu: 0.006, sigMax: 0.035, fixe: 0.02, exJum: true, ligne: true};
+  const AUTO = RA.AUTO = {cote: 960, loin: 32, tousCherche: 3, tousPlace: 6, bon: 3, seuil: 5, dedans: 1.5, part: 0.5, autres: 1e-6, compte: 1 / 16, echelle: 0.008, tour: 0.006, vallee: true, valleeDirs: 3, valleePas: 0.05, retenu: 6, accord: 0.15, desaccord: 1.5, ferme: 0.01, partAutres: 0.25, segSeuil: 26, segLong: 14, segTrou: 24, coinTrou: 40, maxCand: 3, partBord: 0.7, pisteRate: 8, base: 0.06, residu: 0.006, sigMax: 0.035, fixe: 0.02, exJum: true, ligne: true, viteCherche: 0.30, viteSuivi: 2.5, partSuivi: 0.35, derivePart: 0.025};
   let fboA = null, pxA = null;
   function autoFbo(w, h){                                  // un tampon à la taille de la zone (refait si l'écran tourne)
     if (fboA && fboA.w === w && fboA.h === h) return fboA;
@@ -3817,7 +3918,7 @@ void main(){
       v.auto.sym = autoSymetries(v);
       v.lotRepF = lot({p: A.faces.p, n: A.faces.n}, [1, 1, 1], 0.10);
     }
-    Object.assign(v.auto, {etat: "cherche", n: 0, stab: 0, cand: null, su: null, vues: [], glisseur: 0, confirme: false, verrou: false, hyp: null, nbCoins: 0, attendBase: false, attendVue: false, tr: [], orph: [], refus: [], lect: 0, vite: 0, calme: true, variante: false, PV0: null, sens: null, sensE: 0, sensOk: false, rate: 0, vu: 0, dernier: 0, ms: 0, debut: performance.now(), sain: true, bilan: null, angle: 0, angleAcquis: 0, conflit: 0, des: 0});
+    Object.assign(v.auto, {etat: "cherche", n: 0, stab: 0, cand: null, su: null, vues: [], glisseur: 0, confirme: false, verrou: false, hyp: null, nbCoins: 0, attendBase: false, attendVue: false, tr: [], orph: [], refus: [], lect: 0, vite: 0, calme: true, variante: false, PV0: null, sens: null, sensE: 0, sensOk: false, rate: 0, vu: 0, dernier: 0, ms: 0, debut: performance.now(), sain: true, bilan: null, angle: 0, angleAcquis: 0, conflit: 0, des: 0, sv: null});
     // (v1.0.77) le placement automatique se fait sur les COINS de la pièce repère : il lui en faut 3 qui la tiennent bien (une barre ronde n'en a pas ;
     // ceux d'un limon sont serrés dans sa largeur). Sinon : avec les points, et on le dit.
     if (!autoTientParCoins(v)){ v.mode = "points"; v.sansCam = true; verifDevant(); v.info = t("vAutoSansCoins"); v.infoFin = performance.now() + 9000; majUI(); return; }
@@ -4442,7 +4543,9 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
      fausser en profondeur tant qu'on n'a regardé que d'un endroit ; un tiers de degré de rotation qu'on ne garantit pas (compté
      au coin de l'assemblage le plus loin du bout visé : sur un assemblage de 3 m, c'est 2 cm à l'autre bout ; et bien plus tant
      que les endroits d'où on a regardé sont proches l'un de l'autre - essayé : 97 mm d'écart après un seul pas de côté) ; et 2 mm pour le
-     suivi du téléphone. Elle doit rester AU-DESSUS de l'écart réel : mieux vaut annoncer 25 mm et être à 5 que l'inverse. */
+     suivi du téléphone. Elle doit rester AU-DESSUS de l'écart réel : mieux vaut annoncer 25 mm et être à 5 que l'inverse.
+     (v1.0.78) Le suivi du téléphone ne vaut pas 2 mm quand on marche : sa vidéo du 2026-12-24 22:35 montrait « ± 10 mm » pendant que le contour était
+     à 25 mm du vrai bord. Tant qu'aucune lecture n'a tenu le dessin, ce que le téléphone a marché compte : 2,5 % du chemin (25 mm par mètre). */
   function autoPrecision(v){
     const a = v.auto, inv = a.su && inverse6(a.su); if (!inv) return v.prec === null ? 99 : v.prec;
     let pire = 0;
@@ -4457,7 +4560,8 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
     let bras = 0; for (const b of v.boite){ const q = mdl(v, b); bras = Math.max(bras, Math.hypot(q[0] - v.gab.acc[0], q[1] - v.gab.acc[1], q[2] - v.gab.acc[2])); }
     const tour = AUTO.tour * Math.max(1, 0.8 / Math.max(angle, 0.05)) * bras;      // (2 endroits à 10° l'un de l'autre : 5 fois plus ; à 45° et plus : le tiers de degré)
     a.angle = angle; v.unEndroit = angle < DEUX;
-    return Math.sqrt(Math.max(0, pire) + optique * optique + tour * tour + 4e-6) * 1000;
+    const suivi = 0.002 + AUTO.derivePart * (a.sv ? a.sv.chemin : 0);      // (v1.0.78) le suivi du téléphone : 2 mm, plus 2,5 % du chemin fait depuis la dernière lecture qui a tenu le dessin (mesuré sur sa vidéo : 1 à 3 cm par mètre)
+    return Math.sqrt(Math.max(0, pire) + optique * optique + tour * tour + suivi * suivi) * 1000;
   }
   /* LA CADENCE : une lecture toutes les 3 images en cherchant, toutes les 6 une fois placé - moins souvent si le téléphone met
      longtemps à lire l'image (au plus le quart du temps y passe : l'image de la caméra ne doit pas saccader). Sauf quand ça
@@ -4467,17 +4571,39 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
      lui-même : en tournant autour d'elle sans la quitter des yeux, elle reste nette, et on continue à la lire (avant, on comptait
      la rotation du téléphone : faire le tour de la pièce arrêtait les lectures). Ses coins, là où on la croit, vus par l'image
      d'avant puis par celle-ci. */
+  /* (v1.0.78) … MESURÉE SUR CE QU'ON VOIT. Jusqu'à la 1.0.77, on prenait le coin de la pièce repère qui défilait le plus vite - même un coin HORS de
+     l'écran. Vu de près (un coin de la table à l'écran, les 3 autres à côté ou presque derrière soi), ces coins-là « défilent » à toute allure pour un
+     rien : sur sa vidéo du 2026-12-24 22:35, rejouée image par image, la pièce passait pour trop rapide 78 % du temps, et l'image n'était lue que 1,2
+     fois par seconde (des trous de 3 et 4 secondes) pendant qu'il tournait autour de sa table. On prend maintenant 27 points de la boîte de la pièce
+     (coins, milieux, centre) et on ne compte que ceux qui sont à l'écran ; aucun à l'écran : un point à 1,5 m droit devant (la caméra qui tourne).
+     UNE FOIS POSÉ SEULEMENT. EN CHERCHANT, on garde la mesure d'avant (le coin le plus rapide, même hors de l'écran, et le seuil de 0,30 rad/s) : elle
+     ne lit que les images vraiment posées, donc nettes, et c'est ce qu'il faut pour trouver des coins. Essayé avec la nouvelle mesure sur SA recherche
+     (les 10 premières secondes de sa vidéo, rejouées de 4 départs) : posé en 8,7 et 9,2 s avec l'ancienne ; en 10 à 11,5 s, ou pas du tout en 13 s, avec
+     la nouvelle (elle laisse passer des images floues : les coins s'y lisent mal, les pistes se perdent). */
   function autoDefile(v, a, tm){
     const PV = S.vue.PV, P0 = a.PV0, P = S.vue.P, dt = Math.max(0.008, (tm - (a.tPV || tm)) / 1000); a.PV0 = PV.slice(); a.tPV = tm;
     if (!P0 || !v.R || !v.T) return 0;
-    let m = 0;
-    for (const c of a.coinsM){
-      const X = rot3(v.R, c); X[0] += v.T[0]; X[1] += v.T[1]; X[2] += v.T[2];
-      const w0 = P0[3] * X[0] + P0[7] * X[1] + P0[11] * X[2] + P0[15], w1 = PV[3] * X[0] + PV[7] * X[1] + PV[11] * X[2] + PV[15]; if (w0 < 0.05 || w1 < 0.05) continue;
-      const dx = ((PV[0] * X[0] + PV[4] * X[1] + PV[8] * X[2] + PV[12]) / w1 - (P0[0] * X[0] + P0[4] * X[1] + P0[8] * X[2] + P0[12]) / w0) / P[0];
-      const dy = ((PV[1] * X[0] + PV[5] * X[1] + PV[9] * X[2] + PV[13]) / w1 - (P0[1] * X[0] + P0[5] * X[1] + P0[9] * X[2] + P0[13]) / w0) / P[5];
-      const d = Math.hypot(dx, dy); if (d > m) m = d;
+    if (a.etat === "cherche"){
+      let m = 0;
+      for (const c of a.coinsM){
+        const X = rot3(v.R, c); X[0] += v.T[0]; X[1] += v.T[1]; X[2] += v.T[2];
+        const w0 = P0[3] * X[0] + P0[7] * X[1] + P0[11] * X[2] + P0[15], w1 = PV[3] * X[0] + PV[7] * X[1] + PV[11] * X[2] + PV[15]; if (w0 < 0.05 || w1 < 0.05) continue;
+        const dx = ((PV[0] * X[0] + PV[4] * X[1] + PV[8] * X[2] + PV[12]) / w1 - (P0[0] * X[0] + P0[4] * X[1] + P0[8] * X[2] + P0[12]) / w0) / P[0];
+        const dy = ((PV[1] * X[0] + PV[5] * X[1] + PV[9] * X[2] + PV[13]) / w1 - (P0[1] * X[0] + P0[5] * X[1] + P0[9] * X[2] + P0[13]) / w0) / P[5];
+        const d = Math.hypot(dx, dy); if (d > m) m = d;
+      }
+      return m / dt;
     }
+    if (!a.grille){ const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (const q of a.boiteM) for (let i = 0; i < 3; i++){ if (q[i] < mn[i]) mn[i] = q[i]; if (q[i] > mx[i]) mx[i] = q[i]; }
+      a.grille = []; for (let i = 0; i < 27; i++) a.grille.push([0, 1, 2].map(k => mn[k] + (mx[k] - mn[k]) * (Math.floor(i / Math.pow(3, k)) % 3) / 2)); }
+    const vit = X => {
+      const w0 = P0[3] * X[0] + P0[7] * X[1] + P0[11] * X[2] + P0[15], w1 = PV[3] * X[0] + PV[7] * X[1] + PV[11] * X[2] + PV[15]; if (w0 < 0.15 || w1 < 0.15) return -1;
+      const x1 = (PV[0] * X[0] + PV[4] * X[1] + PV[8] * X[2] + PV[12]) / w1, y1 = (PV[1] * X[0] + PV[5] * X[1] + PV[9] * X[2] + PV[13]) / w1; if (Math.abs(x1) > 1 || Math.abs(y1) > 1) return -1;
+      return Math.hypot((x1 - (P0[0] * X[0] + P0[4] * X[1] + P0[8] * X[2] + P0[12]) / w0) / P[0], (y1 - (P0[1] * X[0] + P0[5] * X[1] + P0[9] * X[2] + P0[13]) / w0) / P[5]);
+    };
+    let m = -1;
+    for (const c of a.grille){ const X = rot3(v.R, c); X[0] += v.T[0]; X[1] += v.T[1]; X[2] += v.T[2]; const d = vit(X); if (d > m) m = d; }
+    if (m < 0){ const o = S.vue.oeil, f = S.vue.avant; m = Math.max(0, vit([o[0] + f[0] * 1.5, o[1] + f[1] * 1.5, o[2] + f[2] * 1.5])); }
     return m / dt;
   }
   /* ================================================================ (v1.0.77) ON BALAIE LA PIÈCE REPÈRE : PLUS DE CONTOUR À REMPLIR, 3 COINS
@@ -5093,6 +5219,16 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
     v.lis = null; v.Md = null; v.prec = autoPrecision(v); v.depuis = tm; S.veutAncre = true; vibrer(14); majUI();
     return true;
   }
+  /* (v1.0.78) LA RECHERCHE N'A PAS CHANGÉ - et il ne faut pas l'assouplir. Essayé le 2026-12-24 sur SA vraie recherche (les 10 premières secondes de sa vidéo
+     de 22 h 35, la table suivie par son bois, rejouées de 4 départs) : la 1.0.77 pose en 7,9 à 9,2 s à chaque fois - c'est la VUE D'ENSEMBLE (il recule à 8,5 s)
+     qui décide du moment, pas la vitesse de lecture. Chaque assouplissement a fait pire :
+     - lire les images qui défilent jusqu'à 1,2 rad/s, ou mesurer la vitesse sur ce qu'on voit seulement : posé en 10 à 12 s, ou pas du tout en 13 s (les
+       images floues se lisent mal, les pistes se perdent) ;
+     - aligner LARGE (± 48 pixels) les poses essayées et les pistes, ouvrir une piste ou noter un coin dès que 35 % des points tombent sur un bord : jamais
+       posé en 13 s sur ses images, et dans la cuisine d'essai 1 placement de travers (159 mm) sur 35 - chercher large trouve toujours quelque chose ;
+     - garder 2,5 s une piste qui ne colle plus : avec un téléphone qui glisse de 2 %, la piste de 3 coins ne colle plus quand la vue d'ensemble arrive (ses
+       rayons ont vieilli) ; la garder retarde seulement celle qui la remplace (pas posé en 13 s, contre 11,5 s).
+     Ce qui a changé en 1.0.78, c'est le suivi une fois posé (plus bas, « PLACÉ »). */
   /* UNE LECTURE EN CHERCHANT.
      Pas de piste : les coins en L de l'image, leurs rayons, les coins trouvés (vus de 3 endroits) ; puis les poses que 2 coins trouvés
      permettent, la mieux ajustée d'abord (3 au plus par lecture) : alignée sur l'image, contrôlée - la première qui passe avec un coin
@@ -5154,6 +5290,7 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
     }
     return out;
   };
+  RA.int = {autoDebut, autoAligner, autoCaler, autoControle, autoInfo, autoVue, autoPrecision, verifMat, majUI, autoZone, autoLire, autoBilan, autoSaut, autoBouge, autoEtapes, autoSegments, autoCoinsL, autoCoinsModele, autoProj, autoZoneTout};      // (essais : rejouer une vraie vidéo dans le faux téléphone - rejouer.py, colle78.py, serie78.py)
   RA.autoVoir = () => {                                   // (essais : ce que la recherche voit dans l'image de maintenant)
     const v = S.verif, z = autoZoneTout(); if (!v || !v.auto || !S.camTex) return null;
     autoLire(v, z, v.R, v.T, {x: 0, y: 0, width: S.vpL, height: S.vpH});
@@ -5177,14 +5314,48 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
       }
       a.sansCam = 0;
       if (a.n % autoCadence(a, AUTO.tousCherche)) return;
-      if (app > 0.30){ if (++a.vite === 4) majUI(); return; }      // (ça défile trop vite pour lire l'image ; au bout d'une demi-seconde, on le dit : « Moins vite »)
+      if (app > AUTO.viteCherche){ if (++a.vite === 4) majUI(); return; }      // (ça défile trop vite pour lire l'image ; au bout d'une demi-seconde, on le dit : « Moins vite »)
       if (a.vite >= 4){ a.vite = 0; majUI(); } else a.vite = 0;
       const t0 = performance.now(); autoChercher(v, vp, tm);
       a.ms = performance.now() - t0; a.msMoy = a.msMoy ? a.msMoy * 0.7 + a.ms * 0.3 : a.ms;
       return;
     }
-    // PLACÉ : tant que la pièce repère est dans l'image, le placement est tenu sur ce qu'on voit
-    if (!S.camTex || a.n % autoCadence(a, AUTO.tousPlace) || pts.size || app > 0.35) return;
+    /* PLACÉ : tant que la pièce repère est dans l'image, le placement est tenu sur ce qu'on voit.
+       (v1.0.78) LE DESSIN RESTE COLLÉ SUR LA VRAIE PIÈCE, DE LOIN COMME DE PRÈS.
+       Jean-Julien 2026-12-24 22:35 (vidéo de son essai de la 1.0.77 sur sa table de cuisine) : « Analyse et corrige et améliore ».
+       CE QUE SA VIDÉO MONTRAIT, mesuré image par image (le bord du dessus DESSINÉ contre le VRAI bord de la table, 27 s verrouillé) : le contour à plus de
+       12 mm du vrai bord le tiers du temps, jusqu'à 35 mm - 2 à 3 cm vu de près, et il « revient » en reculant - pendant que la pastille annonce ± 10 mm.
+       Rejouée dans le faux téléphone (ses vraies images à la place de la caméra, le suivi de SON téléphone), la 1.0.77 fait pareil, et on voit pourquoi :
+       - L'IMAGE N'ÉTAIT PRESQUE PAS LUE : on ne lisait que si la pièce défilait à moins de 0,35 rad/s, mesuré sur son coin le plus rapide, même hors de
+         l'écran (voir autoDefile) - trop rapide 78 % du temps : 32 lectures en 27 s, des trous de 3 à 4 s ;
+       - SUR UNE VRAIE PIÈCE, UNE LECTURE JUSTE ÉTAIT REFUSÉE : il fallait la moitié des points de la pièce repère sur un bord de l'image (« colle ») ; le
+         dessous du plateau ne se voit pas, une chaise cache un bout : 4 lectures justes sur 5 refusées.
+       Or ce sont les lectures qui tiennent le dessin : entre deux, le repère du téléphone glisse (1 à 3 cm par mètre marché), et le dessin POSÉ n'est juste
+       que d'où on l'a posé (sur ses images : 3 à 5 cm d'écart en hauteur à un bout, invisible de là) - les lectures suivantes le corrigent, si elles se font.
+       LA RÈGLE - 2 changements, tout le reste du suivi est celui de la 1.0.77 :
+       - ON LIT EN MARCHANT : 5 lectures par seconde tant que ce qu'on VOIT de la pièce défile à moins de 2,5 rad/s (AUTO.viteSuivi, autoDefile) ;
+       - UNE LECTURE « TIENT » LE DESSIN dès que 35 % des points de la pièce repère qu'on devrait voir tombent sur un bord (AUTO.partSuivi ; 20 points au
+         moins, sur 2 arêtes, à 1 pixel près). La reprise LARGE, après 4 lectures manquées, n'a pas changé : il faut que la lecture colle (la moitié des
+         points) et déplace le dessin de moins de 6 cm, ou qu'elle tienne la pose à elle seule.
+       Et la précision affichée compte ce que le téléphone a marché depuis la dernière lecture qui a tenu le dessin (autoPrecision, a.sv.chemin).
+       MESURÉ : sa vidéo verrouillée rejouée - l'écart au vrai bord passe de 8 à 2 mm en médiane ; à 5 mm ou moins : de 31 % à 75 % des mesures ; à plus de
+       12 mm : de 34 % à 10 % (il reste 2 passages d'une à deux secondes à 2 cm, pastille grisée) ; le défaut de pose se corrige en 1 à 2 secondes (3 à 5 cm
+       -> 1 cm) ; dans la
+       cuisine d'essai, le tour de près avec un téléphone qui glisse de 2 % (6 essais) : 3,5 à 6,3 mm d'écart à l'écran en médiane, 5 % des images à plus
+       de 12 mm, 28 mm au pire, jamais décroché (la 1.0.77, 3 essais : 4 à 6,7 mm, 9 % des images à plus de 12 mm, 50 mm au pire).
+       ESSAYÉ ET REJETÉ, pour ne pas le refaire :
+       - chercher LARGE (± 48 pixels) à chaque lecture : parfait sur ses images verrouillées (2 mm), mais dans la cuisine d'essai (dessous du plateau visible,
+         tablier en retrait : des bords jumeaux) avec un téléphone qui glisse, 15 mm d'écart en médiane et jusqu'à 5 cm ; et sur ses images juste après avoir
+         posé, 2 lectures larges d'accord ont emmené le dessin à 16 cm, sur une chaise. Chercher large trouve toujours quelque chose ;
+       - relâcher ce qu'on sait de la pose de ce que le téléphone a pu glisser (4 mm, plus 4 % du chemin marché), tenir le basculement raide, plafonner les
+         lectures larges : 2 mm aussi sur ses images, mais dans la cuisine d'essai le dessin décroche 1 fois sur 3 (27 mm en médiane, 63 % des images à plus
+         de 12 mm) - le long d'un bord droit vu de près, rien dans l'image ne dit où est le dessin LE LONG du bord : l'acquis relâché le laisse glisser, et
+         au coin l'écart (6 à 7 cm) n'est plus rattrapé. L'acquis de la 1.0.77, non relâché, tient ;
+       - tenir le basculement raide tout le temps : le défaut de pose (3 à 5 cm) ne se corrige plus. */
+    const sv = a.sv || (a.sv = {chemin: 0, oeil: null, aff: 0});
+    { const oe = S.vue.oeil; if (sv.oeil) sv.chemin += Math.hypot(oe[0] - sv.oeil[0], oe[1] - sv.oeil[1], oe[2] - sv.oeil[2]); sv.oeil = oe.slice(); }
+    if (a.n % 15 === 0 && sv.chemin - sv.aff > 0.04 && v.prec !== null){ sv.aff = sv.chemin; const pr = autoPrecision(v); if (Math.abs(pr - v.prec) > 0.5){ v.prec = pr; verifUI(); } }
+    if (!S.camTex || a.n % autoCadence(a, AUTO.tousPlace) || pts.size || app > AUTO.viteSuivi) return;
     const t0 = performance.now(), perdu = a.rate >= 4;
     // ce qu'on sait déjà retient la pose : au plus comme 6 vues contre celle-ci. Moins (essayé : 3), une seule image prise de biais -
     // la pièce repère vue presque par le bout - emmène tout l'assemblage : 2 mm d'écart devenaient 24 puis 42 mm en 2 lectures ;
@@ -5199,7 +5370,9 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
     if (!r || r.nvu < 20) return;                          // (la pièce repère n'est pas dans l'image : le suivi du téléphone tient le placement)
     // repris après un glissement : si ce qu'on voit tient la pose à lui seul (bon), ou si elle a peu bougé (6 cm : ce que l'image ne dit
     // pas est resté à peu près juste). Sinon on attend.
-    const ok = perdu ? (r.bon || (r.colle && autoBouge(v, v.R, v.T, r.R, r.T) < 0.06)) : r.colle;
+    const tient = r.nin >= 20 && r.nin >= AUTO.partSuivi * r.nvu && r.rms <= 1.15 && r.nar >= 2;
+    const ok = perdu ? (r.bon || (r.colle && autoBouge(v, v.R, v.T, r.R, r.T) < 0.06)) : tient;
+    if (RA.essai) a.suivi78 = [ok ? (perdu ? "repris" : "tenu") : "ne tient pas", Math.round(autoBouge(v, v.R, v.T, r.R, r.T) * 1000)];
     /* (v1.0.76) ON NE REPART PLUS AU CONTOUR BLANC POUR 4 LECTURES MANQUÉES. Jean-Julien 2026-12-24 (vidéo) : accroché sur sa table, le
        dessin est reparti chercher à 7 s et à 64 s, pendant qu'il bougeait. Accroché ou verrouillé, on fait pareil : d'abord reprendre
        plus large (à la 4e), griser la précision, le dire (à la 8e). Le contour blanc ne revient qu'après 16 lectures de suite qui ne
@@ -5214,6 +5387,7 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
       }
       return;
     }
+    sv.chemin = 0; sv.aff = 0;
     v.R = r.R; v.T = r.T; verifMat(v); verifGlisser(v, Rl, Tl);
     const c = autoVue(r);
     if (perdu){ const H = autoInfo(r); a.su = acquis.map((x, i) => x + H[i]); a.angleAcquis = Math.max(a.angleAcquis || 0, a.angle || 0); a.vues = [c]; a.glisse = (a.glisse || 0) + 1; }
@@ -5520,7 +5694,8 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
     }
     if (sansPoints) return;
     if (v.mode === "auto"){                               // (pas de points orange : c'est l'image qui place) ; (v1.0.77) en cherchant, les coins trouvés sont des ronds verts
-      const hy = !place && a && a.hyp, I = hy && hy.vus ? hy.vus : [], Rr = hy && hy.reste ? hy.reste : [], montres = []; mire.hidden = true;
+      // (v1.0.78) une piste ne montre ses ronds qu'après 3 dixièmes de seconde : celle qui est abandonnée tout de suite ne fait plus clignoter un rond vert
+      const hy = !place && a && a.hyp && performance.now() - (a.hyp.ne || 0) >= 300 ? a.hyp : null, I = hy && hy.vus ? hy.vus : [], Rr = hy && hy.reste ? hy.reste : [], montres = []; mire.hidden = true;
       v.pts.forEach((e, k) => {                           // d'abord les coins trouvés (verts), puis ceux qui restent à montrer (des ronds blancs, là où la piste les met)
         const q = k < I.length ? I[k] : k - I.length < Rr.length ? Rr[k - I.length] : null, s = q ? ecran(monde(v, q)) : null, cl = k < I.length ? "raPt trouve" : "raPt reste";
         if (!s || montres.some(m => Math.hypot(m[0] - s[0], m[1] - s[1]) < (k < I.length ? 12 : 26))){ e.hidden = true; return; }      // (2 coins l'un sur l'autre à l'écran - le dessus et le dessous d'un plat : un seul rond)

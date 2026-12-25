@@ -1,5 +1,5 @@
 /* SMJ 3D : l'application fonctionne sans Internet (tout est gardé sur le téléphone). */
-const CACHE = "smj3d-v1.0.77";
+const CACHE = "smj3d-v1.0.79";
 const VERSION = CACHE.slice(7);                           // (le même numéro que dans app.js, index.html et style.css : l'installation le vérifie)
 const FICHIERS = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest", "confidentialite.html",
   "pdfjs/pdf.min.js", "pdfjs/pdf.worker.min.js", "icones/icone-192.png", "icones/icone-512.png", "icones/masquable-192.png", "icones/masquable-512.png"];

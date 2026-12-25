@@ -345,4 +345,20 @@ select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var
 .raPied{transition:bottom .35s ease}
 .raPied.debut{bottom:calc(132px + env(safe-area-inset-bottom,0px))}
 @media (prefers-reduced-motion:reduce){.raPied{transition:none}}
-/* SMJ 3D 1.0.77 */
+/* LA MISE À JOUR (Réglages, v1.0.79) : le numéro de la version, le bouton « Mettre à jour l'application », et dessous ce qu'il a trouvé */
+.maj{margin-top:26px;padding-top:20px;border-top:1px solid var(--line);max-width:520px}
+.maj #version{font-size:14px;color:var(--fg);margin:0 0 8px;max-width:none}
+#bMaj{text-align:left;transition:background-color .15s,opacity .2s}
+#bMaj:active:not(:disabled){background:#262b34}
+#bMaj:disabled{cursor:default;opacity:.88}
+#bMaj svg{color:var(--accent)}
+#bMaj.cherche svg{animation:majTourne .9s linear infinite}
+@keyframes majTourne{to{transform:rotate(360deg)}}
+.majEtat{display:flex;align-items:flex-start;gap:8px;margin:12px 2px 0;font-size:14px;line-height:1.45;color:#ffc08f;animation:majEntre .25s ease-out}
+.majEtat svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.majEtat .ok,.majEtat.ok .pb{display:none}
+.majEtat.ok{color:#5ED18A}
+.majEtat.ok .ok{display:inline}
+@keyframes majEntre{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#bMaj.cherche svg,.majEtat{animation:none}}
+/* SMJ 3D 1.0.79 */
