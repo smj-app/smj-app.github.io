@@ -1,7 +1,7 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.80";
+const VERSION_APP = "1.0.81";
 
 /* ================================================================ langues */
 const TXT = {
@@ -35,6 +35,7 @@ const TXT = {
     majPasPrete: v => `La version ${v} n'est pas encore complète en ligne. Réessayez dans quelques minutes.`, majLong: v => `La version ${v} se télécharge encore : elle s'installera toute seule.`,
     telechargement: "Téléchargement de la job…", pasInternet: "Pas d'Internet : la job complète se télécharge une seule fois, ensuite elle reste sur le téléphone.", lienBrise: "Cette job n'est pas encore en ligne. Dans SMJ : générer le dossier (ou l'aperçu de la feuille Installation) avec le jeton GitHub entré dans « Entreprise… ».",
     raBouton: "Sur place", raReposer: "Reposer", raAligner: "Aligner", raMurs: "Dalles et murs", raNiveau: "Niveau", raFin: "Quitter",
+    vPasApple: "« Vérifier » ne marche pas sur un iPhone : Safari ne laisse pas l'application suivre la pièce. Prenez un téléphone Android. « Sur place » marche ici.", raPasApple: "Ouvrez l'application dans Safari pour voir la job sur place.",
     raPas: "La réalité augmentée n'est pas disponible sur ce téléphone. Il faut un téléphone Android avec Chrome à jour.",
     raRefus: "La caméra n'a pas été autorisée : la vue sur place ne peut pas s'ouvrir.",
     raCherche: "Bougez lentement le téléphone en visant le plancher.", raPoser: "Visez l'endroit sur le plancher, puis touchez l'écran pour poser.",
@@ -45,22 +46,19 @@ const TXT = {
     raSolBascule: "C'est ça. Basculez encore, le bas reste au sol.", raSolFait: "Sol calibré. Relevez le téléphone.",
     raSolBouge: d => "Sol calibré : la job " + (d < 0 ? "descend" : "monte") + " de " + Math.abs(d) + " cm.",
     vBouton: "Vérifier", vChoisir: "Touchez la pièce repère : celle que vous montrerez sur l'acier.", vPasCoins: "Cette pièce n'a pas de coins nets. Choisissez un plat, un U ou une cornière.",
-    vMontrer: "Glissez un point orange sur le même coin de la vraie pièce.", vGlisser: "Le centre de la mire sur le coin, puis levez le doigt.",
-    vEncore: n => n === 3 ? "Bien. Un 2e point, sur un autre coin." : n > 1 ? `Encore ${n} coins.` : "Encore 1 coin.",
-    vPlace: "Placé. Faites le tour : si ça glisse, remettez un point sur son coin.", vAutreVue: "Montrez un coin à l'autre bout, ou le même coin d'un autre endroit.",
-    vPrecision: "Précision", vContour: "Contour", vTransp: "Transparence", vDefaire: "Défaire", vOk: "Conforme", vKo: "À corriger",
+    
+    
+    vPrecision: "Précision", vContour: "Contour", vTransp: "Transparence", vOk: "Conforme", vKo: "À corriger",
     vConforme: "CONFORME", vACorriger: "À CORRIGER", vEnvoyer: "Envoyer", vFermer: "Fermer",
-    vPas: n => "Faites un grand pas de côté, puis " + (n > 1 ? `montrez ${n} autres coins.` : n ? "montrez 1 autre coin." : "remettez un point sur son coin."),
-    vDIci: n => "D'ici, " + (n > 1 ? `montrez ${n} autres coins.` : n ? "montrez 1 autre coin." : "remettez un point sur son coin."),
-    vRecale: "Recalé sur ce coin.", vRecale2: "Recalé. Remettez un 2e point sur son coin, vu d'un autre endroit.", vRecommencer: "Recommencer", vAnnuler: "Annuler",
+    vRecommencer: "Recommencer", vAnnuler: "Annuler",
     vAuto: "Reculez pour voir toute la pièce repère, puis tournez lentement autour : je cherche ses coins.", vAutoBord: "Gardez toute la pièce repère à l'écran et tournez lentement autour d'elle.",
     vAutoCoins: n => n === 1 ? "1 coin trouvé sur 3. Continuez de tourner autour de la pièce." : "2 coins trouvés sur 3. Continuez de tourner autour de la pièce.", vAutoBouge: "3 coins trouvés. Continuez de tourner autour de la pièce.", vAutoRecule: "Reculez : il faut voir 3 coins de la pièce à la fois.",
-    vAutoSansCoins: "Cette pièce repère ne se place pas toute seule (il lui faut 3 coins nets et bien écartés) : placez-la avec des points, ou choisissez-en une autre.", vAutoVite: "Moins vite : l'image est floue.",
+    vAutoSansCoins: "Cette pièce n'a pas 3 coins bien écartés : elle ne peut pas servir de repère. Touchez-en une autre.", vAutoVite: "Moins vite : l'image est floue.",
     vAutoPas: "Bien aligné sur la vraie pièce\u00a0? Touchez «\u00a0Verrouiller\u00a0».", vAutoPlace: "Verrouillé. Faites le tour : la précision s'améliore toute seule.",
     vAutoPlace2: "Verrouillé. Comparez, puis touchez « Conforme » ou « À corriger ».", vVerrou: "Verrouiller", vDeverrou: "Déverrouiller", vUnCote: "vu d'un seul côté", vAutoPerdu: "Visez la pièce repère : l'assemblage se replace tout seul.",
-    vAutoPasCam: "Ce téléphone ne donne pas l'image de la caméra : placez avec les points.", vPoints: "Avec des points", vAutoB: "Automatique",
+    vAutoPasCam: "Ce téléphone ne donne pas l'image de la caméra à l'application : « Vérifier » ne peut pas marcher avec lui.", vCamDebut: "La caméra démarre…", 
     vAutoReparti: "Dessin perdu : je le replace. Visez la pièce repère.", vAutoRepris: "Dessin replacé, toujours verrouillé.",
-    vAutoLong: "Ça n'accroche pas ? Reculez encore et tournez autour de la pièce, ou touchez « Avec des points »."
+    vAutoLong: "Ça n'accroche pas ? Reculez encore et tournez autour de la pièce, ou recommencez avec une autre pièce repère."
   },
   en: {
     reglages: "Settings", scanner: "Scan a QR code", ouvrirFichier: "Open a job file (.smj3d)",
@@ -92,6 +90,7 @@ const TXT = {
     majPasPrete: v => `Version ${v} is not fully online yet. Try again in a few minutes.`, majLong: v => `Version ${v} is still downloading: it will install by itself.`,
     telechargement: "Downloading the job…", pasInternet: "No Internet: the complete job downloads once, then it stays on the phone.", lienBrise: "This job is not (or no longer) online.",
     raBouton: "On site", raReposer: "Place again", raAligner: "Align", raMurs: "Slabs and walls", raNiveau: "Level", raFin: "Exit",
+    vPasApple: "“Check” does not work on an iPhone: Safari does not let the app track the part. Use an Android phone. “On site” works here.", raPasApple: "Open the app in Safari to see the job on site.",
     raPas: "Augmented reality is not available on this phone. It needs an Android phone with an up-to-date Chrome.",
     raRefus: "The camera was not allowed: the on-site view cannot open.",
     raCherche: "Move the phone slowly while aiming at the floor.", raPoser: "Aim at the spot on the floor, then tap the screen to place.",
@@ -102,22 +101,19 @@ const TXT = {
     raSolBascule: "That's it. Keep rocking, the bottom stays on the floor.", raSolFait: "Floor calibrated. Pick the phone up.",
     raSolBouge: d => "Floor calibrated: the job moves " + (d < 0 ? "down" : "up") + " " + Math.abs(d) + " cm.",
     vBouton: "Check", vChoisir: "Tap the reference part: the one you will point out on the steel.", vPasCoins: "This part has no sharp corners. Choose a flat bar, a channel or an angle.",
-    vMontrer: "Drag an orange dot onto the same corner of the real part.", vGlisser: "Centre of the crosshair on the corner, then lift your finger.",
-    vEncore: n => n === 3 ? "Good. A 2nd dot, on another corner." : n > 1 ? `${n} more corners.` : "1 more corner.",
-    vPlace: "Placed. Walk around: if it slips, put a dot back on its corner.", vAutreVue: "Point out a corner at the far end, or the same corner from another spot.",
-    vPrecision: "Accuracy", vContour: "Outline", vTransp: "Transparency", vDefaire: "Undo", vOk: "Conforming", vKo: "To fix",
+    
+    
+    vPrecision: "Accuracy", vContour: "Outline", vTransp: "Transparency", vOk: "Conforming", vKo: "To fix",
     vConforme: "CONFORMING", vACorriger: "TO FIX", vEnvoyer: "Send", vFermer: "Close",
-    vPas: n => "Take a big step to the side, then " + (n > 1 ? `point out ${n} more corners.` : n ? "point out 1 more corner." : "put a dot back on its corner."),
-    vDIci: n => "From here, " + (n > 1 ? `point out ${n} more corners.` : n ? "point out 1 more corner." : "put a dot back on its corner."),
-    vRecale: "Re-locked on this corner.", vRecale2: "Re-locked. Put a 2nd dot back on its corner, from another spot.", vRecommencer: "Start over", vAnnuler: "Cancel",
+    vRecommencer: "Start over", vAnnuler: "Cancel",
     vAuto: "Step back to see the whole reference part, then walk slowly around it: I am looking for its corners.", vAutoBord: "Keep the whole reference part on screen and walk slowly around it.",
     vAutoCoins: n => n === 1 ? "1 corner of 3 found. Keep walking around the part." : "2 corners of 3 found. Keep walking around the part.", vAutoBouge: "3 corners found. Keep walking around the part.", vAutoRecule: "Step back: 3 corners of the part must be in view at once.",
-    vAutoSansCoins: "This reference part cannot be placed automatically (it needs 3 sharp, well-spread corners): place it with dots, or pick another one.", vAutoVite: "Slower: the image is blurred.",
+    vAutoSansCoins: "This part does not have 3 well-spread corners: it cannot be the reference. Touch another one.", vAutoVite: "Slower: the image is blurred.",
     vAutoPas: "Lined up with the real part? Tap “Lock”.", vAutoPlace: "Locked. Walk around: accuracy improves by itself.",
     vAutoPlace2: "Locked. Compare, then tap “Conforming” or “To fix”.", vVerrou: "Lock", vDeverrou: "Unlock", vUnCote: "seen from one side only", vAutoPerdu: "Aim at the reference part: the assembly realigns by itself.",
-    vAutoPasCam: "This phone does not give the camera image: place with the dots.", vPoints: "With dots", vAutoB: "Automatic",
+    vAutoPasCam: "This phone does not give the camera image to the app: “Check” cannot work with it.", vCamDebut: "Camera starting…", 
     vAutoReparti: "Drawing lost: realigning it. Aim at the reference part.", vAutoRepris: "Drawing realigned, still locked.",
-    vAutoLong: "Not catching? Step back further and walk around the part, or tap “With dots”."
+    vAutoLong: "Not catching? Step back further and walk around the part, or start again with another reference part."
   }
 };
 const reglage = (k, d) => { try { const v = localStorage.getItem("smj3d." + k); return v === null ? d : v; } catch (e) { return d; } };
@@ -1526,7 +1522,9 @@ precision mediump float;
 uniform float loin;varying float w;void main(){float v=clamp(w/loin,0.,.999999);vec3 e=fract(v*vec3(1.,255.,65025.));e-=e.yzz*vec3(1./255.,1./255.,0.);gl_FragColor=vec4(e,1.);}`)
 } : null;
 function tampon(arr){ const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return b; }
+let geoGardee = null;                                      // (« Sur place » sur un iPhone : la géométrie des boulons, gardée le temps de bâtir le modèle)
 function lot(out, col, alpha){
+  if (geoGardee) geoGardee.push(out);
   return {p: tampon(out.p), n: tampon(out.n), id: out.id ? tampon(out.id) : null, e: out.e && out.e.length ? tampon(out.e) : null,
           nv: out.p.length / 3, ne: out.e ? out.e.length / 3 : 0, col, a: alpha};
 }
@@ -3227,6 +3225,7 @@ void main(){
   }
   function majMessage(){
     if (S.erreur) return dire(null, "⚠ " + S.erreur);
+    if (S.verif && !S.camVue) return dire(S.verif.sansCam ? "vAutoPasCam" : "vCamDebut");      // (v1.0.81 : la caméra s'ouvre - pas « Repère perdu »)
     if (S.perdu) return dire("raPerdu");
     if (S.verif) return verifMessage();
     if (S.cal && S.cal.etat !== "fait") return dire(S.cal.prog > 0.08 ? "raSolBascule" : "raSolPoser");
@@ -3304,7 +3303,7 @@ void main(){
   geste.addEventListener("pointerup", lever);
   geste.addEventListener("pointercancel", e => { if (S.verif) return verifLeve(e, true); pts.delete(e.pointerId); tape = null; });
   racine.addEventListener("beforexrselect", e => e.preventDefault());       // (les touches vont aux boutons et aux gestes, pas à « select »)
-  $("raReposer").onclick = () => { if (S.verif){ if (S.vue) verifDevant(); return; } S.pose = false; S.aligner = null; S.info = null; majUI(); };
+  $("raReposer").onclick = () => { if (S.verif){ if (S.vue) autoDebut(S.verif); return; } S.pose = false; S.aligner = null; S.info = null; majUI(); };
   $("raAligner").onclick = () => { S.aligner = S.aligner ? null : []; S.info = null; majUI(); };
   $("raMurs").onclick = () => { S.reperes = !S.reperes; majUI(); };
   $("raNiveau").onclick = () => { S.iNiveau = (S.iNiveau + 1) % S.niveaux.length; S.pivot[2] = S.niveaux[S.iNiveau]; majUI(); };
@@ -3384,12 +3383,13 @@ void main(){
             S.camTex = null;
             S.camDispo = !!(S.liaison && v.camera);
             try { if (S.camDispo) S.camTex = S.liaison.getCameraImage(v.camera); } catch (err) { S.camTex = null; }
-            if (!S.pose) verifDevant();
+            if (S.camTex) S.camVue = true;
+            if (!S.pose) autoDebut(S.verif);
             autoImage(S.verif, vp, tm);                   // (le placement automatique : avant de dessiner)
           }
           if (S.fx && !S.verif) dessinerFx(PV);           // (le sol qui s'allume : sous la job, jamais dans « Vérifier »)
           if (S.pose) dessinerModele(PV, S.vue.oeil);
-          if (S.verif){ dessinerLoupe(PV, vp); verifPhoto(PV, vp); }
+          if (S.verif){ verifPhoto(PV, vp); }
           else if (S.reticule && !S.cal) dessinerViseur(PV, S.reticule);
           if (S.aligner && S.aligner.length) dessinerViseur(PV, S.aligner[0], 0.55);
         }
@@ -3397,6 +3397,57 @@ void main(){
       S.erreur = null;
     } catch (err) { S.erreur = String(err && err.message || err); }
     majMessage();
+  }
+
+  /* ================================================================ (v1.0.81) « SUR PLACE » SUR UN IPHONE
+     Jean-Julien 2026-12-26 12:07 (photo d'un iPhone : « La réalité augmentée n'est pas disponible sur ce téléphone ») : « Arrange ça aussi ».
+     Safari n'a pas la réalité augmentée des pages web (WebXR). Apple a la sienne : on lui donne un modèle 3D (un fichier USDZ), elle le pose au sol.
+     LA RÈGLE, pour toutes les jobs : sur un iPhone ou un iPad, « Sur place » fabrique ce modèle DANS le téléphone (rien d'envoyé) et l'ouvre en grandeur
+     réelle (allowsContentScaling=0 : on ne peut pas le rapetisser). Mêmes pièces, mêmes couleurs, mêmes boulons que sur Android ; ce qui est isolé ou masqué
+     le reste ; le plancher est la dalle où l'acier du bas est posé (mesurerModele). Pas les dalles ni les murs : ils cacheraient les vrais.
+     « Vérifier » lit l'image de la caméra : Safari ne le permet pas. On le dit, sans dire que « Sur place » manque aussi. */
+  const APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const vueApple = () => { const a = document.createElement("a"); return APPLE && ((a.relList && a.relList.supports && a.relList.supports("ar")) || /CriOS|EdgiOS|FxiOS/.test(navigator.userAgent)); };
+  function crcDe(b){ let c = -1; for (let i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; }
+  const crcT = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  function zipUsdz(nom, d){                              // un USDZ : un zip SANS compression, dont le contenu commence à un multiple de 64 octets
+    const n = new TextEncoder().encode(nom), extra = (64 - (30 + n.length + 4) % 64) % 64 + 4, crc = crcDe(d), o0 = 30 + n.length + extra, B = new Uint8Array(o0 + d.length + 46 + n.length + 22), V = new DataView(B.buffer);
+    const tete = p => { V.setUint16(p, 20, true); V.setUint16(p + 6, 0, true); V.setUint16(p + 8, 0x21, true); V.setUint32(p + 10, crc, true); V.setUint32(p + 14, d.length, true); V.setUint32(p + 18, d.length, true); V.setUint16(p + 22, n.length, true); };
+    V.setUint32(0, 0x04034b50, true); tete(4); V.setUint16(28, extra, true); B.set(n, 30); V.setUint16(30 + n.length, 0x1986, true); V.setUint16(32 + n.length, extra - 4, true); B.set(d, o0);
+    const c = o0 + d.length; V.setUint32(c, 0x02014b50, true); V.setUint16(c + 4, 20, true); tete(c + 6); B.set(n, c + 46);
+    const f = c + 46 + n.length; V.setUint32(f, 0x06054b50, true); V.setUint16(f + 8, 1, true); V.setUint16(f + 10, 1, true); V.setUint32(f + 12, 46 + n.length, true); V.setUint32(f + 16, c, true);
+    return B;
+  }
+  function modeleUsd(){                                  // le modèle affiché, en texte USD : en mètres, la hauteur en Y, l'origine au plancher
+    mesurerModele();
+    const G = new Map(), base = piecesL.length ? piecesL[0].J : VUE, P = S.pivot, ajout = (cle, col, p, n) => { let g = G.get(cle); if (!g) G.set(cle, g = {col, p: [], n: []}); for (let i = 0; i < p.length; i++){ g.p.push(p[i]); g.n.push(n[i]); } };
+    for (const q of piecesL){ const out = {p: [], n: []}, c = PAL[q.J.A.indexOf(q.nom) % PAL.length]; for (const it of q.its) solide(q.J, it, null, O, out); ajout(c.join(), c, out.p, out.n); }
+    if (base.H && !etat.iso){                             // (les boulons et ce qui dépasse des ancrages : comme « Sur place » sur Android)
+      let mn = [1e18, 1e18, 1e18], mx = [-1e18, -1e18, -1e18]; for (const q of piecesL) for (const c of q.coins) for (let i = 0; i < 3; i++){ mn[i] = Math.min(mn[i], c[i]); mx[i] = Math.max(mx[i], c[i]); }
+      geoGardee = []; const L = quincaillerie(base, O, VUE.a || etat.asm ? [mn, mx] : null), src = geoGardee; geoGardee = null;
+      L.forEach((l, i) => { if (!l.entier) ajout("q" + l.col.join(), l.col, src[i].p, src[i].n); }); libererLots(L);
+    }
+    const lin = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4), T = ['#usda 1.0\n(\n    defaultPrim = "SMJ"\n    metersPerUnit = 1\n    upAxis = "Y"\n)\n\ndef Xform "SMJ" (\n    kind = "component"\n)\n{\n    token preliminary:anchoring:type = "plane"\n    token preliminary:planeAnchoring:alignment = "horizontal"\n'];
+    let k = 0;
+    for (const g of G.values()) if (g.p.length){
+      const nv = g.p.length / 3, pt = new Array(nv), no = new Array(nv), id = new Array(nv), nf = new Array(nv / 3).fill(3), mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+      for (let i = 0; i < nv; i++){ const X = [(g.p[i * 3] - P[0]) / 1000, (g.p[i * 3 + 2] - P[2]) / 1000, (P[1] - g.p[i * 3 + 1]) / 1000]; for (let a = 0; a < 3; a++){ mn[a] = Math.min(mn[a], X[a]); mx[a] = Math.max(mx[a], X[a]); }
+        pt[i] = "(" + X[0].toFixed(4) + "," + X[1].toFixed(4) + "," + X[2].toFixed(4) + ")"; no[i] = "(" + (+g.n[i * 3].toFixed(3)) + "," + (+g.n[i * 3 + 2].toFixed(3)) + "," + (+(-g.n[i * 3 + 1]).toFixed(3)) + ")"; id[i] = i; }
+      T.push('    def Mesh "m' + k + '" (\n        prepend apiSchemas = ["MaterialBindingAPI"]\n    )\n    {\n        uniform bool doubleSided = 1\n        uniform token subdivisionScheme = "none"\n        float3[] extent = [(' + mn.map(x => x.toFixed(4)).join(",") + "),(" + mx.map(x => x.toFixed(4)).join(",") + ')]\n        int[] faceVertexCounts = [' + nf.join(",") + "]\n        int[] faceVertexIndices = [" + id.join(",") + "]\n        point3f[] points = [" + pt.join(",") + "]\n        normal3f[] normals = [" + no.join(",") + '] (\n            interpolation = "vertex"\n        )\n        rel material:binding = </SMJ/c' + k + '>\n    }\n'
+        + '    def Material "c' + k + '"\n    {\n        token outputs:surface.connect = </SMJ/c' + k + '/s.outputs:surface>\n        def Shader "s"\n        {\n            uniform token info:id = "UsdPreviewSurface"\n            color3f inputs:diffuseColor = (' + g.col.map(c => lin(c).toFixed(4)).join(",") + ')\n            float inputs:roughness = 0.65\n            float inputs:metallic = 0\n            token outputs:surface\n        }\n    }\n');
+      k++;
+    }
+    T.push("}\n"); return k ? T : null;
+  }
+  RA.usdz = () => { const T = modeleUsd(); if (!T) return null; return zipUsdz("smj.usda", new TextEncoder().encode(T.join(""))); };
+  function ouvrirApple(){
+    if (!piecesL.length) return;
+    let B = null; try { B = RA.usdz(); } catch (err) { toast(t("raRefus"), 7000); return; }
+    if (!B) return;
+    if (RA.urlApple) URL.revokeObjectURL(RA.urlApple);
+    RA.urlApple = URL.createObjectURL(new Blob([B], {type: "model/vnd.usdz+zip"}));
+    const a = document.createElement("a"), im = document.createElement("img"); a.rel = "ar"; a.download = "SMJ.usdz"; a.href = RA.urlApple + "#allowsContentScaling=0"; a.append(im); a.style.display = "none";      // (Apple veut une image dans le lien)
+    document.body.append(a); a.click(); setTimeout(() => a.remove(), 1000);
   }
 
   /* ---- ouvrir, fermer */
@@ -3413,7 +3464,8 @@ void main(){
   }
   async function ouvrir(repere){                       // repere : la pièce repère (« Vérifier ») ; rien : « Sur place »
     if (RA.session) return;
-    if (!RA.ok || !navigator.xr){ toast(t("raPas"), 7000); return; }
+    if ((!RA.ok || !navigator.xr) && !repere && vueApple()) return ouvrirApple();
+    if (!RA.ok || !navigator.xr){ toast(t(APPLE ? (repere ? "vPasApple" : "raPasApple") : "raPas"), 7000); return; }
     if (!piecesL.length && !betonsL.length) return;
     let s = null;
     try {
@@ -3526,18 +3578,6 @@ void main(){
     return {R, T, cout: E.cout, e2: E.e2, devant: E.devant};
   }
   /* 72 orientations de départ (les 24 du cube + 48 tirées une fois pour toutes) : pour ne pas rester sur une fausse pose */
-  const DEPARTS = (() => {
-    const L = [], vu = new Set(), ajout = R => { const k = R.map(v => Math.round(v * 50)).join(","); if (!vu.has(k)){ vu.add(k); L.push(R); } };
-    const ax = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-    for (const a of ax) for (const b of ax) for (const sa of [1, -1]) for (const sb of [1, -1]){
-      if (a === b) continue;
-      const x = a.map(v => v * sa), y = b.map(v => v * sb), z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]];
-      ajout([x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]]);
-    }
-    let g = 12345; const al = () => (g = (g * 1103515245 + 12345) % 2147483648) / 2147483648;
-    for (let i = 0; i < 48; i++) ajout(expRot([(al() - 0.5) * 6.2, (al() - 0.5) * 6.2, (al() - 0.5) * 6.2]));
-    return L;
-  })();
   const cleS = c => Math.round(c[0] * 5) + "," + Math.round(c[1] * 5) + "," + Math.round(c[2] * 5);
   function sommetsNets(p){                              // les sommets NETS d'une pièce (pas les points d'un rond) : clé -> point
     const V = new Map(), out = new Map();
@@ -3591,7 +3631,7 @@ void main(){
       return {m, col, face: lot(g.out, col, 0.45), trait: Object.assign(lot({p: [], n: [], e: traitsDe(g.L)}, col.map(u => u + (1 - u) * 0.38), 1), {lignes: true, al: 1})};
     });
   }
-  const ptsBoite = $("raPts"), mire = $("raMire"), loupe = $("raLoupe"), puce = $("raEcart"), pied = racine.querySelector(".raPied");
+  const ptsBoite = $("raPts"), puce = $("raEcart"), pied = racine.querySelector(".raPied");
   function verifCreer(p){
     const coins = coinsNets(p), c = centre(coins);
     const mn = [1e18, 1e18, 1e18], mx = [-1e18, -1e18, -1e18];
@@ -3607,7 +3647,7 @@ void main(){
     }
     ptsBoite.textContent = "";
     const pts = coins.map((q, i) => { const e = document.createElement("div"); e.className = "raPt"; e.hidden = true; ptsBoite.append(e); return e; });
-    return {p, coins, c, boite, acc, lacet: 0, retour: false, unEndroit: true, ref: null, flou: false, obs: [], R: null, T: null, M: null, pts, pris: null, contour: reglage("vContour", "1") !== "0", transp: Math.max(0, Math.min(100, +reglage("vTransp", "55") || 0)), prec: null, nb: 0, info: null, infoFin: 0, capture: null, photo: null, verdict: null,
+    return {p, coins, c, boite, acc, unEndroit: true, R: null, T: null, M: null, pts, contour: reglage("vContour", "1") !== "0", transp: Math.max(0, Math.min(100, +reglage("vTransp", "55") || 0)), prec: null, nb: 0, info: null, infoFin: 0, capture: null, photo: null, verdict: null,
             nom: p.nom, marque: f[4] || "", segRep: traitsDe([p]), tVerrou: 0, lis: null, Md: null, lotRep: Object.assign(lot({p: [], n: [], e: traitsDe([p])}, [1, 1, 1], 1), {lignes: true, al: 1}), lotSel: null,
             lotsC: lotsCouleur()};
   }
@@ -3617,41 +3657,9 @@ void main(){
     v.M = [R[0] * k, R[3] * k, R[6] * k, 0, R[1] * k, R[4] * k, R[7] * k, 0, R[2] * k, R[5] * k, R[8] * k, 0, v.T[0] - c[0], v.T[1] - c[1], v.T[2] - c[2], 1];
     S.pos = v.T.slice();
   }
-  function devant(v){                                   // où mettre la pièce repère : ses points orange au milieu de l'écran, à 1,3 m, debout comme dans le modèle
-    const f = S.vue.avant, o = S.vue.oeil, a = Math.atan2(-f[0], -f[2]), c = Math.cos(a), s = Math.sin(a), R = [c, -s, 0, 0, 0, 1, -s, -c, 0], q = rot3(R, v.acc), D = 1.3;
-    return {a, R, T: [o[0] + f[0] * D - q[0], o[1] + f[1] * D - q[1], o[2] + f[2] * D - q[2]]};
-  }
-  function verifDevant(){                               // (au départ, et « Recommencer »)
-    const v = S.verif; if (v.mode === "auto") return autoDebut(v);
-    const c = devant(v); v.lotRep.col = [1, 1, 1];
-    v.lacet = c.a; v.R = c.R; v.T = c.T; v.retour = false;
-    v.obs = []; v.prec = null; v.nb = 0; v.unEndroit = true; v.info = null; v.ref = null; v.flou = false; v.lis = null; v.Md = null; verifMat(v); S.pose = true; S.veutAncre = false;
-    if (S.ancre && S.ancre.delete) try { S.ancre.delete(); } catch (err) { /* rien */ }
-    S.ancre = null; S.ancre0 = S.ancreM = null;
-    majUI();
-  }
-  /* AUCUN COIN MONTRÉ : la pièce repère reste devant celui qui regarde. Tant qu'un de ses points orange est à l'écran, elle ne
-     bouge pas (on peut le prendre) ; dès qu'on tourne le téléphone ailleurs, elle revient en douceur au milieu de l'écran - sinon
-     on la perd de vue et on ne sait plus quoi faire. */
-  function verifSuivre(v){
-    const tm = performance.now(), dt = Math.min(100, tm - (v.tS || tm)); v.tS = tm;
-    if (v.mode === "auto") return;                       // (le gabarit se place tout seul : voir autoImage)
-    if (v.obs.length || v.pris !== null || pts.size || !S.vue || !v.R) return;
-    const W = racine.clientWidth || innerWidth, H = racine.clientHeight || innerHeight;
-    const vu = v.coins.some(q => { const e = ecran(monde(v, q)); return e && e[0] > W * 0.08 && e[0] < W * 0.92 && e[1] > H * 0.2 && e[1] < H * 0.8 && e[2] > 0.5 && e[2] < 3; });
-    if (vu && !v.retour) return;
-    const c = devant(v), k = 1 - Math.exp(-dt / 110), dT = [c.T[0] - v.T[0], c.T[1] - v.T[1], c.T[2] - v.T[2]];
-    let da = c.a - v.lacet; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
-    v.retour = Math.hypot(dT[0], dT[1], dT[2]) > 0.01 || Math.abs(da) > 0.01;
-    v.lacet += da * k; const co = Math.cos(v.lacet), si = Math.sin(v.lacet);
-    v.R = [co, -si, 0, 0, 0, 1, -si, -co, 0]; v.T = [v.T[0] + dT[0] * k, v.T[1] + dT[1] * k, v.T[2] + dT[2] * k];
-    verifMat(v);
-  }
   function verifDeplacer(d){                            // le téléphone a corrigé sa carte : la pose et les rayons suivent
     const v = S.verif, Rd = [d[0], d[4], d[8], d[1], d[5], d[9], d[2], d[6], d[10]];
     v.R = mul3(Rd, v.R); v.T = pt4(d, v.T);
-    for (const o of v.obs){ o.o = pt4(d, o.o); o.d = rot3(Rd, o.d); if (o.o0) o.o0 = pt4(d, o.o0); }
-    if (v.ref){ v.ref.R = mul3(Rd, v.ref.R); v.ref.T = pt4(d, v.ref.T); }
     if (v.auto){                                         // (placement automatique : ce qu'on sait de la pose tourne avec elle)
       const a = v.auto;
       if (a.su){ const B = new Array(36).fill(0); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++){ B[i * 6 + j] = Rd[i * 3 + j]; B[(i + 3) * 6 + j + 3] = Rd[i * 3 + j]; }
@@ -3685,87 +3693,12 @@ void main(){
     v.lis = an > 0.035 || Math.hypot(t[0], t[1], t[2]) > 0.03 ? null : {w: [(D[7] - D[5]) * kk, (D[2] - D[6]) * kk, (D[3] - D[1]) * kk], t, tm: performance.now()};
     if (!v.lis) v.Md = null;
   }
-  function rayon(x, y){                                 // le rayon de l'œil vers un point de l'écran
-    const W = racine.clientWidth || innerWidth, H = racine.clientHeight || innerHeight;
-    const nx = x / W * 2 - 1, ny = 1 - y / H * 2, a = pt4(S.vue.inv, [nx, ny, -1]), b = pt4(S.vue.inv, [nx, ny, 1]);
-    return {o: S.vue.oeil.slice(), d: norm3([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), sa: (S.camTex ? 1.2 : 2.5) * 2 / ((S.vue.fy || 1.6) * H)};      // (visée : 1,2 pixel avec la loupe, 2,5 sans)
-  }
   function ecran(X){                                    // un point du monde -> l'écran (null : derrière)
     const M = S.vue.PV, w = M[3] * X[0] + M[7] * X[1] + M[11] * X[2] + M[15]; if (w < 0.05) return null;
     const W = racine.clientWidth || innerWidth, H = racine.clientHeight || innerHeight;
     return [((M[0] * X[0] + M[4] * X[1] + M[8] * X[2] + M[12]) / w * 0.5 + 0.5) * W, (1 - ((M[1] * X[0] + M[5] * X[1] + M[9] * X[2] + M[13]) / w * 0.5 + 0.5)) * H, w];
   }
   const monde = (v, q) => { const X = rot3(v.R, mdl(v, q)); return [X[0] + v.T[0], X[1] + v.T[1], X[2] + v.T[2]]; };
-  /* la précision estimée (mm) au point de l'assemblage le plus loin des coins montrés : ce que 2,5 pixels d'écart sur
-     chaque coin déplacent, plus 2 mm pour le suivi du téléphone. null : pas encore assez de coins. */
-  /* DEUX ENDROITS (Jean-Julien 2026-12-23 : « si je déplace la caméra les pièces bougent ») : des coins montrés d'un seul
-     endroit ne fixent pas la profondeur - l'assemblage colle dans cette vue, puis glisse dès qu'on bouge. L'angle (rad) sous
-     lequel la pièce repère voit les endroits d'où on a montré des coins (et « oeil », l'endroit où on est, si donné). */
-  function endroits(v, oeil){
-    const O = v.obs.map(o => o.o); if (oeil) O.push(oeil);
-    let angle = 0;
-    for (let i = 0; i < O.length; i++) for (let j = i + 1; j < O.length; j++){
-      const a = [O[i][0] - v.T[0], O[i][1] - v.T[1], O[i][2] - v.T[2]], b = [O[j][0] - v.T[0], O[j][1] - v.T[1], O[j][2] - v.T[2]];
-      const la = Math.hypot(a[0], a[1], a[2]), lb = Math.hypot(b[0], b[1], b[2]); if (la < 0.05 || lb < 0.05) continue;
-      angle = Math.max(angle, Math.acos(Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (la * lb)))));
-    }
-    return angle;
-  }
-  function verifPrecision(v){
-    const coinsVus = new Set(v.obs.map(o => o.i)); v.nb = coinsVus.size;
-    v.unEndroit = endroits(v) < DEUX;
-    if (v.nb < 4 || v.unEndroit) return null;             // (4 coins au moins, montrés de 2 endroits : sinon plusieurs poses possibles, ou une profondeur devinée)
-    const E = equations(v.obs, v.R, v.T, true), inv = inverse6(E.H); if (!inv) return null;
-    let pire = 0;
-    for (const b of v.boite){
-      const X = rot3(v.R, mdl(v, b)), J = [[0, X[2], -X[1], 1, 0, 0], [-X[2], 0, X[0], 0, 1, 0], [X[1], -X[0], 0, 0, 0, 1]];
-      let tr = 0;
-      for (const r of J) for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) tr += r[i] * inv[i * 6 + j] * r[j];
-      if (!(tr >= 0) || tr > 1e6) return null;
-      pire = Math.max(pire, tr);
-    }
-    const ecart = v.obs.length ? Math.sqrt(E.e2 / v.obs.length) : 0;        // (ce qui ne colle pas entre les coins montrés)
-    let pas2 = 0; v.flou = false;
-    if (v.ref){ const C = glissement(v.obs, v.ref).C; pas2 = Math.max(0, C[0] + C[4] + C[8]); v.flou = Math.sqrt(pas2) > 0.010; }   // (le suivi a glissé : ce qu'on ne sait pas encore du pas)
-    return Math.sqrt(pire + ecart * ecart + pas2 + 4e-6) * 1000;
-  }
-  /* LE SUIVI A GLISSÉ (Jean-Julien 2026-12-23 : « si je déplace la caméra les pièces bougent, faudrait peut-être un point
-     repère sur une pièce réelle ») : chaque point orange EST un point repère sur la vraie pièce. Quand un coin remontré tombe
-     loin de l'endroit où la pose (sûre) l'attendait, c'est le monde du téléphone qui a glissé : tout ce qui a été montré AVANT
-     (ref : la pose d'avant ; o0 : les rayons d'avant) glisse d'un même pas, trouvé pour que les coins montrés DEPUIS (ep) tombent
-     sur leurs rayons. Un point : on recale en travers de la visée ; un 2e point vu d'ailleurs : en profondeur aussi.
-     -> {d : le pas (m), C : son incertitude (3 x 3, m²)}. */
-  function inverse3(m){
-    const a = m[0], b = m[1], c = m[2], d = m[3], e = m[4], f = m[5], g = m[6], h = m[7], i = m[8], A = e * i - f * h, B = f * g - d * i, C = d * h - e * g, det = a * A + b * B + c * C;
-    if (!(Math.abs(det) > 1e-30)) return null;
-    return [A / det, (c * h - b * i) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, (c * d - a * f) / det, C / det, (b * g - a * h) / det, (a * e - b * d) / det];
-  }
-  function glissement(obs, ref){
-    const k0 = 1 / (ref.sp * ref.sp), A = [k0, 0, 0, 0, k0, 0, 0, 0, k0], b = [0, 0, 0];       // (a priori : un pas de l'ordre de celui qu'on a vu)
-    for (const o of obs){
-      if (o.ep !== ref.ep) continue;
-      const X = rot3(ref.R, o.P), q = [X[0] + ref.T[0] - o.o[0], X[1] + ref.T[1] - o.o[1], X[2] + ref.T[2] - o.o[2]], w = 1 / Math.pow(o.sa * (Math.hypot(q[0], q[1], q[2]) || 1), 2);
-      for (let i = 0; i < 3; i++){ let t0 = 0; for (let j = 0; j < 3; j++){ const P = (i === j ? 1 : 0) - o.d[i] * o.d[j]; A[i * 3 + j] += w * P; t0 += P * q[j]; } b[i] -= w * t0; }
-    }
-    const C = inverse3(A) || [0, 0, 0, 0, 0, 0, 0, 0, 0];
-    return {d: rot3(C, b), C};
-  }
-  function recaler(v, obs, ref){                        // les rayons d'avant glissent du pas trouvé ; on repart de la pose d'avant, glissée d'autant
-    const G = glissement(obs, ref);
-    v.R = ref.R.slice(); v.T = [ref.T[0] + G.d[0], ref.T[1] + G.d[1], ref.T[2] + G.d[2]];
-    return obs.map(o => o.ep === ref.ep ? o : Object.assign({}, o, {o: [o.o0[0] + G.d[0], o.o0[1] + G.d[1], o.o0[2] + G.d[2]]}));
-  }
-  function verifResoudre(v, obs, fin){
-    const nbCoins = new Set(obs.map(o => o.i)).size;
-    let r = ajuster(obs, v.R, v.T, fin ? 30 : 6, nbCoins >= 2);
-    if (fin && nbCoins >= 3 && (nbCoins === 4 || Math.sqrt(r.e2 / obs.length) > 0.004 || !r.devant)){    // au 4e coin, ou si ça ne colle pas : d'autres départs
-      for (const D of DEPARTS){
-        const q = ajuster(obs, mul3(D, v.R), v.T, 30, true);
-        if (q.devant && (q.cout < r.cout * 0.7 || !r.devant)) r = q;
-      }
-    }
-    v.R = r.R; v.T = r.T; verifMat(v);
-  }
   /* ================================================================ VÉRIFIER : LE PLACEMENT AUTOMATIQUE (v1.0.73)
      (Jean-Julien 2026-12-24 : « j'aimerais déterminer une pièce repère sur l'assemblage dans l'application et après, quand je
      pointe la caméra sur la pièce repère, l'assemblage en couleur transparent se place automatiquement. Par la suite, j'ai
@@ -3777,7 +3710,7 @@ void main(){
      dedans). Trois images de suite d'accord : c'est placé, le téléphone vibre, l'assemblage apparaît en couleur. Ensuite, tant
      que la pièce repère est dans l'image, le placement est corrigé tout seul, et il s'affine à chaque nouvel endroit d'où on
      la regarde (la profondeur se trouve en faisant le tour). Rien à coller sur l'acier, rien d'envoyé : l'image de la caméra
-     ne quitte pas le téléphone. Si le téléphone ne donne pas l'image de la caméra, ou si on préfère : « Avec des points ». */
+     ne quitte pas le téléphone. (v1.0.81 : le placement avec des points est retiré - Jean-Julien 2026-12-26 : « Je ne veux plus avoir la fonction de placée les points ».) */
   const AUTO = RA.AUTO = {cote: 960, loin: 32, tousCherche: 3, tousPlace: 3, bon: 3, seuil: 5, dedans: 1.5, part: 0.5, autres: 1e-6, compte: 1 / 16, echelle: 0.008, tour: 0.006, vallee: true, valleeDirs: 3, valleePas: 0.05, retenu: 6, accord: 0.15, desaccord: 1.5, ferme: 0.01, partAutres: 0.25, segSeuil: 26, segLong: 14, segTrou: 24, coinTrou: 40, maxCand: 3, partBord: 0.7, pisteRate: 8, base: 0.06, residu: 0.006, sigMax: 0.035, fixe: 0.02, exJum: true, ligne: true, viteCherche: 0.30, viteSuivi: 2.5, partSuivi: 0.35, derivePart: 0.025, fraisMs: 700, largeMm: 100, largeMs: 400, polMs: 4000, qT: 0.002, qR: 0.00087, ratesLarge: 3, douteMs: 1200, perduMs: 5000, jumMs: 800};
   let fboA = null, pxA = null;
   function autoFbo(w, h){                                  // un tampon à la taille de la zone (refait si l'écran tourne)
@@ -3891,14 +3824,14 @@ void main(){
     const R = mul3(Rc, g.R), q = rot3(R, g.acc), c = [g.x * g.D / f, -g.y * g.D / f, -g.D], t = rot3(Rc, c);
     return {R, T: [vu.oeil[0] + t[0] - q[0], vu.oeil[1] + t[1] - q[1], vu.oeil[2] + t[2] - q[2]]};
   }
-  function autoDebut(v){                                  // (au départ, et « Recommencer »)
-    if (!v.auto){
+  function autoBatir(v, seule){                           // les arêtes et les coins de la pièce repère et de ses voisines (seule : sans elles - pour savoir si elle a ses 3 coins)
+    {
       const coinsM = v.p.coins.map(q => mdl(v, q)), mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
       for (const q of coinsM) for (let i = 0; i < 3; i++){ if (q[i] < mn[i]) mn[i] = q[i]; if (q[i] > mx[i]) mx[i] = q[i]; }
       // les arêtes de TOUTES les pièces de l'assemblage (celles à 2 m de la pièce repère au plus), moins les joints à fleur
       let A = null, G = [];
       piecesL.forEach((q, iq) => {
-        if (G.length > 9000 && q !== v.p) return;
+        if ((seule || G.length > 9000) && q !== v.p) return;
         if (q !== v.p && !q.coins.some(c => { const m = mdl(v, c); return m.every((x, i) => x > mn[i] - 2 && x < mx[i] + 2); })) return;
         const r = autoAretes(q); if (q === v.p) A = r;
         for (const e of r.ar){ e.iq = iq; G.push(e); }
@@ -3920,12 +3853,12 @@ void main(){
       v.auto.sym = autoSymetries(v);
       v.lotRepF = lot({p: A.faces.p, n: A.faces.n}, [1, 1, 1], 0.10);
     }
-    Object.assign(v.auto, {etat: "cherche", n: 0, stab: 0, cand: null, su: null, vues: [], glisseur: 0, confirme: false, verrou: false, reverrou: false, jum: 0, vide: 0, videDit: false, pol: null, jetTour: 0, hyp: null, nbCoins: 0, attendBase: false, attendVue: false, tr: [], orph: [], refus: [], lect: 0, vite: 0, calme: true, variante: false, PV0: null, sens: null, sensE: 0, sensOk: false, rate: 0, vu: 0, dernier: 0, ms: 0, debut: performance.now(), sain: true, bilan: null, angle: 0, angleAcquis: 0, conflit: 0, des: 0, sv: null});
-    // (v1.0.77) le placement automatique se fait sur les COINS de la pièce repère : il lui en faut 3 qui la tiennent bien (une barre ronde n'en a pas ;
-    // ceux d'un limon sont serrés dans sa largeur). Sinon : avec les points, et on le dit.
-    if (!autoTientParCoins(v)){ v.mode = "points"; v.sansCam = true; verifDevant(); v.info = t("vAutoSansCoins"); v.infoFin = performance.now() + 9000; majUI(); return; }
+  }
+  function autoDebut(v){                                  // (au départ, et « Recommencer »)
+    if (!v.auto) autoBatir(v);
+    Object.assign(v.auto, {etat: "cherche", n: 0, stab: 0, cand: null, su: null, vues: [], glisseur: 0, confirme: false, verrou: false, reverrou: false, jum: 0, mem: [], memDoute: 0, vide: 0, videDit: false, pol: null, jetTour: 0, hyp: null, nbCoins: 0, attendBase: false, attendVue: false, tr: [], orph: [], refus: [], lect: 0, vite: 0, calme: true, variante: false, PV0: null, sens: null, sensE: 0, sensOk: false, rate: 0, vu: 0, dernier: 0, ms: 0, debut: performance.now(), sain: true, bilan: null, angle: 0, angleAcquis: 0, conflit: 0, des: 0, sv: null});
     const p = autoGabarit(v);
-    v.R = p.R; v.T = p.T; v.obs = []; v.prec = null; v.nb = 0; v.unEndroit = true; v.info = null; v.ref = null; v.flou = false; v.pris = null; v.lis = null; v.Md = null;
+    v.R = p.R; v.T = p.T; v.prec = null; v.unEndroit = true; v.info = null; v.lis = null; v.Md = null;
     verifMat(v); S.pose = true; S.veutAncre = false;
     if (S.ancre && S.ancre.delete) try { S.ancre.delete(); } catch (err) { /* rien */ }
     S.ancre = null; S.ancre0 = S.ancreM = null;
@@ -5234,6 +5167,15 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
      d'une table : 1,5 fois. Un limon de 3,2 m, large de 19 cm : 8 fois - la piste trouvée à un bout restait à 5 ou 15 cm de la vraie place à
      l'autre bout, le coin de l'autre bout n'y était jamais confirmé, et rien ne se posait (essayé : en tournant autour d'un bout, et en
      longeant la pièce d'un bout à l'autre). Dans ce cas, comme pour une barre ronde, le placement se fait avec les points, et on le dit. */
+  /* (v1.0.81) UNE PIÈCE QUI PEUT SERVIR DE REPÈRE : 4 coins nets, dont 3 qui la tiennent bien. Jean-Julien 2026-12-26 11:54 : « Je ne veux plus avoir la fonction
+     de placée les points, ça ne vas pas bien ». Il n'y a plus que le placement automatique : une pièce qui n'a pas ces 3 coins (un limon, une barre ronde)
+     est refusée AU MOMENT DE LA CHOISIR, sur le modèle - pas devant l'acier, la caméra ouverte. -> rien (elle va), ou le message à montrer. */
+  function repereRefus(p){
+    if (coinsNets(p).length < 4) return "vPasCoins";
+    const v = verifCreer(p); autoPreparer(v); autoBatir(v, true); const ok = autoTientParCoins(v); verifFermer(v);
+    return ok ? null : "vAutoSansCoins";
+  }
+  RA.repereRefus = repereRefus;
   function autoTientParCoins(v){
     const a = v.auto, M = autoCoinsModele(v), P = [];
     for (const c of M) if (P.every(q => autoDist(q, c.P) >= a.dmin)) P.push(c.P);      // (un coin par endroit)
@@ -5445,6 +5387,134 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
     return {fw: z.fw, fh: z.fh, seg: L.map(s => [s.x0, s.y0, s.x1, s.y1]), coins: C.map(c => [c.x, c.y, c.d1[0], c.d1[1], c.d2[0], c.d2[1], c.net]), seuil: segT.seuil,
       tr: (a.tr || []).map(t => ({X: t.X, n: t.obs.length, base: t.base, ok: t.ok, sig: t.sig})), orph: (a.orph || []).length, cm: autoCoinsModele(v).length};
   };
+  /* ================================================================ (v1.0.81) LA MÉMOIRE DE LA PIÈCE : DES POINTS DE REPÈRE SUR SA SURFACE
+     Jean-Julien 2026-12-26 11:36 (2 vidéos de son essai de la 1.0.80 : « Analyse et améliore ») et 11:48 : « Comment tu vas faire pour être meilleur a
+     suivre la pièce réel? Des milliers de points de référence ça marcherait pas ? Ou même des couleurs, une combinaison des plusieurs techniques p-t ? »
+     CE QUE SES VIDÉOS MONTRAIENT : verrouillé, le dessin est souvent collé, mais il glisse encore le long d'un bord droit ou d'une épaisseur (2e vidéo, 0:54 et
+     1:00 à 1:04). Les ARÊTES seules ne disent pas toujours où est la pièce : d'autres lignes parallèles sont à côté, le dessous d'un plat ne se voit pas.
+     LA RÈGLE, pour toutes les jobs : une fois posé, l'application prend des IMAGES CLÉS (24 au plus, une par endroit d'où on regarde). Sur chacune, jusqu'à
+     110 détails de la SURFACE de la pièce (noeud du bois, égratignure, marquage, soudure : des coins de gris, autoDetails), chacun avec sa place en 3D sur le
+     modèle. À chaque lecture (autoMemoire), les détails des 3 images clés les plus proches sont cherchés là où ils devraient être : redressés comme on les voit
+     d'ici (affine), comparés sans tenir compte de la lumière (corrélation normée). Au moins 12 d'accord, étalés : la pose vient d'eux, puis les arêtes la
+     finissent à 5 pixels près (elles ne peuvent plus prendre la ligne d'à côté). Pas assez de détails (acier peint uni) : tout se passe comme avant.
+     UNE MÉMOIRE FAUSSE SE CORRIGE : si la reprise large trouve mieux, un coin confirmé, à plus d'1,5 cm, la mémoire est effacée (autoMemOublier). */
+  const MEM = RA.MEM = {vide: 8, gain: 0.03, cale: 0.005, pret: 6, peu: 45, vite: 0.5, poids: 8, demi: 4, max: 110, cles: 24, ncc: 0.72, fin: 10, nb: 12};
+  const memTmp = new Float32Array(81);
+  function memGris(px, fw, fh, pas){                       // l'image en gris : pas 1 (telle quelle) ou 4 (4 fois plus petite)
+    if (pas === 1){ const g = new Uint8Array(fw * fh); for (let i = 0, j = 3; i < g.length; i++, j += 4) g[i] = px[j]; return {g, w: fw, h: fh}; }
+    const w = Math.floor(fw / pas), h = Math.floor(fh / pas), g = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ let s = 0; for (let b = 0; b < pas; b++){ let j = ((y * pas + b) * fw + x * pas) * 4 + 3; for (let a = 0; a < pas; a++, j += 4) s += px[j]; } g[y * w + x] = s / (pas * pas); }
+    return {g, w, h};
+  }
+  const memRayon = (z, fx, fy) => { const vu = S.vue, Rc = vu.Rc, Pm = vu.P, cx = ((z.x + fx / z.sx) / S.cssW * 2 - 1 + Pm[8]) / Pm[0], cy = (1 - (z.y + z.h - fy / z.sy) / S.cssH * 2 + Pm[9]) / Pm[5];
+    return [Rc[0] * cx + Rc[1] * cy - Rc[2], Rc[3] * cx + Rc[4] * cy - Rc[5], Rc[6] * cx + Rc[7] * cy - Rc[8]]; };      // (de profondeur 1)
+  const memInv = (R, T, X) => { const d = [X[0] - T[0], X[1] - T[1], X[2] - T[2]]; return [R[0] * d[0] + R[3] * d[1] + R[6] * d[2], R[1] * d[0] + R[4] * d[1] + R[7] * d[2], R[2] * d[0] + R[5] * d[1] + R[8] * d[2]]; };
+  function memProj(z, R, T, P){ const X = rot3(R, P), s = autoProj([X[0] + T[0], X[1] + T[1], X[2] + T[2]]); return [(s[0] - z.x) * z.sx, (z.y + z.h - s[1]) * z.sy, s[2]]; }
+  /* les détails de la surface, dans l'image lue à la pose (R, T) : [{x, y, P, ex, ey}] - ex, ey : de combien la surface avance (m) pour un pixel */
+  function autoDetails(z, R, T, G){
+    const fw = z.fw, fh = z.fh, g = G.g, cases = 9, cw = fw / cases, nl = Math.ceil(fh / cw), par = new Array(cases * nl), o = S.vue.oeil, out = [];
+    for (let y = 12; y < fh - 12; y += 2) for (let x = 12; x < fw - 12; x += 2){
+      if (autoProf(z, x, y) > AUTO.loin * 0.95) continue;
+      let a = 0, b = 0, c = 0;
+      for (let j = -3; j <= 3; j += 1) for (let i = -3; i <= 3; i += 1){ const k = (y + j) * fw + x + i, dx = g[k + 1] - g[k - 1], dy = g[k + fw] - g[k - fw]; a += dx * dx; b += dx * dy; c += dy * dy; }
+      const e = (a + c) / 2 - Math.sqrt((a - c) * (a - c) / 4 + b * b); if (e < 900) continue;      // (la plus petite des 2 variations : un vrai coin de gris, pas une ligne)
+      const q = Math.floor(y / cw) * cases + Math.floor(x / cw), L = par[q] || (par[q] = []);
+      const v = L.find(p => Math.abs(p.x - x) < 9 && Math.abs(p.y - y) < 9);
+      if (v){ if (e > v.e){ v.x = x; v.y = y; v.e = e; } } else L.push({x, y, e});
+    }
+    for (const L of par) if (L){ L.sort((p, q) => q.e - p.e); L.length = Math.min(L.length, 4); }
+    const T0 = par.filter(Boolean).flatMap(L => L.map((p, i) => [i, p])).sort((p, q) => p[0] - q[0] || q[1].e - p[1].e);
+    for (const [, p] of T0){
+      if (out.length >= MEM.max) break;
+      const d = 7, w = autoProf(z, p.x, p.y), wa = autoProf(z, p.x - d, p.y), wb = autoProf(z, p.x + d, p.y), wc = autoProf(z, p.x, p.y - d), wd = autoProf(z, p.x, p.y + d);
+      // SUR UNE FACE, PAS SUR SON BORD : l'inverse de la profondeur d'un plan varie en ligne droite dans l'image
+      const i0 = 1 / w; if (Math.abs(1 / wa + 1 / wb - 2 * i0) > 0.0025 * i0 || Math.abs(1 / wc + 1 / wd - 2 * i0) > 0.0025 * i0) continue;
+      if (Math.abs(wa - wb) > 0.25 * w || Math.abs(wc - wd) > 0.25 * w) continue;
+      const pt = (x, y, ww) => { const r = memRayon(z, x + 0.5, y + 0.5); return memInv(R, T, [o[0] + r[0] * ww, o[1] + r[1] * ww, o[2] + r[2] * ww]); };
+      const P = pt(p.x, p.y, w), A = pt(p.x - d, p.y, wa), B = pt(p.x + d, p.y, wb), C = pt(p.x, p.y - d, wc), D = pt(p.x, p.y + d, wd), k = 1 / (2 * d);
+      out.push({x: p.x + 0.5, y: p.y + 0.5, P, ex: [(B[0] - A[0]) * k, (B[1] - A[1]) * k, (B[2] - A[2]) * k], ey: [(D[0] - C[0]) * k, (D[1] - C[1]) * k, (D[2] - C[2]) * k], vu: 0, ok: 0});
+    }
+    return out;
+  }
+  /* chercher les détails des images clés dans l'image G, à ± portee pixels de là où la pose (R, T) les met. -> [{P, x, y, s, w, p}] */
+  function memChercher(z, R, T, G, cles, pas, portee, max){
+    const out = [], D = MEM.demi, N = (2 * D + 1) * (2 * D + 1), g = G.g, W = G.w, H = G.h;
+    let n = 0;
+    for (const k of cles) for (const p of k.pts){
+      if (n >= max) return out;
+      if (p.vu >= 8 && p.ok < 0.25 * p.vu) continue;       // (jamais retrouvé : ce n'était pas sur la pièce - une bougie posée dessus, un reflet)
+      const c = memProj(z, R, T, p.P); if (!(c[2] > 0.12) || c[0] < 12 || c[1] < 12 || c[0] >= z.fw - 12 || c[1] >= z.fh - 12) continue;
+      const pr = autoProf(z, Math.floor(c[0]), Math.floor(c[1])); if (c[2] > pr + 0.004 + 0.004 * c[2]) continue;      // (caché par une pièce de l'assemblage)
+      const a = memProj(z, R, T, [p.P[0] + 5 * p.ex[0], p.P[1] + 5 * p.ex[1], p.P[2] + 5 * p.ex[2]]), b = memProj(z, R, T, [p.P[0] + 5 * p.ey[0], p.P[1] + 5 * p.ey[1], p.P[2] + 5 * p.ey[2]]);
+      const j0 = (a[0] - c[0]) / 5, j1 = (b[0] - c[0]) / 5, j2 = (a[1] - c[1]) / 5, j3 = (b[1] - c[1]) / 5, det = j0 * j3 - j1 * j2; if (!(det > 0.12 && det < 9)) continue;
+      const i0 = j3 / det, i1 = -j1 / det, i2 = -j2 / det, i3 = j0 / det, K = pas === 1 ? k.G : k.G4, kx = p.x / pas - 0.5, ky = p.y / pas - 0.5;
+      let m = 0, ok = true, q = 0;
+      for (let y = -D; y <= D && ok; y++) for (let x = -D; x <= D; x++, q++){ const u = kx + i0 * x + i1 * y, v = ky + i2 * x + i3 * y, u0 = Math.floor(u), v0 = Math.floor(v); if (u0 < 0 || v0 < 0 || u0 >= K.w - 1 || v0 >= K.h - 1){ ok = false; break; }
+        const fu = u - u0, fv = v - v0, l = v0 * K.w + u0, t = (K.g[l] * (1 - fu) + K.g[l + 1] * fu) * (1 - fv) + (K.g[l + K.w] * (1 - fu) + K.g[l + K.w + 1] * fu) * fv; memTmp[q] = t; m += t; }
+      if (!ok) continue; m /= N; let s0 = 0; for (let i = 0; i < N; i++){ memTmp[i] -= m; s0 += memTmp[i] * memTmp[i]; } if (s0 < 9 * N) continue;
+      n++;
+      const X0 = Math.round(c[0] / pas - 0.5), Y0 = Math.round(c[1] / pas - 0.5);
+      const note = (x, y) => { if (x < D || y < D || x >= W - D || y >= H - D) return -1; let a1 = 0, a2 = 0, ab = 0, i = 0; for (let v = -D; v <= D; v++){ let l = (y + v) * W + x - D; for (let u = -D; u <= D; u++, i++, l++){ const t = g[l]; a1 += t; a2 += t * t; ab += t * memTmp[i]; } } const vr = a2 - a1 * a1 / N; return vr < 4 * N ? -1 : ab / Math.sqrt(vr * s0); };
+      let best = -1, bx = 0, by = 0; const saut = pas === 1 ? 2 : 1;
+      for (let dy = -portee; dy <= portee; dy += saut) for (let dx = -portee; dx <= portee; dx += saut){ const s = note(X0 + dx, Y0 + dy); if (s > best){ best = s; bx = dx; by = dy; } }
+      if (saut > 1 && best > 0.35){ const x0 = bx, y0 = by; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy){ const s = note(X0 + x0 + dx, Y0 + y0 + dy); if (s > best){ best = s; bx = x0 + dx; by = y0 + dy; } } }
+      if (pas === 1) p.vu++;
+      if (best < MEM.ncc) continue;
+      const l = note(X0 + bx - 1, Y0 + by), r = note(X0 + bx + 1, Y0 + by), h = note(X0 + bx, Y0 + by - 1), f = note(X0 + bx, Y0 + by + 1), fin = (a1, b1) => { const d2 = a1 - 2 * best + b1; return a1 < 0 || b1 < 0 || d2 > -1e-6 ? 0 : Math.max(-0.5, Math.min(0.5, 0.5 * (a1 - b1) / d2)); };
+      out.push({p, P: p.P, x: (X0 + bx + fin(l, r) + 0.5) * pas, y: (Y0 + by + fin(h, f) + 0.5) * pas, cx: c[0], cy: c[1], w: c[2], s: best});
+    }
+    return out;
+  }
+  function memPlans(M, z, pas){                            // chaque détail retrouvé : 2 plans du monde qui passent par l'oeil et par lui (un debout, un couché)
+    const o = S.vue.oeil.slice(), sa = pas / (S.vue.P[5] * S.cssH / 2 * z.sy), L = [];
+    M.forEach((m, i) => { const pl = (a, b) => { const N = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], l = Math.hypot(N[0], N[1], N[2]) || 1; return {N: [N[0] / l, N[1] / l, N[2] / l], f: 0}; };
+      for (const C of [pl(memRayon(z, m.x, m.y - 20), memRayon(z, m.x, m.y + 20)), pl(memRayon(z, m.x - 20, m.y), memRayon(z, m.x + 20, m.y))]) L.push({P: m.P, o, C: [C], sa, ie: 1e6 + i, pd: 1, ref: 0}); });
+    return L;
+  }
+  function memPose(z, R0, T0, M, pas, sm){               // la pose que ces détails donnent (sm : 1 sigma du déplacement attendu, m) -> {R, T, dans} ou rien
+    if (M.length < 8) return null;
+    // D'ABORD UN VOTE : le téléphone sait bien comment il est tourné, moins bien où il est. Chaque détail dit de combien la pièce a bougé en travers du regard.
+    const f = S.vue.P[5] * S.cssH / 2 * z.sy, Rc = S.vue.Rc; let ib = -1, nb = 0;
+    const V = M.map(m => [(m.x - m.cx) / f * m.w, (m.y - m.cy) / f * m.w]), tol = m => Math.max(0.006, 4 * pas / f * m.w);
+    for (let i = 0; i < M.length; i++){ let n = 0; for (let j = 0; j < M.length; j++) if (Math.hypot(V[i][0] - V[j][0], V[i][1] - V[j][1]) < tol(M[j])) n++; if (n > nb){ nb = n; ib = i; } }
+    if (nb < Math.max(6, 0.25 * M.length)) return null;
+    let sx = 0, sy = 0, n = 0; for (let j = 0; j < M.length; j++) if (Math.hypot(V[ib][0] - V[j][0], V[ib][1] - V[j][1]) < tol(M[j])){ sx += V[j][0]; sy += V[j][1]; n++; } sx /= n; sy /= n;
+    const T1 = [T0[0] + Rc[0] * sx + Rc[1] * sy, T0[1] + Rc[3] * sx + Rc[4] * sy, T0[2] + Rc[6] * sx + Rc[7] * sy];
+    const L = memPlans(M, z, pas), su = {L: new Array(36).fill(0), R: R0, T: T0, libre: true}; for (let i = 0; i < 6; i++) su.L[i * 7] = i < 3 ? 1 / (0.012 * 0.012) : 1 / (sm * sm);
+    let s = autoSol(L, R0, T1, 1.5, 8, null, false, su); s = autoSol(L, s.R, s.T, 1, 8, null, true, su);
+    const dans = M.filter(m => { const c = memProj(z, s.R, s.T, m.P); return Math.hypot(c[0] - m.x, c[1] - m.y) <= 2.2 * pas; });
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const m of dans){ x0 = Math.min(x0, m.x); x1 = Math.max(x1, m.x); y0 = Math.min(y0, m.y); y1 = Math.max(y1, m.y); }
+    if (dans.length < 8 || dans.length < 0.35 * M.length || Math.min(x1 - x0, y1 - y0) < 45) return null;      // (étalés : sinon la pose tourne autour d'eux)
+    return {R: s.R, T: s.T, dans};
+  }
+  /* la pose d'après la mémoire, sur l'image qu'on vient de lire à (R0, T0). -> {R, T, n, su} ou rien */
+  function autoMemoire(v, z, R0, T0, loin){
+    const a = v.auto; if (!a.mem || !a.mem.length) return null;
+    const G = memGris(pxA, z.fw, z.fh, 1), e = memInv(R0, T0, S.vue.oeil), av = S.vue.avant, d = [R0[0] * av[0] + R0[3] * av[1] + R0[6] * av[2], R0[1] * av[0] + R0[4] * av[1] + R0[7] * av[2], R0[2] * av[0] + R0[5] * av[1] + R0[8] * av[2]];
+    const L = a.mem.map(k => [Math.hypot(k.e[0] - e[0], k.e[1] - e[1], k.e[2] - e[2]) + 0.8 * Math.acos(Math.max(-1, Math.min(1, k.d[0] * d[0] + k.d[1] * d[1] + k.d[2] * d[2]))), k]).sort((p, q) => p[0] - q[0]).slice(0, 3).map(q => q[1]);
+    let m = null, R = R0, T = T0;
+    if (!loin){ const M = memChercher(z, R, T, G, L, 1, MEM.fin, 90); a.memVu = M.length; m = memPose(z, R, T, M, 1, 0.03); if (m && m.dans.length < MEM.nb) m = null; }
+    if (!m){                                              // rien tout près : d'abord sur l'image 4 fois plus petite (± 48 pixels), puis de nouveau fin
+      const G4 = memGris(pxA, z.fw, z.fh, 4), c = memPose(z, R0, T0, memChercher(z, R0, T0, G4, L, 4, 12, 90), 4, 0.08); if (!c) return null;
+      m = memPose(z, c.R, c.T, memChercher(z, c.R, c.T, G, L, 1, MEM.fin, 90), 1, 0.03); if (!m || m.dans.length < MEM.nb) return null;
+    }
+    for (const q of m.dans) q.p.ok++;
+    const H = autoEq(memPlans(m.dans, z, 1), m.R, m.T, 1, true, null, true, null, null).H.map(x => x * AUTO.compte);
+    for (let i = 0; i < 6; i++) H[i * 7] += i < 3 ? 1e4 : 400;
+    for (let i = 0; i < 36; i++) H[i] *= MEM.poids;
+    return {R: m.R, T: m.T, n: m.dans.length, su: {L: H, R: m.R, T: m.T, libre: true}, L};
+  }
+  /* une image clé de plus : la lecture tient (R, T), l'image est nette, et on n'a rien d'ici encore */
+  function autoRetenir(v, z, R, T, vp, tm, note, peu){
+    const a = v.auto; if (!a.mem) a.mem = [];
+    const e = memInv(R, T, S.vue.oeil), av = S.vue.avant, d = [R[0] * av[0] + R[3] * av[1] + R[6] * av[2], R[1] * av[0] + R[4] * av[1] + R[7] * av[2], R[2] * av[0] + R[5] * av[1] + R[8] * av[2]], dist = Math.max(0.25, autoPres(v, R, T));
+    let pr = null; for (const k of a.mem) if (Math.hypot(k.e[0] - e[0], k.e[1] - e[1], k.e[2] - e[2]) < (peu ? 0.07 : 0.22) * dist && k.d[0] * d[0] + k.d[1] * d[1] + k.d[2] * d[2] > (peu ? 0.99 : 0.966)) pr = k;      // (peu, il ne reste guère de détails à retrouver d'ici : la prochaine image clé n'attend pas - en approchant, tout grossit)
+    if (pr && !(note > pr.note + 0.12)) return false;     // (déjà vu d'ici, et pas moins bien)
+    autoLire(v, z, R, T, vp); const G = memGris(pxA, z.fw, z.fh, 1), pts2 = autoDetails(z, R, T, G); if (pts2.length < 14) return false;
+    if (pr) a.mem.splice(a.mem.indexOf(pr), 1); else if (a.mem.length >= MEM.cles){ let vieux = 1; for (let i = 2; i < a.mem.length; i++) if (a.mem[i].t < a.mem[vieux].t) vieux = i; a.mem.splice(vieux, 1); }      // (la première, prise d'une vue d'ensemble, reste)
+    a.mem.push({G, G4: memGris(pxA, z.fw, z.fh, 4), pts: pts2, e, d, note, t: tm}); return true;
+  }
+  const autoMemOublier = a => { a.mem = []; a.memDoute = 0; };
   /* à chaque image de la séance (avant de dessiner) : chercher, ou tenir le placement */
   function autoImage(v, vp, tm){
     const a = v.auto; if (!a || v.mode !== "auto") return;
@@ -5455,11 +5525,12 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
     const noter = r => { a.bilan = r && {nvu: r.nvu, nin: r.nin, rms: r.rms, nar: r.nar, flou: r.flou, bon: r.bon, aut: r.aut, autDans: r.autDans, seule: r.seule, acc: r.acc && [Math.round(r.acc.ici * 100), Math.round(r.acc.cote * 100), r.acc.sur]}; };
     if (a.etat === "cherche"){
       if (!S.camTex){                                    // pas d'image de la caméra : ce téléphone ne la donne pas (on le sait tout de suite), ou elle tarde (3 s)
-        a.sansCam = (a.sansCam || 0) + 1;
-        if (a.sansCam > (S.camDispo ? 90 : 8)){ v.mode = "points"; v.sansCam = true; verifDevant(); v.info = t("vAutoPasCam"); v.infoFin = performance.now() + 7000; majUI(); }
+        // (v1.0.81) LA CAMÉRA MET UN INSTANT À DÉMARRER : ON L'ATTEND. Jean-Julien 2026-12-26 (vidéo, à 0:06) : « Ce téléphone ne donne pas l'image de la
+        // caméra » après 8 images, pendant qu'elle s'ouvrait - faux. On ne le dit qu'après 6 secondes sans image ; et si elle arrive plus tard, on cherche.
+        if (!a.sansCam) a.sansCam = tm; const long = tm - a.sansCam > 6000; if (long !== !!v.sansCam){ v.sansCam = long; majUI(); }
         return;
       }
-      a.sansCam = 0;
+      if (a.sansCam){ a.sansCam = 0; v.sansCam = false; a.debut = tm; majUI(); }
       if (a.n % autoCadence(a, AUTO.tousCherche)) return;
       if (app > AUTO.viteCherche){ if (++a.vite === 4) majUI(); return; }      // (ça défile trop vite pour lire l'image ; au bout d'une demi-seconde, on le dit : « Moins vite »)
       if (a.vite >= 4){ a.vite = 0; majUI(); } else a.vite = 0;
@@ -5519,24 +5590,46 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
     let acquis = perdu ? autoSaut(a.su) : a.su; const Rl = v.R, Tl = v.T;
     const su = {L: acquis.map(x => x * Math.min(1, AUTO.retenu / a.vues.length) / AUTO.compte), R: v.R, T: v.T, libre: perdu};
     if (!perdu && AUTO.qT > 0) su.L = autoRelache(su.L);      // (v1.0.80 : voir autoRelache)
-    let r = autoAligner(v, v.R, v.T, vp, perdu, su);
+    // (v1.0.81) D'ABORD LA MÉMOIRE DE LA PIÈCE : les détails de sa surface, retrouvés dans cette image, disent où elle est ; puis ses arêtes finissent, serré.
+    const tientDe = q => q.nin >= 20 && q.nin >= AUTO.partSuivi * q.nvu && q.rms <= 1.15 && q.nar >= 2;
+    let me = null, r = null, bords = true;
+    { const zm = a.mem && a.mem.length ? autoZone(v, v.R, v.T) : null;
+      if (zm){ autoLire(v, zm, v.R, v.T, vp); me = autoMemoire(v, zm, v.R, v.T, perdu); }
+      if (me){
+        r = autoAligner(v, me.R, me.T, vp, "serre", me.su); bords = !!r && r.nvu >= 20 && tientDe(r) && autoBouge(v, me.R, me.T, r.R, r.T) < 0.02;
+        if (!r) r = {z: zm, dans: [], nvu: 0, nin: 0, rms: 9, nar: 0};
+        if (!bords){ r.R = me.R; r.T = me.T; }            // (les arêtes ne se lisent pas ici : la pose des détails, telle quelle)
+        r.nvu = Math.max(20, r.nvu);
+      } }
+    // LA MÉMOIRE SE CORRIGE AVEC LES ARÊTES, PETIT À PETIT : les premières images clés ont pu être prises sur un dessin un peu à côté. À chaque lecture où les
+    // arêtes tiennent, les détails retrouvés avancent d'une petite part (MEM.gain) vers la place que les arêtes leur donnent : une lecture fausse ne les
+    // emmène pas, cent lectures d'accord les corrigent.
+    if (me && bords && MEM.gain > 0) for (const k of me.L) for (const p of k.pts){
+      const X = rot3(me.R, p.P), Q = memInv(r.R, r.T, [X[0] + me.T[0], X[1] + me.T[1], X[2] + me.T[2]]); p.P = [p.P[0] + MEM.gain * (Q[0] - p.P[0]), p.P[1] + MEM.gain * (Q[1] - p.P[1]), p.P[2] + MEM.gain * (Q[2] - p.P[2])];
+    }
+    if (RA.essai) a.memDbg = [a.mem ? a.mem.length : 0, a.memVu || 0, me ? me.n : 0, bords ? 1 : 0, me ? Math.round(autoBouge(v, me.R, me.T, r.R, r.T) * 1000) : null];
+    if (!r) r = autoAligner(v, v.R, v.T, vp, perdu, su);
     a.ms = performance.now() - t0; a.msMoy = a.msMoy ? a.msMoy * 0.7 + a.ms * 0.3 : a.ms; noter(r);
     if (!r || r.nvu < 20) return;                          // (la pièce repère n'est pas dans l'image : le suivi du téléphone tient le placement)
     // repris après un glissement : si ce qu'on voit tient la pose à lui seul (bon), ou si elle a peu bougé (6 cm : ce que l'image ne dit
     // pas est resté à peu près juste). Sinon on attend.
-    const tient = r.nin >= 20 && r.nin >= AUTO.partSuivi * r.nvu && r.rms <= 1.15 && r.nar >= 2;
+    const tient = !!me || tientDe(r);
     // (v1.0.80) LA REPRISE LARGE est acceptée si ce qu'on voit tient la pose à lui seul (bon) ; ou si la lecture colle et déplace peu le dessin (6 cm) ; ou -
     // nouveau - si elle colle et qu'un COIN de la pièce repère s'y confirme (autoControle) : de près le suivi du téléphone glisse de plus de 6 cm, et un coin
     // confirmé ne trompe pas. Elle est toujours CONTRÔLÉE (le bon trait : autoJumelles ; strict si elle déplace le dessin de 2 cm ou plus).
     // En suivant, le bon trait est contrôlé toutes les 0,8 s (AUTO.jumMs).
-    let ok = tient, repris = perdu;
+    let ok = tient, repris = perdu && !me;
     { const bouge = autoBouge(v, v.R, v.T, r.R, r.T);
-      if (ok && (perdu || tm - (a.tJum || 0) >= AUTO.jumMs)){
+      // LE BON TRAIT SE CONTRÔLE AUSSI QUAND LA MÉMOIRE TIENT : un placement décalé d'une épaisseur (le dessous d'un plat pris pour son dessus) serait retenu
+      // tel quel. Décalé : on prend le bon trait, et on oublie ce qu'on avait retenu.
+      if (me && bords && tm - (a.tJum || 0) >= AUTO.jumMs){
+        a.tJum = tm; const j = autoJumelles(v, r, vp, false); if (j){ r = j; me = null; repris = perdu; autoMemOublier(a); a.memPret = 0; } else if (j === false) a.memPret = 0;
+      } else if (!me && ok && (perdu || tm - (a.tJum || 0) >= AUTO.jumMs)){
         a.tJum = tm; const j = autoJumelles(v, r, vp, perdu && bouge >= 0.02);
         if (j === false) ok = false; else if (j) r = j;
         if (ok && perdu) ok = r.bon || (r.colle && bouge < 0.06) || (a.ctlCoins > 0 && a.ctlLong >= 0.6);      // (un coin confirmé, ses 2 arêtes soutenues sur 60 % de leur longueur visible : 35 % des points suffisent - le dessous d'un plat ne se voit souvent pas)
         if (!ok && perdu) a.jetTour = (a.jetTour || 0) + 1;
-      } else if (perdu) a.jetTour = (a.jetTour || 0) + 1; }
+      } else if (perdu && !me) a.jetTour = (a.jetTour || 0) + 1; }
     // (v1.0.80) UNE ARÊTE DANS LE VIDE (r.vide, voir autoVide) : la lecture tient, mais le dessin glisse peut-être le long de ce qui le tient. 2 lectures de
     // suite : on tente la reprise large SUR CETTE IMAGE (au plus toutes les 0,4 s : AUTO.largeMs). Elle n'est prise que si elle fait MIEUX : elle colle, plus
     // aucune arête dans le vide, plus de points sur un bord, et contrôlée comme toute reprise large. Sinon la lecture fine reste (et la pastille se grise
@@ -5544,13 +5637,14 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
     if (!perdu){
       a.vide = ok && r.vide ? (a.vide || 0) + 1 : 0;
       { const vd = a.vide >= 3; if (vd !== !!a.videDit){ a.videDit = vd; majUI(); } }
+      if (me && a.vide >= MEM.vide){ autoMemOublier(a); a.memPret = 0; }      // (près d'une seconde qu'un bout de la pièce est dessiné dans le vide : la mémoire tient le dessin au mauvais endroit)
       if (a.vide >= 2 && tm - (a.tLarge || 0) >= AUTO.largeMs){
         a.tLarge = tm;
         const acq = autoSaut(a.su), w = autoAligner(v, v.R, v.T, vp, true, {L: acq.map(x => x * Math.min(1, AUTO.retenu / a.vues.length) / AUTO.compte), R: v.R, T: v.T, libre: true});
         if (RA.essai) a.videEssai = w ? [w.nvu, w.nin, w.colle ? 1 : 0, w.vide ? 1 : 0, Math.round(autoBouge(v, v.R, v.T, w.R, w.T) * 1000)] : null;
         if (w && w.nvu >= 20 && w.nin >= 20 && w.nin >= AUTO.partSuivi * w.nvu && w.rms <= 1.15 && w.nar >= 2 && !w.vide && w.nin > r.nin){
           const bw = autoBouge(v, v.R, v.T, w.R, w.T), j = autoJumelles(v, w, vp, bw >= 0.02);
-          if (j !== false && (w.bon || (w.colle && bw < 0.06) || (a.ctlCoins > 0 && a.ctlLong >= 0.6))){ r = j || w; repris = true; acquis = acq; a.vide = 0; if (a.videDit){ a.videDit = false; majUI(); } }
+          if (j !== false && (w.bon || (w.colle && bw < 0.06) || (a.ctlCoins > 0 && a.ctlLong >= 0.6))){r = j || w; if (bw > 0.006) autoMemOublier(a); repris = true; acquis = acq; a.vide = 0; if (a.videDit){ a.videDit = false; majUI(); } }
         }
         if (!repris) a.jetTour = (a.jetTour || 0) + 1;
       }
@@ -5578,7 +5672,7 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
       if (!a.pol) a.pol = new Map(); for (const [ie, q] of P) if (q[0] >= 4 && Math.abs(q[1]) >= 0.75 * q[0]) a.pol.set(ie, {s: q[1] > 0 ? 1 : -1, t: tm}); }
     const c = autoVue(r);
     if (repris){ const H = autoInfo(r); a.su = acquis.map((x, i) => x + H[i]); a.angleAcquis = Math.max(a.angleAcquis || 0, a.angle || 0); a.vues = [c]; a.glisse = (a.glisse || 0) + 1; }
-    else if (a.vues.every(q => autoEcart(q, c) > 0.17 || Math.abs(q.dist - c.dist) > 0.3 * c.dist)){      // un nouvel endroit
+    else if (bords && a.vues.every(q => autoEcart(q, c) > 0.17 || Math.abs(q.dist - c.dist) > 0.3 * c.dist)){      // un nouvel endroit
       const tourne = a.vues.every(q => autoEcart(q, c) > 0.17);      // (vu d'un autre CÔTÉ, pas seulement de plus près)
       // CE QU'ON VOIT D'ICI EST-IL D'ACCORD AVEC CE QU'ON SAVAIT ? On aligne une fois de plus, librement (sans l'acquis). Si la pièce
       // repère s'en va de plus d'un pixel et demi, les 2 endroits se contredisent : le premier se croyait sûr de ce qu'il ne voyait
@@ -5601,8 +5695,10 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
     }
     const doute = a.rate >= 2; a.rate = 0; if (!a.sain || doute){ a.sain = true; majUI(); }
     const un0 = v.unEndroit, pr = autoPrecision(v); if (Math.abs(pr - v.prec) > 0.5 || un0 !== v.unEndroit){ v.prec = pr; verifUI(); }
+    // UNE IMAGE CLÉ DE PLUS (voir « la mémoire de la pièce ») : les arêtes tiennent, rien dans le vide, le téléphone ne va pas vite
+    { const b = autoBouge(v, Rl, Tl, v.R, v.T); a.memPret = bords && !r.vide && b < MEM.cale ? (a.memPret || 0) + 1 : 0; }      // (la PREMIÈRE attend que les arêtes aient calé le dessin : prise tout de suite, elle garderait l'erreur du placement - essayé, 12 mm au lieu de 4)
+    if (bords && !r.vide && !a.jum && (a.mem.length || a.memPret >= MEM.pret) && app < MEM.vite && tm - (a.tCle || 0) >= 200){ a.tCle = tm; autoRetenir(v, r.z, v.R, v.T, vp, tm, r.nin / r.nvu, me && me.n < MEM.peu); }
   }
-  function autoGeste(e, quoi){ /* (v1.0.77) plus de contour à l'écran : rien à tourner ni à agrandir */ }
   RA.autoMesure = (R, T) => {                             // (essais : les bords trouvés autour d'une pose donnée, point par point)
     const v = S.verif, z = autoZone(v, R, T); if (!z || !S.camTex) return null;
     autoLire(v, z, R, T, {x: 0, y: 0, width: S.vpL, height: S.vpH});
@@ -5637,23 +5733,19 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
     // (v1.0.76) ACCROCHÉ, PAS ENCORE VERROUILLÉ (placement automatique) : on voit au travers, un seul geste à faire - « Verrouiller ».
     // La transparence, le contour, la précision et le verdict viennent une fois verrouillé.
     const libre = auto && place && !(v.auto && v.auto.verrou);
-    for (const id of ["raContour", "raDefaire", "raOk", "raKo", "raMode", "raDeverrou"]) $(id).hidden = !v;
+    for (const id of ["raContour", "raOk", "raKo", "raDeverrou"]) $(id).hidden = !v;
     $("raVerrouL").hidden = !libre;
     $("raTransp").hidden = !place || libre;
     $("raReposerT").textContent = t(v ? "vRecommencer" : "raReposer");
-    if (!v){ puce.hidden = true; $("raPas").hidden = true; ptsBoite.textContent = ""; mire.hidden = true; loupe.hidden = true; }
+    if (!v){ puce.hidden = true; $("raPas").hidden = true; ptsBoite.textContent = ""; }
     else {
       const sur = place && !libre;
-      $("raReposer").hidden = auto ? !libre : !v.obs.length; $("raDeverrou").hidden = !(auto && sur); $("raDefaire").hidden = auto || !v.obs.length; $("raContour").hidden = !sur; $("raOk").hidden = $("raKo").hidden = !sur;
-      $("raMode").hidden = place || !!v.obs.length || !!v.sansCam;        // (le choix de la façon de placer : tant que rien n'est montré)
-      $("raModeT").textContent = t(auto ? "vPoints" : "vAutoB"); $("raMode").classList.toggle("versAuto", !auto);
+      $("raReposer").hidden = !libre; $("raDeverrou").hidden = !(auto && sur); $("raContour").hidden = !sur; $("raOk").hidden = $("raKo").hidden = !sur;
       $("raContour").classList.toggle("on", v.contour);
       if (+$("raTranspR").value !== v.transp) $("raTranspR").value = v.transp;
       $("raTranspV").textContent = v.transp + " %";
-      const pas = $("raPas"), fl = pas.querySelector("svg"), nc = auto ? (v.auto && v.auto.nbCoins) || 0 : v.nb; pas.hidden = place;      // l'avancement - avec des points : 2 coins, un autre endroit, 2 coins ; en automatique (v1.0.77) : 3 coins
-      pas.classList.toggle("auto", auto);
-      pas.querySelectorAll("i").forEach((e, i) => { e.classList.toggle("on", i < nc); e.classList.toggle("suivant", auto && i === nc); });
-      fl.classList.toggle("on", v.nb >= 2 && !v.unEndroit); fl.classList.toggle("afaire", v.nb >= 2 && v.unEndroit);
+      const pas = $("raPas"), nc = (v.auto && v.auto.nbCoins) || 0; pas.hidden = place || !S.camVue;      // l'avancement (v1.0.77) : 3 coins
+      pas.querySelectorAll("i").forEach((e, i) => { e.classList.toggle("on", i < nc); e.classList.toggle("suivant", i === nc); });
       puce.hidden = !sur;
       if (sur){
         // (v1.0.76) VERROUILLÉ D'UN SEUL ENDROIT : PAS DE CHIFFRE. Ce qu'une seule vue ne dit pas (la profondeur, un basculement vers
@@ -5674,7 +5766,6 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
   function verifMessage(){
     const v = S.verif;
     if (v.info && performance.now() < v.infoFin) return dire(null, v.info);
-    if (v.pris !== null) return dire("vGlisser");
     if (v.mode === "auto"){
       const a = v.auto;
       if (v.prec === null){
@@ -5686,78 +5777,15 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
       }
       return dire(a && !a.sain ? "vAutoPerdu" : a && !a.verrou ? "vAutoPas" : v.unEndroit || (v.prec > 30 && !(a && a.angle >= 0.7)) ? "vAutoPlace" : "vAutoPlace2");      // (« Faites le tour » tant que ça peut encore s'améliorer : moins de 3 cm, ou 40° de tour déjà faits)
     }
-    if (v.prec === null){
-      if (!v.nb) return dire("vMontrer");
-      const reste = Math.max(0, 4 - v.nb);
-      if (v.nb >= 2 && v.unEndroit)                       // il faut un 2e endroit : on le dit dès le 2e coin, et on dit quand on a assez bougé
-        return dire(null, t(S.vue && endroits(v, S.vue.oeil) >= DEUX ? "vDIci" : "vPas")(reste));
-      return dire(null, t("vEncore")(reste));
-    }
-    if (v.ref && v.flou) return dire("vRecale2");         // (recalé en travers d'une seule visée : il manque la profondeur)
-    dire(v.prec > 20 && v.obs.length < 6 ? "vAutreVue" : "vPlace");      // (le conseil, tant qu'il peut encore aider)
   }
-  /* gestes : on prend le point orange le plus proche du doigt ; la mire est au-dessus du doigt, pour voir le coin */
-  const HAUT = 68;
+  /* gestes : toucher une pièce, une fois l'assemblage placé, dit son numéro */
   function verifBas(e){
-    const v = S.verif; if (v.mode === "auto" && v.prec === null) return autoGeste(e, "bas");
-    if (!S.vue || v.pris !== null || pts.size) return;
+    if (S.verif.prec === null || !S.vue || pts.size) return;
     try { geste.setPointerCapture(e.pointerId); } catch (err) { /* rien */ }
-    pts.set(e.pointerId, {x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, bouge: false});
-    let best = null, db = 46;
-    v.coins.forEach((q, i) => { if (v.pts[i].hidden) return; const s = ecran(monde(v, q)); if (!s) return; const d = Math.hypot(s[0] - e.clientX, s[1] - e.clientY); if (d < db){ db = d; best = {i, s}; } });
-    if (best){
-      let sur = 0;                                         // (pose sûre : l'écart-type de ce coin, en mètres ; 0 : pas encore placé)
-      if (v.prec !== null){
-        const E = equations(v.obs, v.R, v.T, true), inv = inverse6(E.H), X = rot3(v.R, mdl(v, v.coins[best.i]));
-        if (inv){ let tr = 0; for (const r of [[0, X[2], -X[1], 1, 0, 0], [-X[2], 0, X[0], 0, 1, 0], [X[1], -X[0], 0, 0, 0, 1]]) for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) tr += r[i] * inv[i * 6 + j] * r[j]; if (tr >= 0) sur = Math.sqrt(tr) + 0.002; }
-      }
-      v.pris = {i: best.i, id: e.pointerId, dx: best.s[0] - e.clientX, dy: best.s[1] - e.clientY, R: v.R.slice(), T: v.T.slice(), base: v.obs.slice(), ref: v.ref, x: best.s[0], y: best.s[1], decal: 0, sur}; majUI();
-    }
+    pts.set(e.pointerId, {x0: e.clientX, y0: e.clientY, bouge: false});
   }
-  function verifBouge(e){
-    const v = S.verif; if (v.mode === "auto" && v.prec === null) return autoGeste(e, "bouge");
-    const d = pts.get(e.pointerId); if (!d || !S.vue) return;
-    d.x = e.clientX; d.y = e.clientY; if (Math.hypot(d.x - d.x0, d.y - d.y0) > 9) d.bouge = true;
-    const g = v.pris; if (!g || g.id !== e.pointerId || !d.bouge) return;
-    g.decal = Math.min(HAUT, g.decal + 6);                                       // la mire monte au-dessus du doigt, en douceur
-    g.x = e.clientX + g.dx; g.y = e.clientY + g.dy - g.decal;
-    verifViser(v, g, false);
-  }
-  function verifViser(v, g, fin){                        // le coin pris vise le point (g.x, g.y) de l'écran
-    const r = rayon(g.x, g.y), oeil = S.vue.oeil;
-    // le même coin, montré du même endroit (à 15 cm près) : on remplace ; d'un autre endroit : une vue de plus
-    const base = g.base.filter(o => !(o.i === g.i && Math.hypot(o.o[0] - oeil[0], o.o[1] - oeil[1], o.o[2] - oeil[2]) < 0.15));
-    let ref = g.ref;
-    const neuf = {i: g.i, P: mdl(v, v.coins[g.i]), o: r.o, d: r.d, sa: r.sa, ep: ref ? ref.ep : 0};
-    let obs = base.concat([neuf]);
-    if (fin && g.sur && base.length >= 4){
-      // la pose était sûre, et ce coin remontré tombe loin de son rayon : le suivi du téléphone a glissé -> une nouvelle époque
-      const X = rot3(g.R, neuf.P), q = [X[0] + g.T[0] - r.o[0], X[1] + g.T[1] - r.o[1], X[2] + g.T[2] - r.o[2]], k = q[0] * r.d[0] + q[1] * r.d[1] + q[2] * r.d[2];
-      const le = Math.hypot(q[0] - k * r.d[0], q[1] - k * r.d[1], q[2] - k * r.d[2]);
-      if (le > Math.max(0.008, 4 * g.sur)){
-        ref = {ep: (ref ? ref.ep : 0) + 1, R: g.R.slice(), T: g.T.slice(), sp: le};
-        neuf.ep = ref.ep; obs = base.map(o => Object.assign({}, o, {o0: o.o.slice()})).concat([neuf]);
-        v.info = t("vRecale"); v.infoFin = performance.now() + 3500; vibrer([12, 50, 12]);
-      }
-    }
-    if (ref) obs = recaler(v, obs, ref);
-    verifResoudre(v, obs, fin);                           // (on part de la pose en cours : le glissement est suivi pas à pas)
-    if (fin){
-      const avant = v.prec; v.obs = obs; v.ref = ref; v.prec = verifPrecision(v); S.veutAncre = true;
-      if (avant === null && v.prec !== null){ v.depuis = performance.now(); vibrer([16, 60, 22]); } else if (!v.info) vibrer(10);    // placé : l'assemblage apparaît en fondu
-    }
-  }
-  function verifLeve(e, annule){
-    const v = S.verif; if (v.mode === "auto" && v.prec === null) return autoGeste(e, "leve");
-    const d = pts.get(e.pointerId); pts.delete(e.pointerId); if (!d || d.x0 === undefined) return;
-    const g = v.pris;
-    if (g && g.id === e.pointerId){
-      v.pris = null;
-      if (d.bouge && !annule) verifViser(v, g, true); else { v.R = g.R; v.T = g.T; verifMat(v); }
-      majUI(); return;
-    }
-    if (!d.bouge && !annule) verifToucher(d.x, d.y);
-  }
+  function verifBouge(e){ const d = pts.get(e.pointerId); if (d && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 9) d.bouge = true; }
+  function verifLeve(e, annule){ const d = pts.get(e.pointerId); pts.delete(e.pointerId); if (d && d.x0 !== undefined && !d.bouge && !annule) verifToucher(d.x0, d.y0); }
   function verifToucher(x, y){                           // une pièce touchée : son numéro
     const v = S.verif; let best = null;
     for (const p of piecesL){
@@ -5827,7 +5855,7 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
   }
   const VERT_REPERE = [0.37, 0.82, 0.54], LISERE = [0.03, 0.04, 0.05];
   function dessinerVerif(PV, oeilMonde, sansPoints, larg, haut){
-    const v = S.verif, tm = performance.now(); if (!sansPoints){ verifSuivre(v); verifLisser(v, tm); }
+    const v = S.verif, tm = performance.now(); if (!sansPoints) verifLisser(v, tm);
     const M = mul(PV, v.Md || v.M), L = [0.3, -0.5, 0.8], place = v.prec !== null, auto = v.mode === "auto", a = auto ? v.auto : null;
     /* (v1.0.80) LE DESSIN S'ESTOMPE DÈS QU'IL EST PERDU (la pièce repère est à l'écran, et plus rien ne colle depuis 1,2 s) : on ne montre plus pour sûr un
        dessin qui est peut-être à côté. Il revient en un quart de seconde dès qu'une lecture le tient. */
@@ -5885,7 +5913,7 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
     if (sansPoints) return;
     if (v.mode === "auto"){                               // (pas de points orange : c'est l'image qui place) ; (v1.0.77) en cherchant, les coins trouvés sont des ronds verts
       // (v1.0.78) une piste ne montre ses ronds qu'après 3 dixièmes de seconde : celle qui est abandonnée tout de suite ne fait plus clignoter un rond vert
-      const hy = !place && a && a.hyp && performance.now() - (a.hyp.ne || 0) >= 300 ? a.hyp : null, I = hy && hy.vus ? hy.vus : [], Rr = hy && hy.reste ? hy.reste : [], montres = []; mire.hidden = true;
+      const hy = !place && a && a.hyp && performance.now() - (a.hyp.ne || 0) >= 300 ? a.hyp : null, I = hy && hy.vus ? hy.vus : [], Rr = hy && hy.reste ? hy.reste : [], montres = [];
       v.pts.forEach((e, k) => {                           // d'abord les coins trouvés (verts), puis ceux qui restent à montrer (des ronds blancs, là où la piste les met)
         const q = k < I.length ? I[k] : k - I.length < Rr.length ? Rr[k - I.length] : null, s = q ? ecran(monde(v, q)) : null, cl = k < I.length ? "raPt trouve" : "raPt reste";
         if (!s || montres.some(m => Math.hypot(m[0] - s[0], m[1] - s[1]) < (k < I.length ? 12 : 26))){ e.hidden = true; return; }      // (2 coins l'un sur l'autre à l'écran - le dessus et le dessous d'un plat : un seul rond)
@@ -5894,36 +5922,8 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
       });
       return;
     }
-    const E = v.coins.map((q, i) => ({i, s: ecran(monde(v, q))})).filter(o => o.s).sort((a, b) => a.s[2] - b.s[2]), garde = [];
-    for (const e of v.pts) e._vu = false;
-    for (const o of E){                                  // 2 coins l'un sur l'autre à l'écran : on garde le plus proche de l'œil
-      if (garde.some(g => Math.hypot(g.s[0] - o.s[0], g.s[1] - o.s[1]) < 15) && !(v.pris && v.pris.i === o.i)) continue;
-      garde.push(o);
-      const e = v.pts[o.i]; e._vu = true; e.hidden = false; e.style.transform = "translate(" + o.s[0].toFixed(1) + "px," + o.s[1].toFixed(1) + "px)";
-      const cl = "raPt" + (v.obs.some(q => q.i === o.i) ? " vu" : "") + (v.pris && v.pris.i === o.i ? " pris" : ""); if (e.className !== cl) e.className = cl;
-    }
-    for (const e of v.pts) if (!e._vu) e.hidden = true;
-    const g = v.pris;
-    mire.hidden = !(g && g.decal > 0);
-    if (g && g.decal > 0) mire.style.transform = "translate(" + g.x.toFixed(1) + "px," + g.y.toFixed(1) + "px)";
   }
-  /* la loupe : l'image de la caméra grossie 3 fois autour de la mire (si le téléphone donne l'image de la caméra) */
   let quad = null;
-  function dessinerLoupe(PV, vp){
-    const v = S.verif, g = v.pris; loupe.hidden = !(g && g.decal > 0 && S.camTex);
-    if (loupe.hidden) return;
-    const W = racine.clientWidth || innerWidth, H = racine.clientHeight || innerHeight, C = 132, Z = 3;
-    const mr = msg.getBoundingClientRect(), gauche = g.x > W / 2, lx = gauche ? 14 : W - C - 14, ly = Math.round((mr.height ? mr.bottom : 64) + 10);   // du côté opposé au doigt, sous le message
-    loupe.style.transform = "translate(" + lx + "px," + ly + "px)";
-    const kx = vp.width / W, ky = vp.height / H, fx = Math.round(vp.x + lx * kx), fw = Math.round(C * kx), fh = Math.round(C * ky), fy = Math.round(vp.y + vp.height - (ly + C) * ky);
-    const nx = g.x / W * 2 - 1, ny = 1 - g.y / H * 2, sx = Z * W / C, sy = Z * H / C;
-    const Zm = [sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, 1, 0, -sx * nx, -sy * ny, 0, 1];
-    gl.viewport(fx, fy, fw, fh); gl.enable(gl.SCISSOR_TEST); gl.scissor(fx, fy, fw, fh);
-    gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    dessinerCamera(Zm);
-    dessinerVerif(mul(Zm, PV), S.vue.oeil, true, fw, fh);
-    gl.disable(gl.SCISSOR_TEST); gl.viewport(vp.x, vp.y, vp.width, vp.height);
-  }
   function dessinerCamera(Mq){                           // l'image de la caméra, plein cadre (matrice de zoom Mq)
     if (!PG.cam) PG.cam = prog(`attribute vec3 p;uniform mat4 M;uniform float f;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,mix(p.y*.5+.5,.5-p.y*.5,f));gl_Position=M*vec4(p.xy,0.,1.);}`,
                                `#ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -5954,13 +5954,13 @@ uniform sampler2D T;varying vec2 uv;void main(){gl_FragColor=vec4(texture2D(T,uv
         v.photo = {w, h, px};
       }
     } catch (err) { v.photo = null; }
-    S.fini = {verdict, photo: v.photo, nom: v.nom, prec: v.prec, nb: v.nb, un: v.mode === "auto" && !!v.unEndroit};      // (un : verrouillé d'un seul endroit - pas de chiffre de précision)
+    S.fini = {verdict, photo: v.photo, nom: v.nom, prec: v.prec, un: v.mode === "auto" && !!v.unEndroit};      // (un : verrouillé d'un seul endroit - pas de chiffre de précision)
     if (RA.session) RA.session.end().catch(() => {});
   }
   function verifFermer(v){
     libererLots([v.lotRep]); if (v.lotSel) libererLots([v.lotSel]); if (v.lotRepF) libererLots([v.lotRepF]);
     libererLots(v.lotsC.map(o => o.face)); libererLots(v.lotsC.map(o => o.trait));
-    ptsBoite.textContent = ""; mire.hidden = true; loupe.hidden = true; puce.hidden = true;
+    ptsBoite.textContent = ""; puce.hidden = true;
   }
   /* le résultat : « Conforme » ou « À corriger », gardé sur le téléphone, avec la photo à envoyer au bureau */
   function verifResultat(f){
@@ -5995,14 +5995,6 @@ uniform sampler2D T;varying vec2 uv;void main(){gl_FragColor=vec4(texture2D(T,uv
   }
   $("raContour").onclick = () => { const v = S.verif; if (!v) return; v.contour = !v.contour; garder("vContour", v.contour ? "1" : "0"); majUI(); };
   $("raTranspR").oninput = e => { const v = S.verif; if (!v) return; v.transp = Math.max(0, Math.min(100, +e.target.value || 0)); garder("vTransp", String(v.transp)); $("raTranspV").textContent = v.transp + " %"; };
-  $("raDefaire").onclick = () => {
-    const v = S.verif; if (!v || !v.obs.length) return;
-    v.obs.pop(); v.info = null;
-    if (v.ref) v.obs = recaler(v, v.obs, v.ref);          // (le point du recalage défait : les rayons d'avant reprennent leur place)
-    if (v.obs.length) verifResoudre(v, v.obs, true);
-    v.prec = verifPrecision(v); majUI();
-  };
-  $("raMode").onclick = () => { const v = S.verif; if (!v || v.prec !== null || v.obs.length || !S.vue) return; v.mode = v.mode === "auto" ? "points" : "auto"; pts.clear(); verifDevant(); };
   $("raOk").onclick = () => { if (S.verif) S.verif.capture = "ok"; };
   $("raKo").onclick = () => { if (S.verif) S.verif.capture = "ko"; };
   /* (v1.0.76) VERROUILLER. Jean-Julien 2026-12-24 : « Une fois la pièce bien alignée avec l'existant, je veux simplement cliquer sur un
@@ -6028,7 +6020,7 @@ uniform sampler2D T;varying vec2 uv;void main(){gl_FragColor=vec4(texture2D(T,uv
       if (refus) bande._t = setTimeout(() => { if (RA.choix) bandeDire("vChoisir"); }, 5000);
     };
     const partir = p => {
-      if (coinsNets(p).length < 4){ bandeDire("vPasCoins", true); vibrer(30); return; }      // (on reste en choix : il suffit de toucher une autre pièce)
+      const refus = repereRefus(p); if (refus){ choisir(); bandeDire(refus, true); vibrer(30); return; }      // (on reste en choix : il suffit de toucher une autre pièce)
       finChoix();
       // UN assemblage à la fois : celui de la pièce repère, et un seul exemplaire (les copies des autres étages sont écartées).
       // Rien à isoler avant : l'application le fait ici, comme « Isoler l'assemblage ».
@@ -6043,11 +6035,15 @@ uniform sampler2D T;varying vec2 uv;void main(){gl_FragColor=vec4(texture2D(T,uv
     bV.onclick = () => {
       if (RA.session) return;
       if (RA.choix){ finChoix(); return; }               // (2e appui : on annule)
-      if (!RA.ok || !navigator.xr){ toast(t("raPas"), 7000); return; }
+      if (!RA.ok || !navigator.xr){ toast(t(APPLE ? "vPasApple" : "raPas"), 7000); return; }
       const dejà = etat.sel && etat.cible === "p" ? piecesL.find(q => q.it === etat.sel || (q.its || []).includes(etat.sel)) : null;
-      if (dejà && coinsNets(dejà).length >= 4){ partir(dejà); return; }
+      if (dejà){ partir(dejà); return; }
+      choisir(); bandeDire("vChoisir");
+    };
+    function choisir(){
+      if (RA.choix) return;
       etat.sel = null; construireSel(); carte(null); dessiner();
-      RA.choix = partir; $("ecranVue").classList.add("choixRepere"); $("toast").hidden = true; bandeDire("vChoisir");
+      RA.choix = partir; $("ecranVue").classList.add("choixRepere"); $("toast").hidden = true;
     };
   }
   RA.etat = S; RA.coinsNets = coinsNets;                // (pour les essais)

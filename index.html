@@ -121,7 +121,7 @@
       <p class="note" data-t="notePrive">SMJ 3D ne demande aucun compte et n'envoie rien sur Internet : les jobs restent sur ce téléphone.</p>
       <!-- LA MISE À JOUR (v1.0.79) : le numéro de la version, le bouton, et dessous ce qu'il a trouvé -->
       <div class="maj">
-        <p class="note petitTexte" id="version">Version 1.0.80</p>
+        <p class="note petitTexte" id="version">Version 1.0.81</p>
         <button id="bMaj" type="button" class="gros">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.66-5.66M17.66 2.84v3.5h-3.5M20 12a8 8 0 0 1-13.66 5.66M6.34 21.16v-3.5h3.5"/></svg>
           <span id="majTitre" data-t="majBouton">Mettre à jour l'application</span>
@@ -135,11 +135,9 @@
   <div id="ra" class="ra" hidden>
     <div id="raGeste" class="raGeste"></div>
     <div id="raPts" class="raPts"></div>
-    <div id="raMire" class="raMire" hidden></div>
-    <div id="raLoupe" class="raLoupe" hidden></div>
     <div class="raTete">
       <button id="raFin" type="button" class="raX"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="raSr" data-t="raFin">Quitter</span></button>
-      <div class="raTitres"><b id="raTitre"></b><span id="raPas" class="raPas" hidden><i></i><i></i><svg viewBox="0 0 26 14" aria-hidden="true"><path d="M3 12C6 3.6 17 3 22 9.4"/><path d="M22.7 3.9v5.8H17"/></svg><i></i><i></i></span></div>
+      <div class="raTitres"><b id="raTitre"></b><span id="raPas" class="raPas auto" hidden><i></i><i></i><i></i></span></div>
       <p id="raEcart" class="raEcart" hidden><small data-t="vPrecision">Précision</small><b id="raEcartT"></b></p>
       <button id="raSol" type="button" class="raSol" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18"/><rect x="9.3" y="3.5" width="5.4" height="14" rx="1.5"/><path d="M5.5 14.5l2-2M18.5 14.5l-2-2"/></svg><span id="raSolT">Calibrer le sol</span></button>
     </div>
@@ -163,9 +161,7 @@
         <button id="raAligner" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M5 19L17 6M11.5 19a6.5 6.5 0 0 0-2-4.7"/></svg><span data-t="raAligner">Aligner</span></button>
         <button id="raMurs" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 4-8 4-8-4 8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/></svg><span data-t="raMurs">Dalles et murs</span></button>
         <button id="raNiveau" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h5v-4h5v-4h6"/></svg><span id="raNiveauT">Niveau</span></button>
-        <button id="raMode" type="button" hidden><svg class="pts" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="5.5" r="2.8"/><circle cx="19" cy="8" r="2.8"/><circle cx="9.5" cy="19" r="2.8"/><path d="M8.4 6.1L15.6 7.4M16.8 10.6L11.7 16.4M8.4 15.8L6.1 8.7"/></svg><svg class="auto" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><path d="M8.5 9.5h7v5h-7z"/></svg><span id="raModeT">Avec des points</span></button>
         <button id="raContour" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zM12 12l8-4.5M12 12L4 7.5M12 12v9"/></svg><span data-t="vContour">Contour</span></button>
-        <button id="raDefaire" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.5L4 11l4.5 4.5M4 11h10.5a5 5 0 0 1 0 10H12"/></svg><span data-t="vDefaire">Défaire</span></button>
       </div>
       <div id="raVerrouL" class="raVerdict" hidden>
         <button id="raVerrou" type="button" class="verrou"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.2v2.3"/></svg><span data-t="vVerrou">Verrouiller</span></button>
