@@ -1,7 +1,7 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.79";
+const VERSION_APP = "1.0.80";
 
 /* ================================================================ langues */
 const TXT = {
@@ -59,7 +59,7 @@ const TXT = {
     vAutoPas: "Bien aligné sur la vraie pièce\u00a0? Touchez «\u00a0Verrouiller\u00a0».", vAutoPlace: "Verrouillé. Faites le tour : la précision s'améliore toute seule.",
     vAutoPlace2: "Verrouillé. Comparez, puis touchez « Conforme » ou « À corriger ».", vVerrou: "Verrouiller", vDeverrou: "Déverrouiller", vUnCote: "vu d'un seul côté", vAutoPerdu: "Visez la pièce repère : l'assemblage se replace tout seul.",
     vAutoPasCam: "Ce téléphone ne donne pas l'image de la caméra : placez avec les points.", vPoints: "Avec des points", vAutoB: "Automatique",
-    vAutoReparti: "Le repère du téléphone a sauté : visez de nouveau la pièce repère.",
+    vAutoReparti: "Dessin perdu : je le replace. Visez la pièce repère.", vAutoRepris: "Dessin replacé, toujours verrouillé.",
     vAutoLong: "Ça n'accroche pas ? Reculez encore et tournez autour de la pièce, ou touchez « Avec des points »."
   },
   en: {
@@ -116,7 +116,7 @@ const TXT = {
     vAutoPas: "Lined up with the real part? Tap “Lock”.", vAutoPlace: "Locked. Walk around: accuracy improves by itself.",
     vAutoPlace2: "Locked. Compare, then tap “Conforming” or “To fix”.", vVerrou: "Lock", vDeverrou: "Unlock", vUnCote: "seen from one side only", vAutoPerdu: "Aim at the reference part: the assembly realigns by itself.",
     vAutoPasCam: "This phone does not give the camera image: place with the dots.", vPoints: "With dots", vAutoB: "Automatic",
-    vAutoReparti: "The phone lost its bearings: aim at the reference part again.",
+    vAutoReparti: "Drawing lost: realigning it. Aim at the reference part.", vAutoRepris: "Drawing realigned, still locked.",
     vAutoLong: "Not catching? Step back further and walk around the part, or tap “With dots”."
   }
 };
@@ -3440,7 +3440,9 @@ void main(){
       s.addEventListener("select", () => { if (!s.domOverlayState) { if (!S.pose && !S.cal) poser(); } });   // (sans boutons à l'écran : toucher pose)
       RA.session = s;
       $("raTitre").textContent = repere ? t("vBouton") + " · " + S.verif.nom : t("raBouton");
-      racine.hidden = false; majUI(); majMessage();
+      racine.hidden = false;
+      racine.classList.toggle("sousBarre", (racine.clientHeight || innerHeight) >= (screen.height || 1e9) - 2);      // (v1.0.80 : la séance occupe tout l'écran - la barre du téléphone est dessinée par-dessus : voir style.css)
+      majUI(); majMessage();
       /* (v1.0.76) Jean-Julien 2026-12-24 (vidéo) : pendant les 9 premières secondes, le message de Chrome (« Faites glisser l'écran… pour
          quitter le mode Plein écran ») couvre les boutons du bas. On ne peut pas l'enlever : les boutons se tiennent au-dessus, le temps qu'il parte. */
       clearTimeout(RA.tDebut); pied.classList.toggle("debut", !!repere); if (repere) RA.tDebut = setTimeout(() => { if (RA.session && S.verif){ S.debutFini = true; verifUI(); } }, 9500);
@@ -3776,7 +3778,7 @@ void main(){
      que la pièce repère est dans l'image, le placement est corrigé tout seul, et il s'affine à chaque nouvel endroit d'où on
      la regarde (la profondeur se trouve en faisant le tour). Rien à coller sur l'acier, rien d'envoyé : l'image de la caméra
      ne quitte pas le téléphone. Si le téléphone ne donne pas l'image de la caméra, ou si on préfère : « Avec des points ». */
-  const AUTO = RA.AUTO = {cote: 960, loin: 32, tousCherche: 3, tousPlace: 6, bon: 3, seuil: 5, dedans: 1.5, part: 0.5, autres: 1e-6, compte: 1 / 16, echelle: 0.008, tour: 0.006, vallee: true, valleeDirs: 3, valleePas: 0.05, retenu: 6, accord: 0.15, desaccord: 1.5, ferme: 0.01, partAutres: 0.25, segSeuil: 26, segLong: 14, segTrou: 24, coinTrou: 40, maxCand: 3, partBord: 0.7, pisteRate: 8, base: 0.06, residu: 0.006, sigMax: 0.035, fixe: 0.02, exJum: true, ligne: true, viteCherche: 0.30, viteSuivi: 2.5, partSuivi: 0.35, derivePart: 0.025};
+  const AUTO = RA.AUTO = {cote: 960, loin: 32, tousCherche: 3, tousPlace: 3, bon: 3, seuil: 5, dedans: 1.5, part: 0.5, autres: 1e-6, compte: 1 / 16, echelle: 0.008, tour: 0.006, vallee: true, valleeDirs: 3, valleePas: 0.05, retenu: 6, accord: 0.15, desaccord: 1.5, ferme: 0.01, partAutres: 0.25, segSeuil: 26, segLong: 14, segTrou: 24, coinTrou: 40, maxCand: 3, partBord: 0.7, pisteRate: 8, base: 0.06, residu: 0.006, sigMax: 0.035, fixe: 0.02, exJum: true, ligne: true, viteCherche: 0.30, viteSuivi: 2.5, partSuivi: 0.35, derivePart: 0.025, fraisMs: 700, largeMm: 100, largeMs: 400, polMs: 4000, qT: 0.002, qR: 0.00087, ratesLarge: 3, douteMs: 1200, perduMs: 5000, jumMs: 800};
   let fboA = null, pxA = null;
   function autoFbo(w, h){                                  // un tampon à la taille de la zone (refait si l'écran tourne)
     if (fboA && fboA.w === w && fboA.h === h) return fboA;
@@ -3918,7 +3920,7 @@ void main(){
       v.auto.sym = autoSymetries(v);
       v.lotRepF = lot({p: A.faces.p, n: A.faces.n}, [1, 1, 1], 0.10);
     }
-    Object.assign(v.auto, {etat: "cherche", n: 0, stab: 0, cand: null, su: null, vues: [], glisseur: 0, confirme: false, verrou: false, hyp: null, nbCoins: 0, attendBase: false, attendVue: false, tr: [], orph: [], refus: [], lect: 0, vite: 0, calme: true, variante: false, PV0: null, sens: null, sensE: 0, sensOk: false, rate: 0, vu: 0, dernier: 0, ms: 0, debut: performance.now(), sain: true, bilan: null, angle: 0, angleAcquis: 0, conflit: 0, des: 0, sv: null});
+    Object.assign(v.auto, {etat: "cherche", n: 0, stab: 0, cand: null, su: null, vues: [], glisseur: 0, confirme: false, verrou: false, reverrou: false, jum: 0, vide: 0, videDit: false, pol: null, jetTour: 0, hyp: null, nbCoins: 0, attendBase: false, attendVue: false, tr: [], orph: [], refus: [], lect: 0, vite: 0, calme: true, variante: false, PV0: null, sens: null, sensE: 0, sensOk: false, rate: 0, vu: 0, dernier: 0, ms: 0, debut: performance.now(), sain: true, bilan: null, angle: 0, angleAcquis: 0, conflit: 0, des: 0, sv: null});
     // (v1.0.77) le placement automatique se fait sur les COINS de la pièce repère : il lui en faut 3 qui la tiennent bien (une barre ronde n'en a pas ;
     // ceux d'un limon sont serrés dans sa largeur). Sinon : avec les points, et on le dit.
     if (!autoTientParCoins(v)){ v.mode = "points"; v.sansCam = true; verifDevant(); v.info = t("vAutoSansCoins"); v.infoFin = performance.now() + 9000; majUI(); return; }
@@ -4091,7 +4093,7 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
   }
   /* la recherche : en travers de chaque point (± K pas), les endroits où le gris change d'un coup (un bord). On garde les 4
      plus nets : le bon se choisit ensuite avec tous les autres points (c'est la pose qui décide). */
-  function autoBords(E, z, pas, K){
+  function autoBords(E, z, pas, K, bord){                  // (bord, v1.0.80 : la recherche peut dépasser de l'image - ce qui dépasse n'est pas lu, le reste l'est)
     const fw = z.fw, fh = z.fh, px = pxA, n = 2 * K + 3, g = new Float32Array(n), D = new Float32Array(n);
     const gris = (x, y) => {
       const xf = x - 0.5, yf = y - 0.5, x0 = Math.floor(xf), y0 = Math.floor(yf);
@@ -4103,16 +4105,16 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
       const nx = -s.ty, ny = s.tx; let ok = true; s.C = [];
       for (let k = 0; k < n && ok; k++){
         const c = (k - K - 1) * pas; let t0 = 0;
-        for (let j = -2; j <= 2; j++){ const q = gris(s.x + nx * c + s.tx * j * 1.5, s.y + ny * c + s.ty * j * 1.5); if (q < 0){ ok = false; break; } t0 += q; }
-        g[k] = t0 / 5;
+        for (let j = -2; j <= 2; j++){ const q = gris(s.x + nx * c + s.tx * j * 1.5, s.y + ny * c + s.ty * j * 1.5); if (q < 0){ if (bord) t0 = -1e9; else ok = false; break; } t0 += q; }
+        g[k] = t0 < 0 ? -1 : t0 / 5;
       }
       if (!ok) continue;
       let mx = 0;
-      for (let k = 1; k < n - 1; k++){ D[k] = g[k + 1] - g[k - 1]; if (Math.abs(D[k]) > mx) mx = Math.abs(D[k]); }
+      for (let k = 1; k < n - 1; k++){ D[k] = g[k + 1] < 0 || g[k - 1] < 0 ? 0 : g[k + 1] - g[k - 1]; if (Math.abs(D[k]) > mx) mx = Math.abs(D[k]); }
       const seuil = Math.max(AUTO.seuil, 0.14 * mx), C = [];
       for (let k = 2; k < n - 2; k++){
         const a0 = Math.abs(D[k]), am = Math.abs(D[k - 1]), ap = Math.abs(D[k + 1]);
-        if (a0 < seuil || a0 < am || a0 <= ap) continue;
+        if (a0 < seuil || a0 < am || a0 <= ap || (s.pol && (D[k] > 0 ? 1 : -1) !== s.pol)) continue;      // (s.pol, v1.0.80 : le sens du bord attendu - voir autoPol)
         const den = am - 2 * a0 + ap;
         C.push({d: (k - K - 1 + (den < -1e-6 ? 0.5 * (am - ap) / den : 0)) * pas, f: D[k]});
       }
@@ -4281,9 +4283,9 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
     for (let k = 1; k < nb - 1; k++){ const m = (H[k - 1] + 2 * H[k] + H[k + 1]) * (1 - 0.004 * Math.abs(k - 24)); if (m > mb){ mb = m; kb = k; } }
     return (kb - 24) * pasA;
   }
-  function autoGros(E, G){
+  function autoGros(E, G, pas){                            // (pas, v1.0.80 : les cases du vote sont à la mesure du pas de recherche - 3 pixels pour un pas de 2)
     let cx = 0, cy = 0, n = 0; for (const s of E){ cx += s.x; cy += s.y; n++; } cx /= n || 1; cy /= n || 1;
-    const B = 3, h = Math.ceil(G / B), m = 2 * h + 1, acc = new Float32Array(m * m), lis = new Float32Array(m * m), pente = autoPente(E), out = [];
+    const B = 1.5 * (pas || 2), h = Math.ceil(G / B), m = 2 * h + 1, acc = new Float32Array(m * m), lis = new Float32Array(m * m), pente = pas > 3 ? 0 : autoPente(E), out = [];
     for (const th of Math.abs(pente) < 0.012 ? [0] : [0, pente]) for (const sg of [1, 0.93, 1.075, 0.86, 1.16, 0.8, 1.25]){
       acc.fill(0); const c = Math.cos(th) * sg, si = Math.sin(th) * sg, pen = 1 - 0.02 * (Math.abs(th) / 0.18 + Math.abs(Math.log(sg)) / 0.223);      // (à égalité : le moins de changement)
       for (const s of E){
@@ -4298,16 +4300,24 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
       let b1 = null, b2 = null;                           // les 2 meilleurs glissements de ce tour (à 15 pixels l'un de l'autre au moins)
       for (let j = 1; j < m - 1; j++) for (let i = 1; i < m - 1; i++){
         const q = j * m + i, tx = (i - h) * B, ty = (j - h) * B;
-        lis[q] = (acc[q - m - 1] + acc[q - m] + acc[q - m + 1] + acc[q - 1] + acc[q] + acc[q + 1] + acc[q + m - 1] + acc[q + m] + acc[q + m + 1]) * (1 - 0.0012 * Math.hypot(tx, ty)) * pen;
+        lis[q] = (acc[q - m - 1] + acc[q - m] + acc[q - m + 1] + acc[q - 1] + acc[q] + acc[q + 1] + acc[q + m - 1] + acc[q + m] + acc[q + m + 1]) * (1 - (pas > 3 ? 0.0036 / B : 0.0012) * Math.hypot(tx, ty)) * pen;
         if (!b1 || lis[q] > b1.n) b1 = {n: lis[q], th, sg, tx, ty};
       }
       for (let j = 1; j < m - 1; j++) for (let i = 1; i < m - 1; i++){
         const q = j * m + i, tx = (i - h) * B, ty = (j - h) * B;
-        if (Math.hypot(tx - b1.tx, ty - b1.ty) >= 15 && (!b2 || lis[q] > b2.n)) b2 = {n: lis[q], th, sg, tx, ty};
+        if (Math.hypot(tx - b1.tx, ty - b1.ty) >= 5 * B && (!b2 || lis[q] > b2.n)) b2 = {n: lis[q], th, sg, tx, ty};
       }
       out.push(b1); if (b2) out.push(b2);
+      if (pas > 3 && b2){                                // (v1.0.80, reprise à grands pas : un 3e glissement par tour, loin des 2 premiers)
+        let b3 = null;
+        for (let j = 1; j < m - 1; j++) for (let i = 1; i < m - 1; i++){ const q = j * m + i, tx = (i - h) * B, ty = (j - h) * B;
+          if (Math.hypot(tx - b1.tx, ty - b1.ty) >= 5 * B && Math.hypot(tx - b2.tx, ty - b2.ty) >= 5 * B && (!b3 || lis[q] > b3.n)) b3 = {n: lis[q], th, sg, tx, ty}; }
+        if (b3) out.push(b3);
+      }
     }
-    return out.sort((p, q) => q.n - p.n).slice(0, 4);
+    out.sort((p, q) => q.n - p.n);
+    if (pas > 3){ const g = []; for (const q of out) if (g.length < 6 && g.every(o => Math.hypot(o.tx - q.tx, o.ty - q.ty) >= 5 * B)) g.push(q); return g; }      // (v1.0.80 : des ENDROITS différents - le même à 4 échelles n'en fait qu'un)
+    return out.slice(0, 4);
   }
   function autoGlisser(g, z, R0, T0, E){                  // le premier jet, appliqué à la pose (autour du milieu des points, à sa profondeur)
     const Pm = [0, 0, 0]; for (const s of E){ Pm[0] += s.P[0] / E.length; Pm[1] += s.P[1] / E.length; Pm[2] += s.P[2] / E.length; }
@@ -4424,19 +4434,138 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
     a.vallee = {essais, de: [s0.ref, s0.nref, s0.aut, s0.naut], a: [best.s.ref, best.s.nref, best.s.aut, best.s.naut], gagne: !!gagne, bouge: gagne ? autoBouge(v, R, T, best.R, best.T) : 0, ms: performance.now() - h0};
     return gagne ? best : null;
   }
+  /* ================================================================ (v1.0.80) VERROUILLÉ : LE DESSIN SUIT LA VRAIE PIÈCE, ET L'APPLICATION LE DIT QUAND ELLE NE LE TIENT PLUS
+     Jean-Julien 2026-12-25 13:41 (vidéo de son essai de la 1.0.79 sur sa table de cuisine) : « Il a encore beaucoup d'amélioration a faire, regarde le
+     video » ; 14:12 : « Faut garder en tête que la majorité des assemblages sera sur des tables, ou dehors ou en chantier je ne sais pas trop où ».
+     CE QUE SA VIDÉO MONTRAIT (mesuré sur ses images, avec la patte de sa table - 1 3/4 po - comme règle) :
+     - 1:20 -> 1:27, verrouillé, le téléphone à 30 cm d'un coin : le dessin décroche de 5 à 8 cm en 3 secondes ; l'application met 7 secondes à s'en
+       rendre compte (« Le repère du téléphone a sauté »), puis recommence les 3 coins depuis zéro - 39 secondes -, et il faut verrouiller de nouveau ;
+     - pendant tout ça, la pastille annonce ± 10 ou ± 20 mm, bien allumée.
+     POURQUOI (ses images rejouées dans le faux téléphone - rejouer7.py -, lecture par lecture et point par point - voir_trace.py) :
+     - CE QU'ON SAVAIT DE LA POSE CLOUAIT LE DESSIN AU REPÈRE DU TÉLÉPHONE : jusqu'à 6 vues pesaient contre l'image qu'on lit, dans toutes les directions -
+       chaque lecture ne rattrapait qu'un septième de l'écart (voir autoRelache). Rejoué avec une pose « bien connue » comme sur son téléphone (verrouillé
+       depuis longtemps, vu de tous les côtés), la 1.0.79 « tient » à chaque lecture et ne déplace le dessin de RIEN : il suit le glissement du téléphone ;
+     - UNE LECTURE « TENAIT » AVEC UN SEUL BORD : 40 % des points sur le long bord de la table, pendant que le dessin glissait LE LONG de ce bord, l'autre
+       bord du coin dessiné 9 cm à côté du vrai (voir autoVide) ;
+     - LA REPRISE LARGE NE CHERCHAIT PAS ASSEZ LOIN DE PRÈS : ± 48 pixels, c'est ± 10 cm à 1,5 m mais ± 2 cm à 30 cm (voir autoLarges) ;
+     - ELLE RETENTAIT TOUJOURS LE MÊME MAUVAIS ENDROIT : dans une image pleine de lignes parallèles (les planches du dessus, les joints du carrelage, une
+       chaise à côté), plusieurs glissements mettent autant de bords sous le dessin (voir a.jetTour dans autoAligner, et autoPol) ;
+     - 16 lectures ratées de suite, et tout repartait de zéro (autoDebut) : le verrouillage était perdu ;
+     - la pastille ne se grisait qu'après 2 lectures RATÉES - pas quand on ne lisait pas, ni quand une lecture « tenait » de travers.
+     LES RÈGLES (annoncées à 14:16, pour toutes les jobs, où que soit la pièce) :
+     1. LE DESSIN SE RECALE BIEN PLUS SOUVENT ET SUIT L'IMAGE : une lecture toutes les 3 images (AUTO.tousPlace : 10 par seconde) ; la position connue est
+        relâchée de ce que le téléphone a pu glisser, l'orientation tenue raide (autoRelache) ; de près la reprise large cherche à ± 10 cm (autoLarges) ;
+     2. IL NE RESTE PLUS À CÔTÉ SANS LE SAVOIR : une arête bien visible de la pièce repère sans aucun bord sous elle (autoVide) -> à la 2e lecture, reprise
+        large sur la même image ; toutes les 0,8 s (AUTO.jumMs) la pose est CONTRÔLÉE comme au placement (autoControle : les coins, la règle des jumelles) ;
+        décalé d'un trait de plat mince, avec un coin en vue : on essaie le dessin décalé, gardé seulement si un coin s'y confirme (autoJumelles) ;
+     3. LA PIÈCE PERDUE : la reprise large essaie les endroits possibles l'un après l'autre, ne garde que les bords du même sens (clair/foncé) qu'à la
+        dernière lecture tenue, et n'est acceptée que CONTRÔLÉE (un coin confirmé, ou peu de déplacement) ; au bout de 1,2 s sans lecture qui tienne
+        (AUTO.douteMs) le dessin s'estompe et on le dit ; au bout de 5 s (AUTO.perduMs) la recherche des 3 coins reprend - et dès qu'elle a replacé le
+        dessin, il est DE NOUVEAU VERROUILLÉ, sans rien toucher (a.reverrou) ;
+     4. LA PASTILLE SE GRISE dès qu'aucune lecture n'a tenu le dessin depuis 0,7 s (AUTO.fraisMs), ou qu'une arête reste dans le vide (a.videDit).
+     MESURÉ (ses images de 1:20 à 1:28 rejouées, pose bien connue) : lectures qui tiennent le dessin : 8 sur 39 avant, 47 sur 71 ; le dessin reste sur la
+     table jusqu'à 1:26 (un écart d'une seconde à 1:24) au lieu de décrocher à 1:21 ; à 1:27, quand il recule vite, il est perdu dans les deux versions -
+     estompé, pastille grise, toujours verrouillé (avant : tout recommençait à zéro).
+     PAS RÉGLÉ : le dessin « 2 cm trop haut » de 2:43. Sa table a un tablier sous le plateau : le dessous du plateau n'a pas de bord dans l'image, et décalé
+     d'une épaisseur le dessin tient autant (60 à 75 % des points). Rejoué de 2:43 à 2:54, la 1.0.80 y reste comme la 1.0.79 (13 mm d'écart médian contre 17).
+     ESSAYÉ ET REJETÉ, pour ne pas le refaire :
+     - lire l'image MOINS FIN de près (un pixel du tampon = 1,5 mm sur la pièce) : 46 points au lieu de 215, la pose tourne de 10° en une seconde ;
+     - compter les bords une épaisseur plus haut ou plus bas et prendre le mieux soutenu : sur sa table les deux se valent (gardé à part :
+       outils_1080/suivi_1080_pas_avec_epaisseur.js). */
+  function autoPres(v, R, T){                              // à quelle distance de l'œil est ce qu'on VOIT de la pièce repère (m) : le plus près de ses 27 points qui sont à l'écran
+    const a = v.auto, o = S.vue.oeil, M = S.vue.PV; let d = 1e9, dc = 1e9;
+    for (const c of a.grille || a.boiteM){
+      const X = rot3(R, c); X[0] += T[0]; X[1] += T[1]; X[2] += T[2];
+      const w = M[3] * X[0] + M[7] * X[1] + M[11] * X[2] + M[15], l = Math.hypot(X[0] - o[0], X[1] - o[1], X[2] - o[2]); if (l < dc) dc = l; if (w < 0.1) continue;
+      const x = (M[0] * X[0] + M[4] * X[1] + M[8] * X[2] + M[12]) / w, y = (M[1] * X[0] + M[5] * X[1] + M[9] * X[2] + M[13]) / w;
+      if (Math.abs(x) <= 1 && Math.abs(y) <= 1 && l < d) d = l;
+    }
+    return Math.max(0.15, d < 1e8 ? d : dc);
+  }
+  /* LE DESSIN EST-IL SUR LE BON TRAIT ? (r : la lecture qui vient de tenir ; strict : une reprise large qui a déplacé le dessin)
+     -> rien (on garde r), une lecture corrigée (le dessin décalé d'un trait, contrôlé), ou false (strict : refusée). */
+  function autoJumelles(v, r, vp, strict){
+    const a = v.auto, c = autoControle(v, r.z, r.R, r.T, vp); a.ctlCoins = c ? c.coins.length : 0; a.ctlLong = c ? Math.max(0, ...c.coins.map(q => q.long)) : 0;
+    if (RA.essai) a.jumCtl = c ? [c.ok ? 1 : 0, c.coins.length, c.decal.length, Math.round(c.part * 100)] : null;
+    if (c && c.coins.length){ a.jum = 0; return null; }      // un coin confirmé : le dessin est sur le bon trait
+    if (!c || !c.decal.length){ a.jum = 0; return strict ? (c && c.ok ? null : false) : null; }      // (rien à juger d'ici)
+    if (!strict && ++a.jum < 2) return null;               // (en suivant : 2 contrôles de suite - pas une image floue)
+    let best = null;
+    for (const d of c.decal){
+      const dm = rot3(r.R, d), T2 = [r.T[0] + dm[0], r.T[1] + dm[1], r.T[2] + dm[2]];
+      const q = autoEtapes(v, r.z, r.R, T2, r.R, r.T, ETAPES_FINES); if (!q) continue;
+      const b = autoBilan(q.L, q.R, q.T); if (!(b.nin >= 20 && b.nin >= AUTO.partSuivi * q.E.nref && b.rms <= 1.15 && b.nar >= 2)) continue;
+      const c2 = autoControle(v, r.z, q.R, q.T, vp); if (!c2 || !c2.ok || !c2.coins.length) continue;      // (gardé seulement si un coin s'y confirme)
+      if (!best || c2.coins.length > best.n) best = {n: c2.coins.length, q, b, long: Math.max(0, ...c2.coins.map(o => o.long))};
+    }
+    if (!best) return strict ? false : null;
+    a.jum = 0; a.jumFait = (a.jumFait || 0) + 1; a.ctlCoins = best.n; a.ctlLong = best.long;
+    return Object.assign({}, r, {R: best.q.R, T: best.q.T, dans: best.b.dans, nin: best.b.nin, rms: best.b.rms, nar: best.b.nar, nvu: best.q.E.nref});
+  }
+  /* LA REPRISE LARGE, DE PRÈS : une étape de plus, à grands pas. La reprise large cherche à ± 48 pixels : ± 10 cm à 1,5 m de la pièce, mais ± 2 cm
+     à 30 cm - et de près le suivi du téléphone glisse de 5 à 8 cm (sa vidéo). Quand 48 pixels valent moins de 6 cm sur la pièce (à moins de 90 cm), on
+     cherche d'abord à ± 24 pas de 3 à 10 pixels : ± 10 cm (AUTO.largeMm), 5 fois plus loin au plus. Le vote (autoGros) trouve le glissement qui met le
+     plus de bords sous le dessin ; les étapes habituelles finissent le travail. La recherche peut dépasser de l'image (autoBords, « bord »). */
+  function autoLarges(v, z, R, T){
+    const mm = autoPres(v, R, T) * 1000 / (S.vue.P[5] * S.cssH / 2 * z.sy), f = Math.min(5, AUTO.largeMm / (48 * mm));      // (mm : ce que vaut un pixel du tampon sur la pièce, au plus près)
+    return f >= 1.6 ? [[2 * f, 24, 3, 10]].concat(ETAPES_LARGES) : ETAPES_LARGES;
+  }
+  /* UNE ARÊTE DANS LE VIDE ? (E : les points qu'on devrait voir ; b : le bilan de la pose.) Vrai si une direction d'arêtes de la pièce repère bien visible
+     (8 points ou plus : l'arête, ses jumelles, le bord d'en face) n'a AUCUNE arête soutenue (moins du quart des points de chacune sur un bord).
+     Sa vidéo, 1:22 : vu de près, le long bord de la table tenait le dessin (40 % des points sur un bord : la lecture « tient »), pendant que le dessin
+     glissait LE LONG de ce bord - l'autre bord du coin dessiné 9 cm à côté du vrai, dans le vide. Rien ne le disait. */
+  function autoVide(E, b){
+    const vu = new Map();
+    for (const s of E) if (s.ref){ let q = vu.get(s.ie); if (!q) vu.set(s.ie, q = {n: 0, k: 0, tx: s.tx, ty: s.ty}); q.n++; }
+    for (const o of b.dans) if (o.ref){ const q = vu.get(o.ie); if (q) q.k++; }
+    const A = [...vu.values()].filter(q => q.n >= 5);
+    for (const q of A){
+      let n = 0, mieux = 0;
+      for (const t of A) if (Math.abs(t.tx * q.tx + t.ty * q.ty) > 0.97){ n += t.n; mieux = Math.max(mieux, t.k / t.n); }
+      if (n >= 8 && mieux < 0.25) return true;
+    }
+    return false;
+  }
+  /* LE SENS DES BORDS. Un bord de l'image a un sens : clair d'un côté, foncé de l'autre. Chaque lecture qui tient note, pour chaque arête de la pièce repère,
+     le sens du bord qu'elle a trouvé (a.pol). Quand le dessin est perdu, la reprise large cherche loin (± 10 cm) : elle ne retient, pour ces arêtes, que
+     les bords du MÊME sens qu'il y a un instant (4 s au plus : AUTO.polMs - on n'a presque pas bougé). Sa vidéo, 1:25 : le bord gauche du dessus de la
+     table (sol foncé -> bois clair) s'accrochait au bord d'une chaise voisine (bois clair -> sol foncé), 16 cm à côté. */
+  function autoPol(v, E){
+    const a = v.auto; if (!a.pol) return;
+    for (const s of E){ if (!s.ref) continue; const q = a.pol.get(s.ie); if (q && (a.tImg || 0) - q.t <= AUTO.polMs) s.pol = q.s; }
+  }
+  /* CE QU'ON SAIT RETIENT LA POSE - MAIS LE REPÈRE DU TÉLÉPHONE GLISSE. Jusqu'à la 1.0.79, ce qu'on savait de la pose (jusqu'à 6 vues) pesait 6 fois plus
+     que l'image qu'on lit, dans TOUTES les directions : chaque lecture ne rattrapait qu'un septième de l'écart. Le dessin suivait donc le glissement du
+     téléphone avec une demi-seconde à une seconde de retard : à 5 cm par seconde (sa vidéo, de près), 3 cm de retard - les vrais bords sortent de la
+     fenêtre de recherche (± 10 pixels), et plus rien ne tient. Or ce qui glisse, c'est la POSITION du repère du téléphone (des centimètres) ; son
+     orientation, elle, ne bouge presque pas. Donc, pour la lecture fine :
+     - la POSITION connue est relâchée de ce que le téléphone a pu glisser depuis la dernière lecture (AUTO.qT : 2 mm) : là où l'image voit bien, c'est
+       elle qui décide, d'un coup ; là où elle ne voit rien (le long d'un bord, en profondeur), le dessin reste où le téléphone le porte ;
+     - l'ORIENTATION est tenue raide (AUTO.qR : 0,05° par lecture) : une vue de près d'un seul coin ne fait plus basculer tout le dessin.
+     (Essayé à la 1.0.78, sans les 2 autres règles d'aujourd'hui, et rejeté : le dessin glissait le long d'un bord droit vu de près et n'était pas rattrapé
+     au coin. Maintenant l'arête dans le vide se voit - autoVide - et la reprise large va le chercher jusqu'à 10 cm.) */
+  function autoRelache(L){
+    const A = L.slice(); let tr = 0; for (let i = 0; i < 6; i++) tr += A[i * 7];
+    for (let i = 0; i < 6; i++) A[i * 7] += 1e-9 * tr + 1e-9;
+    const P = inverse6(A); if (!P) return L;
+    for (let i = 3; i < 6; i++) P[i * 7] += AUTO.qT * AUTO.qT;
+    const M = inverse6(P); if (!M || M.some(x => !isFinite(x))) return L;
+    for (let i = 0; i < 3; i++) M[i * 7] += 1 / (AUTO.qR * AUTO.qR);
+    return M;
+  }
   /* UNE IMAGE : lire la zone, chercher les bords du plus large au plus fin, placer. -> {R, T, bon, nvu, nin, rms, dans…} */
   function autoAligner(v, R0, T0, vp, large, su){
     const a = v.auto, z = autoZone(v, R0, T0); if (!z) return null;
     const h0 = performance.now(), tps = {};
     autoLire(v, z, R0, T0, vp); tps.lire = performance.now() - h0;
     if (a.etat === "cherche") autoSens(a, z, v.gab.D);
-    let R = R0, T = T0, E = null, L = null, gros = null;
+    let R = R0, T = T0, E = null, L = null, gros = null, premier = true;
     const rien = () => ({z, bon: false, nvu: E ? E.nref : 0, nin: 0, rms: 9, R, T, dans: [], flou: 9});
-    for (const [pas, K, sig, tours] of large === "serre" ? ETAPES_SERREES : large ? ETAPES_LARGES : ETAPES_FINES){ const pa = AUTO.autres;
+    for (const [pas, K, sig, tours] of large === "serre" ? ETAPES_SERREES : large ? autoLarges(v, z, R0, T0) : ETAPES_FINES){ const pa = AUTO.autres, grand = pas > 3;      // (grand, v1.0.80 : l'étape à grands pas de la reprise large de près)
       let h = performance.now();
-      E = autoPoints(v, z, R, T, R0, T0, (K + 2) * pas + 4, pa); if (E.nref < 12) return rien();
+      E = autoPoints(v, z, R, T, R0, T0, grand ? 14 : (K + 2) * pas + 4, pa); if (E.nref < 12) return rien();
       tps.points = (tps.points || 0) + performance.now() - h; h = performance.now();
-      autoBords(E, z, pas, K); if (pas === 1) autoUnique(E); L = autoPlans(E, z);
+      if (large && large !== "serre") autoPol(v, E); autoBords(E, z, pas, K, grand); if (pas === 1) autoUnique(E); L = autoPlans(E, z);
       tps.bords = (tps.bords || 0) + performance.now() - h; h = performance.now();
       if (L.length < 10) return rien();
       if (RA.essai && !a.trace0) a.trace0 = {z, E: E.map(s => ({x: s.x, y: s.y, tx: s.tx, ty: s.ty, ref: s.ref, C: s.C.map(c => c.d)})), px: pxA.slice(0, z.fw * z.fh * 4)};
@@ -4445,18 +4574,25 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
         // part des points de la pièce repère tombe sur un bord ? Des arêtes parallèles font voter aussi fort pour « une ligne plus
         // bas » ; seule la bonne réponse met TOUTES les arêtes sur un bord.
         const jets = [];
-        for (const g of [{n: 0, th: 0, sg: 1, tx: 0, ty: 0}].concat(autoGros(E, K * pas))){
-          const q = (g.th || g.sg !== 1 || g.tx || g.ty) ? autoGlisser(g, z, R0, T0, E) : {R: R0, T: T0};
-          const Ev = autoPoints(v, z, q.R, q.T, R0, T0, 12, AUTO.autres); autoBords(Ev, z, 1.5, 4);
-          let n1 = 0, nt = 0; for (const s of Ev){ nt += s.pd; if (s.C.some(c => Math.abs(c.d) <= 5)) n1 += s.pd; }
+        const vf = grand ? 2 : 1;                          // (un jet à grands pas est juste à une dizaine de pixels près : on le vérifie à 10 pixels, pas à 5)
+        for (const g of [{n: 0, th: 0, sg: 1, tx: 0, ty: 0}].concat(autoGros(E, K * pas, pas))){
+          const q = (g.th || g.sg !== 1 || g.tx || g.ty) ? autoGlisser(g, z, R, T, E) : {R, T};      // (v1.0.80 : depuis la pose EN COURS - c'est R0, T0 à la première étape, le jet à grands pas à la suivante)
+          const Ev = autoPoints(v, z, q.R, q.T, R0, T0, 12, AUTO.autres); autoPol(v, Ev); autoBords(Ev, z, 1.5 * vf, 4, grand);
+          let n1 = 0, nt = 0; for (const s of Ev){ nt += s.pd; if (s.C.some(c => Math.abs(c.d) <= 5 * vf)) n1 += s.pd; }
+          if (RA.essai) (a.jetsDbg = a.jetsDbg || []).push([Math.round(pas * 10) / 10, Math.round(g.tx), Math.round(g.ty), g.sg, Math.round(g.n), Math.round(100 * (nt ? n1 / nt : 0))]);
           const part = nt ? n1 / nt : 0;
           if (RA.essai && RA.vrai) (a.jets = a.jets || []).push({th: g.th, sg: g.sg, tx: g.tx, ty: g.ty, votes: Math.round(g.n), part: Math.round(part * 100), err: Math.round(autoBouge(v, q.R, q.T, RA.vrai.R, RA.vrai.T) * 1000)});
-          jets.push({part, R: q.R, T: q.T, g, loin: Math.hypot(g.tx, g.ty) + 300 * Math.abs(g.sg - 1) + 400 * Math.abs(g.th)});
+          jets.push({part, R: q.R, T: q.T, g, loin: Math.hypot(g.tx, g.ty) / (pas / 2) + 300 * Math.abs(g.sg - 1) + 400 * Math.abs(g.th)});
         }
         // à soutien égal (à 5 % près), le jet le plus près du contour gagne : c'est là qu'on a mis la pièce. (Un garde-corps, ses
         // barreaux tous pareils : un cran plus loin, presque tout tombe aussi sur un bord.)
         const haut = Math.max(...jets.map(j => j.part)); let mieux = null;
         for (const j of jets) if (j.part >= haut - 0.05 && (!mieux || j.loin < mieux.loin)) mieux = j;
+        // (v1.0.80) UNE REPRISE RATÉE N'ESSAIE PAS DEUX FOIS LE MÊME ENDROIT. Dans une image pleine de lignes parallèles (les planches du dessus, les joints du
+        // carrelage, une chaise à côté), plusieurs glissements mettent autant de bords sous le dessin ; un seul est le bon, et c'est le CONTRÔLE qui le dit
+        // (un coin confirmé), après. À chaque reprise refusée (a.jetTour), on essaie donc le glissement suivant, du mieux soutenu au moins bien.
+        if (premier && a.jetTour){ const o = jets.filter(j => j !== mieux && j.part >= haut - 0.3).sort((p, q) => q.part - p.part), k = a.jetTour % (o.length + 1); if (k) mieux = o[k - 1]; }
+        premier = false;
         R = mieux.R; T = mieux.T; gros = mieux.g; tps.gros = performance.now() - h;
         continue;
       }
@@ -4490,7 +4626,7 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
     const oe = S.vue.oeil, seule = colle ? autoFlou(b.dans.filter(o => o.ref), R, T, ici, 1, oe) : 9, flou = colle ? (surs ? Math.min(seule, autoFlou(b.dans, R, T, ici, 1, oe)) : seule) : 9;
     const bon = colle && flou < 0.02;
     if (a.etat === "cherche" && !a.variante) a.glisseur = colle && !bon ? (a.glisseur || 0) + 1 : 0;      // (tout colle, mais rien ne retient la pièce le long d'elle-même : il faut en montrer un bout)
-    return {z, R, T, bon, colle, nvu: E.nref, nin: b.nin, rms: b.rms, nar: b.nar, dans: b.dans, flou, aut, autDans, caches: E.caches, gros, seule, acc};
+    return {z, R, T, bon, colle, nvu: E.nref, nin: b.nin, rms: b.rms, nar: b.nar, dans: b.dans, flou, aut, autDans, caches: E.caches, gros, seule, acc, vide: autoVide(E, b)};
   }
   const autoBougeVu = (v, R1, T1, R2, T2) => {            // (de combien la pièce repère bouge EN TRAVERS du regard, d'une pose à l'autre)
     const o = S.vue.oeil; let m = 0;
@@ -4563,7 +4699,7 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
     const suivi = 0.002 + AUTO.derivePart * (a.sv ? a.sv.chemin : 0);      // (v1.0.78) le suivi du téléphone : 2 mm, plus 2,5 % du chemin fait depuis la dernière lecture qui a tenu le dessin (mesuré sur sa vidéo : 1 à 3 cm par mètre)
     return Math.sqrt(Math.max(0, pire) + optique * optique + tour * tour + suivi * suivi) * 1000;
   }
-  /* LA CADENCE : une lecture toutes les 3 images en cherchant, toutes les 6 une fois placé - moins souvent si le téléphone met
+  /* LA CADENCE : une lecture toutes les 3 images, en cherchant comme une fois placé (v1.0.80 ; toutes les 6 une fois placé, avant) - moins souvent si le téléphone met
      longtemps à lire l'image (au plus le quart du temps y passe : l'image de la caméra ne doit pas saccader). Sauf quand ça
      presse : en train d'accrocher (« Ne bougez plus… »), ou quand le placement ne colle plus (il faut le reprendre vite). */
   const autoCadence = (a, base) => AUTO.cadence === false || (a.etat === "place" ? a.rate > 0 : a.stab > 0) ? base : Math.max(base, Math.min(20, Math.ceil((a.msMoy || 0) / 8)));
@@ -5011,7 +5147,7 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
     }
     for (const g of G) for (const s of g) s.g = g;
     let manque = 0, faibles = 0; for (const g of G){ const b = Math.max(...g.map(s => s.ok / s.n)); if (b < AUTO.partBord) manque++; if (b < 0.3) faibles++; }
-    const coins = [], tr = RA.essai ? [] : null, non = (k, quoi) => { if (tr) tr.push(k + ":" + quoi); };      // (tr : essais seulement - ce qui est décidé pour chaque coin)
+    const coins = [], decal = [], tr = RA.essai ? [] : null, non = (k, quoi) => { if (tr) tr.push(k + ":" + quoi); };      // (tr : essais seulement - ce qui est décidé pour chaque coin)
     M.forEach((c, k) => {
       const X = rot3(R, c.P), pr = autoProj([X[0] + T[0], X[1] + T[1], X[2] + T[2]]); if (!(pr[2] > 0.15)) return;
       const cx = (pr[0] - z.x) * z.sx, cy = (z.y + z.h - pr[1]) * z.sy; if (cx < 14 || cy < 14 || cx >= fw - 14 || cy >= fh - 14) return;
@@ -5042,7 +5178,16 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
           if (mi.length >= 3 && fm > 0){ autoBords(mi, z, 1, 3); sm = mi.filter(p => p.C.some(c2 => Math.abs(c2.d) <= 2 && Math.abs(c2.f) >= 0.4 * fm)).length / mi.length; passe = sm <= 0.3; }
         }
         if (tr) tr.push(k + ":jum " + sj + "/" + pr.length + (q.s.pli ? " pli" : " bord") + (t.pli ? "-pli" : "-bord") + (sm >= 0 ? " miroir " + Math.round(sm * 100) + "%" : ""));
-        if (!passe) return non(k, "jumelle");
+        if (!passe){
+          // (v1.0.80) LE DÉCALAGE POSSIBLE : l'arête du coin est soutenue, sa jumelle ne l'est pas, et rien n'excuse la jumelle - le dessin est peut-être décalé
+          // d'un trait (le dessous du plat dessiné sur le dessus du vrai). De combien : ce qui amène la jumelle là où est l'arête soutenue (voir autoJumelles).
+          if (q.s.n >= 5 && q.s.ok >= 0.6 * q.s.n){
+            const e1 = q.s.e, e2 = t.e, u = norm3([e1.b[0] - e1.a[0], e1.b[1] - e1.a[1], e1.b[2] - e1.a[2]]), w = [e1.a[0] - e2.a[0], e1.a[1] - e2.a[1], e1.a[2] - e2.a[2]], pu = w[0] * u[0] + w[1] * u[1] + w[2] * u[2];
+            const d = [w[0] - pu * u[0], w[1] - pu * u[1], w[2] - pu * u[2]];
+            if (Math.hypot(d[0], d[1], d[2]) > 0.002 && !decal.some(x => Math.hypot(x[0] - d[0], x[1] - d[1], x[2] - d[2]) < 0.001)) decal.push(d);
+          }
+          return non(k, "jumelle");
+        }
         exc = true;
       }
       let net = 0; const dr = [];
@@ -5066,10 +5211,10 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
       }
       if (!net) return non(k, "pas net");                   // (on n'a pu voir d'aucune des 2 arêtes qu'elle s'arrête : on ne sait pas)
       const X2 = autoCroise(dr[0], dr[1]); if (!X2 || Math.hypot(X2[0] - cx, X2[1] - cy) > (paire.some(q => q.s.fleur) ? 8 : 5)) return non(k, "à " + (X2 ? Math.hypot(X2[0] - cx, X2[1] - cy).toFixed(1) : "?") + " px");
-      coins.push({k, x: X2[0], y: X2[1], ex: exc}); non(k, exc ? "OUI (sans sa jumelle)" : "OUI");
+      coins.push({k, x: X2[0], y: X2[1], ex: exc, long: Math.min(paire[0].s.ok / paire[0].s.n, paire[1].s.ok / paire[1].s.n)}); non(k, exc ? "OUI (sans sa jumelle)" : "OUI");      // (long, v1.0.80 : la part soutenue de la moins soutenue de ses 2 arêtes, sur toute leur longueur visible)
     });
     if (tr) a.ctl = {part: Math.round(100 * (nT ? okT / nT : 0)), bords: G.length, manque, faibles, coins: tr.join(" ")};
-    return {ok: G.length >= 2 && nT >= 16 && okT >= 0.6 * nT && !faibles, part: nT ? okT / nT : 0, bords: G.length, manque, faibles, coins};
+    return {ok: G.length >= 2 && nT >= 16 && okT >= 0.6 * nT && !faibles, part: nT ? okT / nT : 0, bords: G.length, manque, faibles, coins, decal};
   }
   /* 3 COINS QUI FIXENT LA PIÈCE : pas en ligne, et assez écartés (au moins 10 cm entre eux et du troisième à la ligne des 2 autres - moins
      pour une pièce étroite : 60 % de sa 2e dimension). -> [nombre de coins bien écartés (3 au plus), vrai si 3 coins fixent la pose] */
@@ -5216,6 +5361,8 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
     a.su = H.map((x, i) => x + E.H[i] * 0.5);             // ce qu'on sait de la pose : cette image, et les rayons des coins (comptés à moitié)
     a.vues = vues.length ? vues : [autoVue(f)];
     a.rate = 0; a.sain = true; a.cand = null; a.stab = 0; a.confirme = false; a.verrou = false; a.hyp = null;
+    a.tTient = tm; a.frais = true;
+    if (a.reverrou){ a.reverrou = false; a.verrou = true; v.tVerrou = tm; v.info = t("vAutoRepris"); v.infoFin = tm + 3500; }      // (v1.0.80 : il était verrouillé quand la pièce a été perdue)
     v.lis = null; v.Md = null; v.prec = autoPrecision(v); v.depuis = tm; S.veutAncre = true; vibrer(14); majUI();
     return true;
   }
@@ -5353,26 +5500,62 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
          au coin l'écart (6 à 7 cm) n'est plus rattrapé. L'acquis de la 1.0.77, non relâché, tient ;
        - tenir le basculement raide tout le temps : le défaut de pose (3 à 5 cm) ne se corrige plus. */
     const sv = a.sv || (a.sv = {chemin: 0, oeil: null, aff: 0});
+    /* (v1.0.80) LA PASTILLE SE GRISE DÈS QUE L'IMAGE NE CONFIRME PLUS LE DESSIN. Jean-Julien 2026-12-25 (vidéo de son essai de la 1.0.79) : la pastille
+       annonçait « ± 10 mm » et « ± 20 mm », bien allumée, pendant que le dessin était à 2 puis à 5-8 cm de sa table. Elle ne se grisait qu'après 2 lectures
+       RATÉES - pas quand on ne lisait pas (image qui défile, pièce repère hors de l'écran). Maintenant : « frais » = une lecture a tenu le dessin dans les
+       700 dernières millisecondes ; sinon la pastille est grise, quelle qu'en soit la raison. */
+    if (a.tTient === undefined) a.tTient = tm;
+    { const frais = tm - a.tTient <= AUTO.fraisMs; if (frais !== a.frais){ a.frais = frais; majUI(); } }
     { const oe = S.vue.oeil; if (sv.oeil) sv.chemin += Math.hypot(oe[0] - sv.oeil[0], oe[1] - sv.oeil[1], oe[2] - sv.oeil[2]); sv.oeil = oe.slice(); }
     if (a.n % 15 === 0 && sv.chemin - sv.aff > 0.04 && v.prec !== null){ sv.aff = sv.chemin; const pr = autoPrecision(v); if (Math.abs(pr - v.prec) > 0.5){ v.prec = pr; verifUI(); } }
     if (!S.camTex || a.n % autoCadence(a, AUTO.tousPlace) || pts.size || app > AUTO.viteSuivi) return;
-    const t0 = performance.now(), perdu = a.rate >= 4;
+    const t0 = performance.now(), perdu = a.rate >= AUTO.ratesLarge; a.tImg = tm; if (RA.essai) a.jetsDbg = null;
     // ce qu'on sait déjà retient la pose : au plus comme 6 vues contre celle-ci. Moins (essayé : 3), une seule image prise de biais -
     // la pièce repère vue presque par le bout - emmène tout l'assemblage : 2 mm d'écart devenaient 24 puis 42 mm en 2 lectures ;
     // à 6, l'écart reste sous 12 mm tout le tour. Pas plus : le suivi du téléphone glisse un peu, il faut pouvoir le suivre.
     // 4 images de suite qui ne collent plus : le suivi a glissé pour de bon. On cherche alors plus large, et ce qu'on savait ne
     // retient presque plus (il a pu bouger de 4 cm et de 1° dans tous les sens : voir autoSaut) : juste assez pour tenir ce que l'image
     // ne dit pas (le long d'une pièce longue) ; et la profondeur se reprend à la taille de la pièce à l'écran, comme au premier accrochage.
-    const acquis = perdu ? autoSaut(a.su) : a.su, Rl = v.R, Tl = v.T;
+    let acquis = perdu ? autoSaut(a.su) : a.su; const Rl = v.R, Tl = v.T;
     const su = {L: acquis.map(x => x * Math.min(1, AUTO.retenu / a.vues.length) / AUTO.compte), R: v.R, T: v.T, libre: perdu};
-    const r = autoAligner(v, v.R, v.T, vp, perdu, su);
+    if (!perdu && AUTO.qT > 0) su.L = autoRelache(su.L);      // (v1.0.80 : voir autoRelache)
+    let r = autoAligner(v, v.R, v.T, vp, perdu, su);
     a.ms = performance.now() - t0; a.msMoy = a.msMoy ? a.msMoy * 0.7 + a.ms * 0.3 : a.ms; noter(r);
     if (!r || r.nvu < 20) return;                          // (la pièce repère n'est pas dans l'image : le suivi du téléphone tient le placement)
     // repris après un glissement : si ce qu'on voit tient la pose à lui seul (bon), ou si elle a peu bougé (6 cm : ce que l'image ne dit
     // pas est resté à peu près juste). Sinon on attend.
     const tient = r.nin >= 20 && r.nin >= AUTO.partSuivi * r.nvu && r.rms <= 1.15 && r.nar >= 2;
-    const ok = perdu ? (r.bon || (r.colle && autoBouge(v, v.R, v.T, r.R, r.T) < 0.06)) : tient;
-    if (RA.essai) a.suivi78 = [ok ? (perdu ? "repris" : "tenu") : "ne tient pas", Math.round(autoBouge(v, v.R, v.T, r.R, r.T) * 1000)];
+    // (v1.0.80) LA REPRISE LARGE est acceptée si ce qu'on voit tient la pose à lui seul (bon) ; ou si la lecture colle et déplace peu le dessin (6 cm) ; ou -
+    // nouveau - si elle colle et qu'un COIN de la pièce repère s'y confirme (autoControle) : de près le suivi du téléphone glisse de plus de 6 cm, et un coin
+    // confirmé ne trompe pas. Elle est toujours CONTRÔLÉE (le bon trait : autoJumelles ; strict si elle déplace le dessin de 2 cm ou plus).
+    // En suivant, le bon trait est contrôlé toutes les 0,8 s (AUTO.jumMs).
+    let ok = tient, repris = perdu;
+    { const bouge = autoBouge(v, v.R, v.T, r.R, r.T);
+      if (ok && (perdu || tm - (a.tJum || 0) >= AUTO.jumMs)){
+        a.tJum = tm; const j = autoJumelles(v, r, vp, perdu && bouge >= 0.02);
+        if (j === false) ok = false; else if (j) r = j;
+        if (ok && perdu) ok = r.bon || (r.colle && bouge < 0.06) || (a.ctlCoins > 0 && a.ctlLong >= 0.6);      // (un coin confirmé, ses 2 arêtes soutenues sur 60 % de leur longueur visible : 35 % des points suffisent - le dessous d'un plat ne se voit souvent pas)
+        if (!ok && perdu) a.jetTour = (a.jetTour || 0) + 1;
+      } else if (perdu) a.jetTour = (a.jetTour || 0) + 1; }
+    // (v1.0.80) UNE ARÊTE DANS LE VIDE (r.vide, voir autoVide) : la lecture tient, mais le dessin glisse peut-être le long de ce qui le tient. 2 lectures de
+    // suite : on tente la reprise large SUR CETTE IMAGE (au plus toutes les 0,4 s : AUTO.largeMs). Elle n'est prise que si elle fait MIEUX : elle colle, plus
+    // aucune arête dans le vide, plus de points sur un bord, et contrôlée comme toute reprise large. Sinon la lecture fine reste (et la pastille se grise
+    // à la 3e : on ne sait plus où est le dessin le long de ce bord).
+    if (!perdu){
+      a.vide = ok && r.vide ? (a.vide || 0) + 1 : 0;
+      { const vd = a.vide >= 3; if (vd !== !!a.videDit){ a.videDit = vd; majUI(); } }
+      if (a.vide >= 2 && tm - (a.tLarge || 0) >= AUTO.largeMs){
+        a.tLarge = tm;
+        const acq = autoSaut(a.su), w = autoAligner(v, v.R, v.T, vp, true, {L: acq.map(x => x * Math.min(1, AUTO.retenu / a.vues.length) / AUTO.compte), R: v.R, T: v.T, libre: true});
+        if (RA.essai) a.videEssai = w ? [w.nvu, w.nin, w.colle ? 1 : 0, w.vide ? 1 : 0, Math.round(autoBouge(v, v.R, v.T, w.R, w.T) * 1000)] : null;
+        if (w && w.nvu >= 20 && w.nin >= 20 && w.nin >= AUTO.partSuivi * w.nvu && w.rms <= 1.15 && w.nar >= 2 && !w.vide && w.nin > r.nin){
+          const bw = autoBouge(v, v.R, v.T, w.R, w.T), j = autoJumelles(v, w, vp, bw >= 0.02);
+          if (j !== false && (w.bon || (w.colle && bw < 0.06) || (a.ctlCoins > 0 && a.ctlLong >= 0.6))){ r = j || w; repris = true; acquis = acq; a.vide = 0; if (a.videDit){ a.videDit = false; majUI(); } }
+        }
+        if (!repris) a.jetTour = (a.jetTour || 0) + 1;
+      }
+    }
+    if (RA.essai) a.suivi78 = [ok ? (perdu ? "repris" : repris ? "repris (vide)" : "tenu") : "ne tient pas", Math.round(autoBouge(v, v.R, v.T, r.R, r.T) * 1000), a.vide || 0, a.videEssai || null, a.ctlCoins || 0];
     /* (v1.0.76) ON NE REPART PLUS AU CONTOUR BLANC POUR 4 LECTURES MANQUÉES. Jean-Julien 2026-12-24 (vidéo) : accroché sur sa table, le
        dessin est reparti chercher à 7 s et à 64 s, pendant qu'il bougeait. Accroché ou verrouillé, on fait pareil : d'abord reprendre
        plus large (à la 4e), griser la précision, le dire (à la 8e). Le contour blanc ne revient qu'après 16 lectures de suite qui ne
@@ -5380,17 +5563,21 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
        (v1.0.77) Il n'y a plus de contour blanc : « repartir », c'est recommencer à chercher les coins de la pièce repère (autoChercher). */
     if (!ok){
       a.rate++; if (a.rate === 2) majUI();                // (2 lectures de suite qui ne collent plus : la précision affichée se grise - on ne l'annonce plus pour sûre)
-      if (a.rate >= 8 && a.sain){ a.sain = false; majUI(); }
-      if (a.rate >= (a.verrou ? 16 : 10)){
-        const dit = a.verrou; a.reparti = (a.reparti || 0) + 1; const n = a.reparti; autoDebut(v); v.auto.reparti = n;
+      // (v1.0.80) EN TEMPS, PLUS EN NOMBRE DE LECTURES (on lit 2 fois plus souvent) - et verrouillé, ON RESTE VERROUILLÉ : voir « PIÈCE PERDUE » plus haut.
+      const sans = tm - a.tTient;
+      if (a.sain && a.rate >= 4 && sans > AUTO.douteMs){ a.sain = false; majUI(); }
+      if (a.verrou ? (a.rate >= 16 && sans > AUTO.perduMs) : (a.rate >= 10 && sans > 2500)){
+        const dit = a.verrou; a.reparti = (a.reparti || 0) + 1; const n = a.reparti; autoDebut(v); v.auto.reparti = n; v.auto.reverrou = dit;
         if (dit){ v.info = t("vAutoReparti"); v.infoFin = tm + 5000; vibrer(30); }
       }
       return;
     }
-    sv.chemin = 0; sv.aff = 0;
+    sv.chemin = 0; sv.aff = 0; a.tTient = tm; a.jetTour = 0;
     v.R = r.R; v.T = r.T; verifMat(v); verifGlisser(v, Rl, Tl);
+    { const P = new Map(); for (const o of r.dans) if (o.ref && o.C[0]){ let q = P.get(o.ie); if (!q) P.set(o.ie, q = [0, 0]); q[0]++; q[1] += o.C[0].f > 0 ? 1 : -1; }      // (v1.0.80 : le sens des bords - voir autoPol)
+      if (!a.pol) a.pol = new Map(); for (const [ie, q] of P) if (q[0] >= 4 && Math.abs(q[1]) >= 0.75 * q[0]) a.pol.set(ie, {s: q[1] > 0 ? 1 : -1, t: tm}); }
     const c = autoVue(r);
-    if (perdu){ const H = autoInfo(r); a.su = acquis.map((x, i) => x + H[i]); a.angleAcquis = Math.max(a.angleAcquis || 0, a.angle || 0); a.vues = [c]; a.glisse = (a.glisse || 0) + 1; }
+    if (repris){ const H = autoInfo(r); a.su = acquis.map((x, i) => x + H[i]); a.angleAcquis = Math.max(a.angleAcquis || 0, a.angle || 0); a.vues = [c]; a.glisse = (a.glisse || 0) + 1; }
     else if (a.vues.every(q => autoEcart(q, c) > 0.17 || Math.abs(q.dist - c.dist) > 0.3 * c.dist)){      // un nouvel endroit
       const tourne = a.vues.every(q => autoEcart(q, c) > 0.17);      // (vu d'un autre CÔTÉ, pas seulement de plus près)
       // CE QU'ON VOIT D'ICI EST-IL D'ACCORD AVEC CE QU'ON SAVAIT ? On aligne une fois de plus, librement (sans l'acquis). Si la pièce
@@ -5474,7 +5661,7 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
         // de voir bien aligné ne dit rien d'utile. On dit ce qui manque - « vu d'un seul côté » - et le chiffre vient dès qu'on a bougé (17°).
         const un = auto && v.unEndroit, mm = v.prec < 10 ? Math.round(v.prec) : Math.round(v.prec / 5) * 5;
         $("raEcartT").textContent = un ? t("vUnCote") : "± " + mm + " mm";
-        puce.className = "raEcart" + (un ? "" : v.prec <= 6 ? " bon" : v.prec <= 20 ? " moyen" : " faible") + (auto && v.auto && v.auto.rate >= 2 ? " doute" : "");
+        puce.className = "raEcart" + (un ? "" : v.prec <= 6 ? " bon" : v.prec <= 20 ? " moyen" : " faible") + (auto && v.auto && (v.auto.rate >= 2 || v.auto.frais === false || v.auto.videDit) ? " doute" : "");
       }
     }
     bas.hidden = ![...bas.children].some(b => !b.hidden); $("raVerdict").hidden = !place || libre;
@@ -5642,7 +5829,10 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
   function dessinerVerif(PV, oeilMonde, sansPoints, larg, haut){
     const v = S.verif, tm = performance.now(); if (!sansPoints){ verifSuivre(v); verifLisser(v, tm); }
     const M = mul(PV, v.Md || v.M), L = [0.3, -0.5, 0.8], place = v.prec !== null, auto = v.mode === "auto", a = auto ? v.auto : null;
-    const fondu = Math.min(1, (tm - (v.depuis || 0)) / 380);
+    /* (v1.0.80) LE DESSIN S'ESTOMPE DÈS QU'IL EST PERDU (la pièce repère est à l'écran, et plus rien ne colle depuis 1,2 s) : on ne montre plus pour sûr un
+       dessin qui est peut-être à côté. Il revient en un quart de seconde dès qu'une lecture le tient. */
+    { const cible = auto && place && a && a.sain === false ? 0.3 : 1, dtE = Math.min(200, tm - (v.tEst || tm)); v.tEst = tm; v.est = v.est === undefined ? cible : v.est + (cible - v.est) * Math.min(1, dtE / 160); }
+    const fondu = Math.min(1, (tm - (v.depuis || 0)) / 380) * v.est;
     /* (v1.0.76) ACCROCHÉ, PAS ENCORE VERROUILLÉ : L'ASSEMBLAGE EST TRANSPARENT, quelle que soit la glissière, et la pièce repère est cernée
        de vert. Jean-Julien 2026-12-24 (vidéo) : à 0 % de transparence le dessus bleu cachait la table - impossible de voir si c'est
        aligné, donc de verrouiller. « mix » : 0 = accroché, 1 = verrouillé (0,3 s de l'un à l'autre) ; la glissière sert après. */
@@ -5687,7 +5877,7 @@ gl_FragColor=vec4(0.,0.,0.,dot(c,vec3(.299,.587,.114))/9.);}`);
         gl.depthMask(true);
       }
       const Lr = [];                                     // (le trait blanc fin de la pièce repère : en montrant des points, et une fois verrouillé)
-      if (!(a && place) || mix > 0){ if (auto) v.lotRep.col = [1, 1, 1]; v.lotRep.al = a && place ? Math.max(0.02, mix) : 1; Lr.push(v.lotRep); }
+      if (!(a && place) || mix > 0){ if (auto) v.lotRep.col = [1, 1, 1]; v.lotRep.al = a && place ? Math.max(0.02, mix) * v.est : 1; Lr.push(v.lotRep); }
       if (v.lotSel) Lr.push(v.lotSel);
       if (Lr.length){ gl.disable(gl.DEPTH_TEST); traitsEpais(M, Lr, larg, haut, !place || !!v.lotSel); gl.enable(gl.DEPTH_TEST); }
       gl.depthFunc(gl.LESS); melange(false);
