@@ -11,7 +11,7 @@ body{background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"S
 .ecran{position:absolute;inset:0;display:flex;flex-direction:column}
 header{display:flex;align-items:center;gap:10px;padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:10px;padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line);background:var(--navy)}
 .logo{font-weight:800;letter-spacing:.03em;font-size:18px;display:flex;align-items:center;gap:8px}
-.logo .marque{height:21px;width:auto;display:block;overflow:visible}
+.logo .marque{height:28px;width:auto;display:block;overflow:visible}
 .logo b{color:var(--accent)}
 .flex{flex:1}
 .job{min-width:0;flex:1;font-size:13px;color:#c9d3df;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -357,4 +357,4 @@ select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var
 .ra.sousBarre{--raH:max(env(safe-area-inset-top,0px),46px)}
 /* (v1.0.81) LE MESSAGE NE CACHE PLUS LES BOUTONS (Jean-Julien 2026-12-26, photo d'un iPhone : il couvrait « Sur place ») : dans la vue 3D, il est en haut */
 body:has(#ecranVue:not([hidden])) .toast{bottom:auto;top:calc(72px + env(safe-area-inset-top,0px));width:max-content}
-/* SMJ 3D 1.0.81 */
+/* SMJ 3D 1.0.82 */
