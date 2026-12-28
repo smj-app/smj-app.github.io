@@ -361,6 +361,7 @@ body:has(#ecranVue:not([hidden])) .toast{bottom:auto;top:calc(72px + env(safe-ar
 #ouverture{position:fixed;inset:0;z-index:90;background:#141414;animation:ouvPart 0s 12s forwards}
 #ouverture canvas{display:block;width:100%;height:100%}
 @keyframes ouvPart{to{visibility:hidden}}
+@media (display-mode:standalone){#ouverture{background:#1e1e1e}}      /* (installée : le gris de l'écran d'Android, background_color du manifeste, jusqu'à la première image) */
 @media (prefers-reduced-motion:reduce){#ouverture{display:none}}
 body:has(#ouverture) .toast{z-index:91}
-/* SMJ 3D 1.0.83 */
+/* SMJ 3D 1.0.84 */

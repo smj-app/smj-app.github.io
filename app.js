@@ -1,7 +1,7 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.83";
+const VERSION_APP = "1.0.84";
 
 /* ================================================================ L'OUVERTURE (Jean-Julien 2026-12-27 : « J'aimerais avoir cette animation dans SMJ 3D aussi à l'ouverture »)
    La même que celle de SMJ sur le PC (smj/demarrage.py, mêmes nombres : un changement là-bas se refait ici) : un point blanc, une ligne, une plaque,
@@ -69,29 +69,45 @@ const ouverture = (() => {
   if (deja || matchMedia("(prefers-reduced-motion:reduce)").matches){ boite.remove(); return o; }
   const toile = boite.firstElementChild, g = toile.getContext("2d"), C = centres(), traces = SMJ.map(d => new Path2D(d)), t0 = performance.now();
   let garde = 0;
+  /* L'ÉCRAN D'ANDROID (Jean-Julien 2026-12-28 : « Quand j'ouvre SMJ 3D le logo apparaît, je veux pas ça, l'ouverture est l'animation »). Android montre
+     toujours l'icône d'une application installée avant de la démarrer : ça ne s'enlève pas. L'animation commence donc EXACTEMENT sur cette image (même
+     cube, même place, même fond) et le cube se referme en point blanc : on ne voit qu'une seule animation. Ailleurs (lien, ordinateur) : le point tout de suite. */
+  const FONDU = 560, ICONE = 72.8, DISQUE = 120, installee = /Android/.test(navigator.userAgent) && matchMedia("(display-mode:standalone)").matches;      // (mesuré sur son Pixel 8, en px CSS)
   const finir = () => { if (!o.active) return; o.active = false; clearTimeout(garde); boite.remove(); for (const f of o.fin.splice(0)) try { f(); } catch (e) { /* rien */ } };
   const dessiner = ms => {
     const L = boite.clientWidth, H = boite.clientHeight, k = Math.min(3, devicePixelRatio || 1), debout = H > L;
     if (toile.width !== Math.round(L * k) || toile.height !== Math.round(H * k)){ toile.width = Math.round(L * k); toile.height = Math.round(H * k); }
-    g.setTransform(k, 0, 0, k, 0, 0); g.globalAlpha = 1; g.fillStyle = FOND; g.fillRect(0, 0, L, H);
+    g.setTransform(k, 0, 0, k, 0, 0); g.globalAlpha = 1;
+    const ferme = installee ? doux(ms, 0, FONDU) : 1; g.fillStyle = ferme < 1 ? `rgb(${[30, 30, 30].map(c => Math.round(c - 10 * ferme))})` : FOND; g.fillRect(0, 0, L, H);
     const E = debout ? Math.min(L * .2, H * .11) : Math.min(L / 7.6, H / 6.4, 96), cx = debout ? L / 2 : L / 2 - 1.842 * E, cy = debout ? H / 2 - .8 * E : H / 2 - .45 * E;
     const v = borne((ms - POINT) / BOUGE), t = borne(v / CUBE), [B, lignes, points] = forme(t), i = Math.min(159, Math.floor(t * 160)), u = t * 160 - i;
     const ox = C[i][0] + (C[i + 1][0] - C[i][0]) * u, oy = C[i][1] + (C[i + 1][1] - C[i][1]) * u, p = a => { const b = vue(...a); return [cx + (b[0] - ox) * E, cy + (b[1] - oy) * E]; };
     const chemin = q => { g.beginPath(); q.forEach((a, j) => { const b = p(a); if (j) g.lineTo(b[0], b[1]); else g.moveTo(b[0], b[1]); }); };
     const face = (coul, ...q) => { g.fillStyle = g.strokeStyle = coul; chemin(q); g.closePath(); g.fill(); g.stroke(); };
     g.lineJoin = "round"; g.lineCap = "round"; g.lineWidth = .6;             // (le mince contour de la même couleur ferme les joints entre deux faces)
+    if (ferme < 1){                                       // le cube d'Android se referme en point, en glissant à la place du point
+      const reste = screen.height - H, y0 = debout ? screen.height / 2 - (reste >= 64 ? reste - 24 : Math.max(0, reste)) : H / 2, X = L / 2 + (cx - L / 2) * ferme, Y = y0 + (cy - y0) * ferme;
+      const d = g.createLinearGradient(0, y0 - DISQUE, 0, y0 + DISQUE), e = ICONE * (1 - ferme), w = e * .8660254, h = e / 2, r = .13 * (ICONE + (E - ICONE) * ferme);
+      d.addColorStop(0, "#3B3B3B"); d.addColorStop(1, "#1E1E1E"); g.globalAlpha = 1 - borne(ferme * 1.6); g.fillStyle = d; g.beginPath(); g.arc(L / 2, y0, DISQUE, 0, 7); g.fill(); g.globalAlpha = 1;
+      const poly = (coul, ...q) => { g.fillStyle = coul; g.beginPath(); q.forEach((b, j) => { if (j) g.lineTo(X + b[0], Y + b[1]); else g.moveTo(X + b[0], Y + b[1]); }); g.closePath(); g.fill(); };
+      poly(GAUCHE, [0, 0], [-w, -h], [-w, h], [0, e]); poly(DROITE, [0, 0], [w, -h], [w, h], [0, e]); poly(DESSUS, [0, 0], [-w, -h], [0, -e], [w, -h]);
+      g.strokeStyle = g.fillStyle = BLANC; g.lineWidth = .08 * ICONE;
+      for (const b of [[-w, -h], [w, -h], [0, e]]){ g.beginPath(); g.moveTo(X, Y); g.lineTo(X + b[0], Y + b[1]); g.stroke(); g.beginPath(); g.arc(X + b[0], Y + b[1], r, 0, 7); g.fill(); }
+      g.beginPath(); g.arc(X, Y, r, 0, 7); g.fill();
+    }
     if (t > 0) for (const [x0, x1, y0, y1, z0, z1] of B){
       face(GAUCHE, [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]); face(DROITE, [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]);
       face(DESSUS, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]);
     }
     g.strokeStyle = g.fillStyle = BLANC; g.lineWidth = .08 * E;
-    for (const q of lignes){ chemin(q); g.stroke(); }
-    for (const a of points){ const b = p(a); g.beginPath(); g.arc(b[0], b[1], .13 * E, 0, 7); g.fill(); }
+    if (ferme >= 1) for (const q of lignes){ chemin(q); g.stroke(); }
+    if (ferme >= 1) for (const a of points){ const b = p(a); g.beginPath(); g.arc(b[0], b[1], .13 * E, 0, 7); g.fill(); }
     const s = debout ? .0144 * E : .02 * E, [d0, d1, d2] = debout ? [.875, .03, .065] : [.83, .04, .09];      // S, M, J (tracés du logo : arête de 50, coin avant à x = 50)
     traces.forEach((d, j) => {
       const w = doux(v, d0 + d1 * j, d0 + d1 * j + d2); if (!w) return;
       g.save(); g.globalAlpha = w; g.translate(debout ? cx - 208.3 * s : cx - 50 * s - .15 * E * (1 - w), debout ? cy + 1.85 * E + .12 * E * (1 - w) : cy); g.scale(s, s); g.fill(d); g.restore();
     });
+    g.globalAlpha = installee ? doux(ms, FONDU / 2, FONDU + 200) : 1;
     const f = borne(ms / (POINT + BOUGE)), av = f * f * (3 - 2 * f), lb = 1.36 * E, by = cy + (debout ? 2.95 : 2.25) * E, mx = L / 2;       // la petite barre et le pourcentage
     g.lineWidth = 3; g.strokeStyle = RAIL; g.beginPath(); g.moveTo(mx - lb, by); g.lineTo(mx + lb, by); g.stroke();
     g.strokeStyle = g.fillStyle = ORANGE; g.beginPath(); g.moveTo(mx - lb, by); g.lineTo(mx - lb + 2 * lb * av, by); g.stroke(); g.beginPath(); g.arc(mx - lb + 2 * lb * av, by, 5, 0, 7); g.fill();
