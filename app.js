@@ -1,7 +1,111 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.82";
+const VERSION_APP = "1.0.83";
+
+/* ================================================================ L'OUVERTURE (Jean-Julien 2026-12-27 : « J'aimerais avoir cette animation dans SMJ 3D aussi à l'ouverture »)
+   La même que celle de SMJ sur le PC (smj/demarrage.py, mêmes nombres : un changement là-bas se refait ici) : un point blanc, une ligne, une plaque,
+   l'escalier marche par marche, la cage en U, les marches deviennent les barreaux de l'échelle, le cube, S M J. 8 secondes. Téléphone en hauteur : S M J
+   sous le cube. L'application se prépare derrière. Une fois par ouverture : la page que la mise à jour recharge ne la rejoue pas. */
+const ouverture = (() => {
+  const LONG = [[0, 0], [.09, 2.2], [.58, 1.95], [.63, 1.9], [.81, .26], [.89, .26], [1, 1]], LARG = [[0, 0], [.055, 0], [.17, .78], [.36, .78], [.48, 1.45], [.61, 1.45], [.78, 1], [1, 1]],
+    PLAQUE = [[0, 0], [.07, 0], [.17, .2], [1, .2]], NB = 6, PAS = .15, VOLEE1 = [.145, .027, .10], VOLEE2 = [.425, .024, .085], DERRIERE = [.35, .45, .615, .735],
+    REDRESSE = [.65, .805], OUVRE = [.738, .842], FERME = [.885, 1], ECHELLE = 2.35, CUBE = .93;
+  const POINT = 900, BOUGE = 6000, FIN = 7700, TOTAL = 8000;             // ms : le point seul, le mouvement, le logo complet jusqu'à FIN, il s'efface
+  const FOND = "#141414", DESSUS = "#F0843A", DROITE = "#C75F1B", GAUCHE = "#93450F", BLANC = "#F5F5F5", ORANGE = "#E8772A", RAIL = "#333333";
+  const SMJ = ["M148.10 21.00Q143.32 21.00 138.94 19.63Q134.57 18.26 132.00 16.10L134.62 10.21Q137.07 12.13 140.69 13.42Q144.31 14.70 148.10 14.70Q151.31 14.70 153.29 14.00Q155.27 13.30 156.21 12.10Q157.14 10.91 157.14 9.39Q157.14 7.53 155.80 6.39Q154.46 5.25 152.33 4.58Q150.20 3.91 147.60 3.33Q145.01 2.74 142.41 1.95Q139.82 1.17 137.69 -0.09Q135.56 -1.34 134.22 -3.44Q132.87 -5.54 132.87 -8.81Q132.87 -12.13 134.65 -14.90Q136.43 -17.68 140.08 -19.34Q143.72 -21.00 149.32 -21.00Q153.00 -21.00 156.62 -20.07Q160.23 -19.13 162.92 -17.38L160.52 -11.49Q157.78 -13.12 154.87 -13.91Q151.95 -14.70 149.27 -14.70Q146.12 -14.70 144.16 -13.94Q142.21 -13.18 141.30 -11.96Q140.40 -10.73 140.40 -9.16Q140.40 -7.29 141.71 -6.15Q143.02 -5.02 145.15 -4.38Q147.28 -3.73 149.91 -3.12Q152.53 -2.51 155.13 -1.75Q157.72 -0.99 159.85 0.23Q161.98 1.46 163.30 3.56Q164.61 5.66 164.61 8.87Q164.61 12.13 162.83 14.90Q161.05 17.68 157.38 19.34Q153.70 21.00 148.10 21.00Z", "M189.11 20.42V-20.42H195.35L213.20 9.39H209.93L227.49 -20.42H233.73L233.79 20.42H226.62L226.56 -9.16H228.07L213.14 15.75H209.76L194.59 -9.16H196.34V20.42Z", "M270.89 21.00Q266.98 21.00 263.69 19.48Q260.39 17.97 258.29 15.11L262.61 9.92Q264.30 12.25 266.31 13.42Q268.32 14.58 270.72 14.58Q277.07 14.58 277.07 7.06V-14.06H262.55V-20.42H284.66V6.65Q284.66 13.88 281.13 17.44Q277.60 21.00 270.89 21.00Z"];
+  const borne = u => Math.min(1, Math.max(0, u));
+  const doux = (t, a, b) => { const u = borne((t - a) / (b - a)); return u * u * u * (u * (6 * u - 15) + 10); };
+  const courbe = (K, t) => {                              // courbe lisse par les points K, sans jamais dépasser
+    const n = K.length; if (t <= K[0][0]) return K[0][1]; if (t >= K[n - 1][0]) return K[n - 1][1];
+    const d = []; for (let i = 0; i < n - 1; i++) d.push((K[i + 1][1] - K[i][1]) / (K[i + 1][0] - K[i][0]));
+    const p = i => i === 0 || i === n - 1 || d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]);
+    let i = 0; while (i < n - 2 && K[i + 1][0] <= t) i++;
+    const h = K[i + 1][0] - K[i][0], u = (t - K[i][0]) / h;
+    return (1 + 2 * u) * (1 - u) ** 2 * K[i][1] + u * (1 - u) ** 2 * h * p(i) + u * u * (3 - 2 * u) * K[i + 1][1] + u * u * (u - 1) * h * p(i + 1);
+  };
+  const vue = (x, y, z) => [(x - y) * .8660254, (x + y) * .5 - z];
+  const forme = t => {                                    // [boîtes de l'arrière vers l'avant, lignes blanches, points]
+    const x = courbe(LONG, t), y = courbe(LARG, t), n = NB, I = [...Array(n).keys()];
+    if (t >= 1 || t <= VOLEE1[0]){
+      const h = t >= 1 ? 1 : courbe(PLAQUE, t), A = [x, y, h], G = [0, y, h], D = [x, 0, h], P = [x, y, 0];
+      return [[[0, x, 0, y, 0, h]], [[A, G], [A, D], [A, P]], [A, G, D, P]];
+    }
+    const base = courbe(PLAQUE, t), ferme = doux(t, ...FERME), monte = (V, k) => doux(t, V[0] + V[1] * k, V[0] + V[1] * k + V[2]);
+    const somme = (V, m) => { let s = 0; for (let k = 0; k < m; k++) s += monte(V, k); return PAS * s; };
+    const haut = ECHELLE + (1 - ECHELLE) * ferme, r = doux(t, ...REDRESSE), o = doux(t, ...OUVRE);
+    const M = I.map(i => { const a = base + somme(VOLEE1, n - 1 - i); return a + ((n - i) * haut / n - a) * r; }), X = [...I, n].map(i => x * i / n);
+    const plein = doux(t, DERRIERE[0], DERRIERE[1]), fond = doux(t, DERRIERE[2], DERRIERE[3]);
+    let B = [], y0 = 0, V = null;
+    if (plein > 0 && fond < 1){
+      y0 = y * .5 * plein;
+      V = I.map(i => { const a = base + (M[0] - base) * plein + somme(VOLEE2, i + 1); return a + (M[i] - a) * fond; });
+      B = I.map(i => [X[i], X[i + 1], 0, y0, 0, V[i]]);
+    }
+    const S = M.map(a => a + (haut - a) * o);
+    if (o <= 0) B.push(...I.map(i => [X[i], X[i + 1], y0, y, 0, M[i]]));
+    else {
+      const q = .11 * (y - y0), e = haut * (.03 + (1 / n - .03) * ferme), c = doux(t, (OUVRE[0] + OUVRE[1]) / 2, OUVRE[1] + .02);
+      const R = I.map(i => [X[i] * (1 - c), X[i + 1] + (x - X[i + 1]) * c, y0 + q, y - q, (M[i] - e) * o, M[i]]);
+      B.push(...I.map(i => [X[i], X[i + 1], y0, y0 + q, 0, S[i]]), ...(o < 1 ? R : R.reverse()), ...I.map(i => [X[i], X[i + 1], y - q, y, 0, S[i]]));
+    }
+    const cote = []; for (let i = n - 1; i >= 0; i--) cote.push([X[i + 1], y, S[i]], [X[i], y, S[i]]);
+    const A = cote[0], P = [x, y, 0], bout = [A, [x, y0, S[n - 1]]]; if (V && y0 > 0) bout.push([x, y0, V[n - 1]], [x, 0, V[n - 1]]);
+    return [B, [cote, bout, [A, P]], [A, cote[cote.length - 1], bout[bout.length - 1], P]];
+  };
+  const centres = () => {                                 // le milieu de la forme à chaque moment, adouci : elle reste à sa place sans secousse
+    const n = 160, r = 7, c = [], g = []; for (let d = -r; d <= r; d++) g.push(Math.exp(-((d / 3) ** 2) / 2));
+    for (let i = 0; i <= n; i++){
+      let a = 1e9, b = -1e9, e = 1e9, f = -1e9;
+      for (const q of forme(i / n)[0]) for (let m = 0; m < 8; m++){ const v = vue(q[m & 1], q[2 + (m >> 1 & 1)], q[4 + (m >> 2)]); a = Math.min(a, v[0]); b = Math.max(b, v[0]); e = Math.min(e, v[1]); f = Math.max(f, v[1]); }
+      c.push([(a + b) / 2, (e + f) / 2]);
+    }
+    const G = g.reduce((s, v) => s + v, 0);
+    return c.map((_, i) => [0, 1].map(k => { let s = 0; g.forEach((v, j) => { s += v * c[Math.min(n, Math.max(0, i + j - r))][k]; }); s /= G; return s + (c[n][k] - s) * doux(i, n - 2 * r, n); }));
+  };
+  const o = {active: false, fin: [], forme, centres, apres(f){ if (o.active) o.fin.push(f); else f(); }};       // (`apres` : ce qui doit attendre la fin de l'animation)
+  const boite = document.getElementById("ouverture"); if (!boite) return o;
+  let deja = false; try { deja = sessionStorage.getItem("smj3d.ouverture") === "1"; sessionStorage.setItem("smj3d.ouverture", "1"); } catch (e) { /* (téléphone qui ne garde rien : on la joue) */ }
+  if (deja || matchMedia("(prefers-reduced-motion:reduce)").matches){ boite.remove(); return o; }
+  const toile = boite.firstElementChild, g = toile.getContext("2d"), C = centres(), traces = SMJ.map(d => new Path2D(d)), t0 = performance.now();
+  let garde = 0;
+  const finir = () => { if (!o.active) return; o.active = false; clearTimeout(garde); boite.remove(); for (const f of o.fin.splice(0)) try { f(); } catch (e) { /* rien */ } };
+  const dessiner = ms => {
+    const L = boite.clientWidth, H = boite.clientHeight, k = Math.min(3, devicePixelRatio || 1), debout = H > L;
+    if (toile.width !== Math.round(L * k) || toile.height !== Math.round(H * k)){ toile.width = Math.round(L * k); toile.height = Math.round(H * k); }
+    g.setTransform(k, 0, 0, k, 0, 0); g.globalAlpha = 1; g.fillStyle = FOND; g.fillRect(0, 0, L, H);
+    const E = debout ? Math.min(L * .2, H * .11) : Math.min(L / 7.6, H / 6.4, 96), cx = debout ? L / 2 : L / 2 - 1.842 * E, cy = debout ? H / 2 - .8 * E : H / 2 - .45 * E;
+    const v = borne((ms - POINT) / BOUGE), t = borne(v / CUBE), [B, lignes, points] = forme(t), i = Math.min(159, Math.floor(t * 160)), u = t * 160 - i;
+    const ox = C[i][0] + (C[i + 1][0] - C[i][0]) * u, oy = C[i][1] + (C[i + 1][1] - C[i][1]) * u, p = a => { const b = vue(...a); return [cx + (b[0] - ox) * E, cy + (b[1] - oy) * E]; };
+    const chemin = q => { g.beginPath(); q.forEach((a, j) => { const b = p(a); if (j) g.lineTo(b[0], b[1]); else g.moveTo(b[0], b[1]); }); };
+    const face = (coul, ...q) => { g.fillStyle = g.strokeStyle = coul; chemin(q); g.closePath(); g.fill(); g.stroke(); };
+    g.lineJoin = "round"; g.lineCap = "round"; g.lineWidth = .6;             // (le mince contour de la même couleur ferme les joints entre deux faces)
+    if (t > 0) for (const [x0, x1, y0, y1, z0, z1] of B){
+      face(GAUCHE, [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]); face(DROITE, [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]);
+      face(DESSUS, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]);
+    }
+    g.strokeStyle = g.fillStyle = BLANC; g.lineWidth = .08 * E;
+    for (const q of lignes){ chemin(q); g.stroke(); }
+    for (const a of points){ const b = p(a); g.beginPath(); g.arc(b[0], b[1], .13 * E, 0, 7); g.fill(); }
+    const s = debout ? .0144 * E : .02 * E, [d0, d1, d2] = debout ? [.875, .03, .065] : [.83, .04, .09];      // S, M, J (tracés du logo : arête de 50, coin avant à x = 50)
+    traces.forEach((d, j) => {
+      const w = doux(v, d0 + d1 * j, d0 + d1 * j + d2); if (!w) return;
+      g.save(); g.globalAlpha = w; g.translate(debout ? cx - 208.3 * s : cx - 50 * s - .15 * E * (1 - w), debout ? cy + 1.85 * E + .12 * E * (1 - w) : cy); g.scale(s, s); g.fill(d); g.restore();
+    });
+    const f = borne(ms / (POINT + BOUGE)), av = f * f * (3 - 2 * f), lb = 1.36 * E, by = cy + (debout ? 2.95 : 2.25) * E, mx = L / 2;       // la petite barre et le pourcentage
+    g.lineWidth = 3; g.strokeStyle = RAIL; g.beginPath(); g.moveTo(mx - lb, by); g.lineTo(mx + lb, by); g.stroke();
+    g.strokeStyle = g.fillStyle = ORANGE; g.beginPath(); g.moveTo(mx - lb, by); g.lineTo(mx - lb + 2 * lb * av, by); g.stroke(); g.beginPath(); g.arc(mx - lb + 2 * lb * av, by, 5, 0, 7); g.fill();
+    g.fillStyle = "#8C8C8C"; g.font = "13px system-ui,-apple-system,Roboto,sans-serif"; g.textAlign = "center"; g.fillText(Math.round(av * 100) + " %", mx, by + 34);
+  };
+  o.dessiner = dessiner; o.active = true; garde = setTimeout(finir, TOTAL + 400);             // (page en veille pendant l'animation : on n'est jamais pris derrière)
+  const pas = () => {
+    if (!o.active) return;
+    const ms = performance.now() - t0; if (ms >= TOTAL) return finir();
+    dessiner(ms); boite.style.opacity = ms > FIN ? String(1 - (ms - FIN) / (TOTAL - FIN)) : "1"; requestAnimationFrame(pas);
+  };
+  pas();
+  return o;
+})();
 
 /* ================================================================ langues */
 const TXT = {
@@ -6055,7 +6159,7 @@ async function demarrer(){
   if (!gl) toast("WebGL ?", 8000);
   try { await menage(); } catch (e) { /* rien */ }
   montrer("ecranJobs");
-  majAnnoncer();
+  ouverture.apres(majAnnoncer);                           // (« Mise à jour faite » : après l'animation d'ouverture, pas dessous)
   // un code dans l'adresse (…#SMJ1.xxx) ou un fichier partagé vers l'application (« Partager » > SMJ 3D)
   const h = decodeURIComponent(location.hash || "");
   if (/SMJ1\.|[#&]j=/.test(h)){ history.replaceState(null, "", location.pathname); await ouvrirTexte(h); return; }

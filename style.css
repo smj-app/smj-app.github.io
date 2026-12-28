@@ -357,4 +357,10 @@ select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var
 .ra.sousBarre{--raH:max(env(safe-area-inset-top,0px),46px)}
 /* (v1.0.81) LE MESSAGE NE CACHE PLUS LES BOUTONS (Jean-Julien 2026-12-26, photo d'un iPhone : il couvrait « Sur place ») : dans la vue 3D, il est en haut */
 body:has(#ecranVue:not([hidden])) .toast{bottom:auto;top:calc(72px + env(safe-area-inset-top,0px));width:max-content}
-/* SMJ 3D 1.0.82 */
+/* L'OUVERTURE (l'animation du logo, app.js `ouverture`) : par-dessus tout, sauf les messages. Si app.js ne démarrait pas, elle part toute seule après 12 s. */
+#ouverture{position:fixed;inset:0;z-index:90;background:#141414;animation:ouvPart 0s 12s forwards}
+#ouverture canvas{display:block;width:100%;height:100%}
+@keyframes ouvPart{to{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#ouverture{display:none}}
+body:has(#ouverture) .toast{z-index:91}
+/* SMJ 3D 1.0.83 */
