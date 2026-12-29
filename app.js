@@ -1,7 +1,7 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.84";
+const VERSION_APP = "1.0.85";
 
 /* ================================================================ L'OUVERTURE (Jean-Julien 2026-12-27 : « J'aimerais avoir cette animation dans SMJ 3D aussi à l'ouverture »)
    La même que celle de SMJ sur le PC (smj/demarrage.py, mêmes nombres : un changement là-bas se refait ici) : un point blanc, une ligne, une plaque,
@@ -11,8 +11,12 @@ const ouverture = (() => {
   const LONG = [[0, 0], [.09, 2.2], [.58, 1.95], [.63, 1.9], [.81, .26], [.89, .26], [1, 1]], LARG = [[0, 0], [.055, 0], [.17, .78], [.36, .78], [.48, 1.45], [.61, 1.45], [.78, 1], [1, 1]],
     PLAQUE = [[0, 0], [.07, 0], [.17, .2], [1, .2]], NB = 6, PAS = .15, VOLEE1 = [.145, .027, .10], VOLEE2 = [.425, .024, .085], DERRIERE = [.35, .45, .615, .735],
     REDRESSE = [.65, .805], OUVRE = [.738, .842], FERME = [.885, 1], ECHELLE = 2.35, CUBE = .93;
-  const POINT = 900, BOUGE = 6000, FIN = 7700, TOTAL = 8000;             // ms : le point seul, le mouvement, le logo complet jusqu'à FIN, il s'efface
-  const FOND = "#141414", DESSUS = "#F0843A", DROITE = "#C75F1B", GAUCHE = "#93450F", BLANC = "#F5F5F5", ORANGE = "#E8772A", RAIL = "#333333";
+  // (2026-12-28) l'escalier complet attend ses garde-corps ; les barotins de l'échelle sont ronds ; la vue tourne dans un seul sens et finit en face, sur le logo
+  const TEMPS = [[0, 0], [.455, .605], [.635, .622], [.835, .848], [.905, .884], [1, 1]], GC = [.447, .0062, .055], GC_FIN = [.635, .715], GC_H = .50,
+    ROND = [.785, .848, .884, .955], BAROTIN = .125, TOURNE = [[0, -43], [.10, -41], [.72, -9], [.985, 0], [1, 0]];
+  const FONDU = 560, installee = /Android/.test(navigator.userAgent) && matchMedia("(display-mode:standalone)").matches;
+  const POINT = installee ? FONDU + 105 : 275, BOUGE = 6900 - POINT, FIN = 7700, TOTAL = 8000, DEPART = .03;             // ms : le point seul, le mouvement, le logo complet jusqu'à FIN, il s'efface
+  const FOND = "#141414", DESSUS = [240, 132, 58], DROITE = [199, 95, 27], GAUCHE = [147, 69, 15], CLAIR = [222, 114, 44], SOMBRE = [96, 44, 10], BLANC = "#F5F5F5", ORANGE = "#E8772A", RAIL = "#333333";
   const SMJ = ["M148.10 21.00Q143.32 21.00 138.94 19.63Q134.57 18.26 132.00 16.10L134.62 10.21Q137.07 12.13 140.69 13.42Q144.31 14.70 148.10 14.70Q151.31 14.70 153.29 14.00Q155.27 13.30 156.21 12.10Q157.14 10.91 157.14 9.39Q157.14 7.53 155.80 6.39Q154.46 5.25 152.33 4.58Q150.20 3.91 147.60 3.33Q145.01 2.74 142.41 1.95Q139.82 1.17 137.69 -0.09Q135.56 -1.34 134.22 -3.44Q132.87 -5.54 132.87 -8.81Q132.87 -12.13 134.65 -14.90Q136.43 -17.68 140.08 -19.34Q143.72 -21.00 149.32 -21.00Q153.00 -21.00 156.62 -20.07Q160.23 -19.13 162.92 -17.38L160.52 -11.49Q157.78 -13.12 154.87 -13.91Q151.95 -14.70 149.27 -14.70Q146.12 -14.70 144.16 -13.94Q142.21 -13.18 141.30 -11.96Q140.40 -10.73 140.40 -9.16Q140.40 -7.29 141.71 -6.15Q143.02 -5.02 145.15 -4.38Q147.28 -3.73 149.91 -3.12Q152.53 -2.51 155.13 -1.75Q157.72 -0.99 159.85 0.23Q161.98 1.46 163.30 3.56Q164.61 5.66 164.61 8.87Q164.61 12.13 162.83 14.90Q161.05 17.68 157.38 19.34Q153.70 21.00 148.10 21.00Z", "M189.11 20.42V-20.42H195.35L213.20 9.39H209.93L227.49 -20.42H233.73L233.79 20.42H226.62L226.56 -9.16H228.07L213.14 15.75H209.76L194.59 -9.16H196.34V20.42Z", "M270.89 21.00Q266.98 21.00 263.69 19.48Q260.39 17.97 258.29 15.11L262.61 9.92Q264.30 12.25 266.31 13.42Q268.32 14.58 270.72 14.58Q277.07 14.58 277.07 7.06V-14.06H262.55V-20.42H284.66V6.65Q284.66 13.88 281.13 17.44Q277.60 21.00 270.89 21.00Z"];
   const borne = u => Math.min(1, Math.max(0, u));
   const doux = (t, a, b) => { const u = borne((t - a) / (b - a)); return u * u * u * (u * (6 * u - 15) + 10); };
@@ -24,8 +28,19 @@ const ouverture = (() => {
     const h = K[i + 1][0] - K[i][0], u = (t - K[i][0]) / h;
     return (1 + 2 * u) * (1 - u) ** 2 * K[i][1] + u * (1 - u) ** 2 * h * p(i) + u * u * (3 - 2 * u) * K[i + 1][1] + u * u * (u - 1) * h * p(i + 1);
   };
-  const vue = (x, y, z) => [(x - y) * .8660254, (x + y) * .5 - z];
-  const forme = t => {                                    // [boîtes de l'arrière vers l'avant, lignes blanches, points]
+  const angle = t => { const a = courbe(TOURNE, t) * Math.PI / 180; return [Math.cos(a), Math.sin(a)]; };
+  const vue = (x, y, z, c = 1, s = 0) => { const a = x * c - y * s, b = x * s + y * c; return [(a - b) * .8660254, (a + b) * .5 - z]; };
+  const teinte = (nx, ny, nz, c = 1, s = 0) => {          // la couleur d'une face selon où elle regarde ; de face : les 3 oranges du logo
+    const x = nx * c - ny * s, y = nx * s + ny * c, A = x > 0 ? DROITE : SOMBRE, B = y > 0 ? GAUCHE : CLAIR, C = nz > 0 ? DESSUS : SOMBRE;
+    return `rgb(${[0, 1, 2].map(i => Math.round(A[i] * x * x + B[i] * y * y + C[i] * nz * nz))})`;
+  };
+  const barotin = ([x0, x1, y0, y1, z0, z1], u, milieu) => {                  // une marche qui s'arrondit : 0, la boîte ; 1, une barre ronde ; avec ses faces
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2 + (milieu - (z0 + z1) / 2) * u, a = (x1 - x0) / 2 * (1 - u) + BAROTIN / 2 * u, c = (z1 - z0) / 2 * (1 - u) + BAROTIN / 2 * u, r = Math.min(a, c) * u, P = [], F = [];
+    [[1, -1], [1, 1], [-1, 1], [-1, -1]].forEach(([sx, sz], k) => { for (let j = 0; j < 9; j++){ const q = (k - 1 + j / 8) * Math.PI / 2; P.push([cx + sx * (a - r) + r * Math.cos(q), cz + sz * (c - r) + r * Math.sin(q)]); } });
+    P.forEach((p, i) => { const q = P[(i + 1) % P.length], nx = q[1] - p[1], nz = p[0] - q[0], g = Math.hypot(nx, nz); if (g > 1e-7) F.push([p[0], p[1], q[0], q[1], nx / g, nz / g]); });
+    return [cx - a, cx + a, y0, y1, cz - c, cz + c, F];
+  };
+  const forme0 = t => {                                    // [boîtes de l'arrière vers l'avant, lignes blanches, points]
     const x = courbe(LONG, t), y = courbe(LARG, t), n = NB, I = [...Array(n).keys()];
     if (t >= 1 || t <= VOLEE1[0]){
       const h = t >= 1 ? 1 : courbe(PLAQUE, t), A = [x, y, h], G = [0, y, h], D = [x, 0, h], P = [x, y, 0];
@@ -46,24 +61,36 @@ const ouverture = (() => {
     if (o <= 0) B.push(...I.map(i => [X[i], X[i + 1], y0, y, 0, M[i]]));
     else {
       const q = .11 * (y - y0), e = haut * (.03 + (1 / n - .03) * ferme), c = doux(t, (OUVRE[0] + OUVRE[1]) / 2, OUVRE[1] + .02);
-      const R = I.map(i => [X[i] * (1 - c), X[i + 1] + (x - X[i + 1]) * c, y0 + q, y - q, (M[i] - e) * o, M[i]]);
+      let R = I.map(i => [X[i] * (1 - c), X[i + 1] + (x - X[i + 1]) * c, y0 + q, y - q, (M[i] - e) * o, M[i]]);
+      const rond = doux(t, ROND[0], ROND[1]) * (1 - doux(t, ROND[2], ROND[3])); if (rond > 0) R = R.map((b, i) => barotin(b, rond, M[i] - haut / n / 2));
       B.push(...I.map(i => [X[i], X[i + 1], y0, y0 + q, 0, S[i]]), ...(o < 1 ? R : R.reverse()), ...I.map(i => [X[i], X[i + 1], y - q, y, 0, S[i]]));
     }
     const cote = []; for (let i = n - 1; i >= 0; i--) cote.push([X[i + 1], y, S[i]], [X[i], y, S[i]]);
     const A = cote[0], P = [x, y, 0], bout = [A, [x, y0, S[n - 1]]]; if (V && y0 > 0) bout.push([x, y0, V[n - 1]], [x, 0, V[n - 1]]);
-    return [B, [cote, bout, [A, P]], [A, cote[cote.length - 1], bout[bout.length - 1], P]];
+    const marches = I.map(i => [(X[n - 1 - i] + X[n - i]) / 2, y, S[n - 1 - i]]), haute = y0 > 0 ? I.map(i => [(X[i] + X[i + 1]) / 2, y0, V[i]]) : [];      // le milieu des marches, en montant
+    return [B, [cote, bout, [A, P]], [A, cote[cote.length - 1], bout[bout.length - 1], P], marches, haute];
+  };
+  const forme = t => {                                    // … et les garde-corps, par volée : [x, y, z du pied, hauteur, 0 à 1]
+    const r = forme0(courbe(TEMPS, t)); if (r.length === 3 || !(t > GC[0] && t < GC_FIN[1])) return [r[0], r[1], r[2], []];
+    const retire = 1 - doux(t, ...GC_FIN), G = [];
+    for (const [m, k0] of [[r[4], NB], [r[3], 0]]){
+      const g = m.map((_, k) => doux(t, GC[0] + GC[1] * (k0 + k), GC[0] + GC[1] * (k0 + k) + GC[2]) * retire);
+      if (m.length && Math.max(...g) > 0) G.push(m.map((a, k) => [...a, GC_H * g[k], g[k]]));
+    }
+    return [r[0], r[1], r[2], G];
   };
   const centres = () => {                                 // le milieu de la forme à chaque moment, adouci : elle reste à sa place sans secousse
     const n = 160, r = 7, c = [], g = []; for (let d = -r; d <= r; d++) g.push(Math.exp(-((d / 3) ** 2) / 2));
     for (let i = 0; i <= n; i++){
       let a = 1e9, b = -1e9, e = 1e9, f = -1e9;
-      for (const q of forme(i / n)[0]) for (let m = 0; m < 8; m++){ const v = vue(q[m & 1], q[2 + (m >> 1 & 1)], q[4 + (m >> 2)]); a = Math.min(a, v[0]); b = Math.max(b, v[0]); e = Math.min(e, v[1]); f = Math.max(f, v[1]); }
+      const f0 = forme(i / n), cs = angle(i / n), T = f0[0].concat(...f0[3].map(g => g.map(q => [q[0], q[0], q[1], q[1], q[2], q[2] + q[3]])));
+      for (const q of T) for (let m = 0; m < 8; m++){ const v = vue(q[m & 1], q[2 + (m >> 1 & 1)], q[4 + (m >> 2)], ...cs); a = Math.min(a, v[0]); b = Math.max(b, v[0]); e = Math.min(e, v[1]); f = Math.max(f, v[1]); }
       c.push([(a + b) / 2, (e + f) / 2]);
     }
     const G = g.reduce((s, v) => s + v, 0);
     return c.map((_, i) => [0, 1].map(k => { let s = 0; g.forEach((v, j) => { s += v * c[Math.min(n, Math.max(0, i + j - r))][k]; }); s /= G; return s + (c[n][k] - s) * doux(i, n - 2 * r, n); }));
   };
-  const o = {active: false, fin: [], forme, centres, apres(f){ if (o.active) o.fin.push(f); else f(); }};       // (`apres` : ce qui doit attendre la fin de l'animation)
+  const o = {active: false, fin: [], forme, centres, angle, apres(f){ if (o.active) o.fin.push(f); else f(); }};       // (`apres` : ce qui doit attendre la fin de l'animation)
   const boite = document.getElementById("ouverture"); if (!boite) return o;
   let deja = false; try { deja = sessionStorage.getItem("smj3d.ouverture") === "1"; sessionStorage.setItem("smj3d.ouverture", "1"); } catch (e) { /* (téléphone qui ne garde rien : on la joue) */ }
   if (deja || matchMedia("(prefers-reduced-motion:reduce)").matches){ boite.remove(); return o; }
@@ -72,7 +99,7 @@ const ouverture = (() => {
   /* L'ÉCRAN D'ANDROID (Jean-Julien 2026-12-28 : « Quand j'ouvre SMJ 3D le logo apparaît, je veux pas ça, l'ouverture est l'animation »). Android montre
      toujours l'icône d'une application installée avant de la démarrer : ça ne s'enlève pas. L'animation commence donc EXACTEMENT sur cette image (même
      cube, même place, même fond) et le cube se referme en point blanc : on ne voit qu'une seule animation. Ailleurs (lien, ordinateur) : le point tout de suite. */
-  const FONDU = 560, ICONE = 72.8, DISQUE = 120, installee = /Android/.test(navigator.userAgent) && matchMedia("(display-mode:standalone)").matches;      // (mesuré sur son Pixel 8, en px CSS)
+  const ICONE = 72.8, DISQUE = 120;      // (mesuré sur son Pixel 8, en px CSS)
   const finir = () => { if (!o.active) return; o.active = false; clearTimeout(garde); boite.remove(); for (const f of o.fin.splice(0)) try { f(); } catch (e) { /* rien */ } };
   const dessiner = ms => {
     const L = boite.clientWidth, H = boite.clientHeight, k = Math.min(3, devicePixelRatio || 1), debout = H > L;
@@ -80,8 +107,8 @@ const ouverture = (() => {
     g.setTransform(k, 0, 0, k, 0, 0); g.globalAlpha = 1;
     const ferme = installee ? doux(ms, 0, FONDU) : 1; g.fillStyle = ferme < 1 ? `rgb(${[30, 30, 30].map(c => Math.round(c - 10 * ferme))})` : FOND; g.fillRect(0, 0, L, H);
     const E = debout ? Math.min(L * .2, H * .11) : Math.min(L / 7.6, H / 6.4, 96), cx = debout ? L / 2 : L / 2 - 1.842 * E, cy = debout ? H / 2 - .8 * E : H / 2 - .45 * E;
-    const v = borne((ms - POINT) / BOUGE), t = borne(v / CUBE), [B, lignes, points] = forme(t), i = Math.min(159, Math.floor(t * 160)), u = t * 160 - i;
-    const ox = C[i][0] + (C[i + 1][0] - C[i][0]) * u, oy = C[i][1] + (C[i + 1][1] - C[i][1]) * u, p = a => { const b = vue(...a); return [cx + (b[0] - ox) * E, cy + (b[1] - oy) * E]; };
+    const v = borne((ms - POINT) / BOUGE), t = v > 0 ? DEPART + (1 - DEPART) * borne(v / CUBE) : 0, [B, lignes, points, GCS] = forme(t), cs = angle(t), droite = teinte(1, 0, 0, ...cs), gauche = teinte(0, 1, 0, ...cs), i = Math.min(159, Math.floor(t * 160)), u = t * 160 - i;
+    const ox = C[i][0] + (C[i + 1][0] - C[i][0]) * u, oy = C[i][1] + (C[i + 1][1] - C[i][1]) * u, p = a => { const b = vue(a[0], a[1], a[2], ...cs); return [cx + (b[0] - ox) * E, cy + (b[1] - oy) * E]; };
     const chemin = q => { g.beginPath(); q.forEach((a, j) => { const b = p(a); if (j) g.lineTo(b[0], b[1]); else g.moveTo(b[0], b[1]); }); };
     const face = (coul, ...q) => { g.fillStyle = g.strokeStyle = coul; chemin(q); g.closePath(); g.fill(); g.stroke(); };
     g.lineJoin = "round"; g.lineCap = "round"; g.lineWidth = .6;             // (le mince contour de la même couleur ferme les joints entre deux faces)
@@ -89,18 +116,26 @@ const ouverture = (() => {
       const reste = screen.height - H, y0 = debout ? screen.height / 2 - (reste >= 64 ? reste - 24 : Math.max(0, reste)) : H / 2, X = L / 2 + (cx - L / 2) * ferme, Y = y0 + (cy - y0) * ferme;
       const d = g.createLinearGradient(0, y0 - DISQUE, 0, y0 + DISQUE), e = ICONE * (1 - ferme), w = e * .8660254, h = e / 2, r = .13 * (ICONE + (E - ICONE) * ferme);
       d.addColorStop(0, "#3B3B3B"); d.addColorStop(1, "#1E1E1E"); g.globalAlpha = 1 - borne(ferme * 1.6); g.fillStyle = d; g.beginPath(); g.arc(L / 2, y0, DISQUE, 0, 7); g.fill(); g.globalAlpha = 1;
-      const poly = (coul, ...q) => { g.fillStyle = coul; g.beginPath(); q.forEach((b, j) => { if (j) g.lineTo(X + b[0], Y + b[1]); else g.moveTo(X + b[0], Y + b[1]); }); g.closePath(); g.fill(); };
+      const poly = (c0, ...q) => { g.fillStyle = `rgb(${c0})`; g.beginPath(); q.forEach((b, j) => { if (j) g.lineTo(X + b[0], Y + b[1]); else g.moveTo(X + b[0], Y + b[1]); }); g.closePath(); g.fill(); };
       poly(GAUCHE, [0, 0], [-w, -h], [-w, h], [0, e]); poly(DROITE, [0, 0], [w, -h], [w, h], [0, e]); poly(DESSUS, [0, 0], [-w, -h], [0, -e], [w, -h]);
       g.strokeStyle = g.fillStyle = BLANC; g.lineWidth = .08 * ICONE;
       for (const b of [[-w, -h], [w, -h], [0, e]]){ g.beginPath(); g.moveTo(X, Y); g.lineTo(X + b[0], Y + b[1]); g.stroke(); g.beginPath(); g.arc(X + b[0], Y + b[1], r, 0, 7); g.fill(); }
       g.beginPath(); g.arc(X, Y, r, 0, 7); g.fill();
     }
-    if (t > 0) for (const [x0, x1, y0, y1, z0, z1] of B){
-      face(GAUCHE, [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]); face(DROITE, [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]);
-      face(DESSUS, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]);
+    if (t > 0) for (const [x0, x1, y0, y1, z0, z1, rond] of B){
+      if (rond){                                          // un barotin rond, d'un montant à l'autre (seulement ce qui fait face)
+        for (const [xa, za, xb, zb, nx, nz] of rond) if (nx * (cs[0] + cs[1]) + nz > 1e-9) face(teinte(nx, 0, nz, ...cs), [xa, y0, za], [xb, y0, zb], [xb, y1, zb], [xa, y1, za]);
+        continue;
+      }
+      face(gauche, [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]); face(droite, [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]);
+      face(`rgb(${DESSUS})`, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]);
     }
     g.strokeStyle = g.fillStyle = BLANC; g.lineWidth = .08 * E;
     if (ferme >= 1) for (const q of lignes){ chemin(q); g.stroke(); }
+    for (const G of GCS){                                 // les garde-corps : un barreau par marche, puis la main courante
+      const q = G.map(([x, y, z, h, u]) => [p([x, y, z]), p([x, y, z + h]), u]), trait = (a, b, w) => { if (w < .02 * E * .03) return; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); };
+      q.forEach(([a, b, u], j) => trait(a, b, E * (j === 0 || j === q.length - 1 ? .05 : .036) * u)); for (let j = 1; j < q.length; j++) trait(q[j - 1][1], q[j][1], E * .055 * Math.min(q[j - 1][2], q[j][2]));
+    }
     if (ferme >= 1) for (const a of points){ const b = p(a); g.beginPath(); g.arc(b[0], b[1], .13 * E, 0, 7); g.fill(); }
     const s = debout ? .0144 * E : .02 * E, [d0, d1, d2] = debout ? [.875, .03, .065] : [.83, .04, .09];      // S, M, J (tracés du logo : arête de 50, coin avant à x = 50)
     traces.forEach((d, j) => {

@@ -364,4 +364,4 @@ body:has(#ecranVue:not([hidden])) .toast{bottom:auto;top:calc(72px + env(safe-ar
 @media (display-mode:standalone){#ouverture{background:#1e1e1e}}      /* (installée : le gris de l'écran d'Android, background_color du manifeste, jusqu'à la première image) */
 @media (prefers-reduced-motion:reduce){#ouverture{display:none}}
 body:has(#ouverture) .toast{z-index:91}
-/* SMJ 3D 1.0.84 */
+/* SMJ 3D 1.0.85 */
