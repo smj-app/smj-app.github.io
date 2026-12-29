@@ -1,7 +1,7 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.85";
+const VERSION_APP = "1.0.87";
 
 /* ================================================================ L'OUVERTURE (Jean-Julien 2026-12-27 : « J'aimerais avoir cette animation dans SMJ 3D aussi à l'ouverture »)
    La même que celle de SMJ sur le PC (smj/demarrage.py, mêmes nombres : un changement là-bas se refait ici) : un point blanc, une ligne, une plaque,
@@ -11,9 +11,8 @@ const ouverture = (() => {
   const LONG = [[0, 0], [.09, 2.2], [.58, 1.95], [.63, 1.9], [.81, .26], [.89, .26], [1, 1]], LARG = [[0, 0], [.055, 0], [.17, .78], [.36, .78], [.48, 1.45], [.61, 1.45], [.78, 1], [1, 1]],
     PLAQUE = [[0, 0], [.07, 0], [.17, .2], [1, .2]], NB = 6, PAS = .15, VOLEE1 = [.145, .027, .10], VOLEE2 = [.425, .024, .085], DERRIERE = [.35, .45, .615, .735],
     REDRESSE = [.65, .805], OUVRE = [.738, .842], FERME = [.885, 1], ECHELLE = 2.35, CUBE = .93;
-  // (2026-12-28) l'escalier complet attend ses garde-corps ; les barotins de l'échelle sont ronds ; la vue tourne dans un seul sens et finit en face, sur le logo
-  const TEMPS = [[0, 0], [.455, .605], [.635, .622], [.835, .848], [.905, .884], [1, 1]], GC = [.447, .0062, .055], GC_FIN = [.635, .715], GC_H = .50,
-    ROND = [.785, .848, .884, .955], BAROTIN = .125, TOURNE = [[0, -43], [.10, -41], [.72, -9], [.985, 0], [1, 0]];
+  // (2026-12-28) les barotins de l'échelle sont ronds ; la vue tourne dans un seul sens et finit en face, sur le logo
+  const ROND = [.785, .848, .884, .955], BAROTIN = .125, TOURNE = [[0, -43], [.10, -41], [.72, -9], [.985, 0], [1, 0]];
   const FONDU = 560, installee = /Android/.test(navigator.userAgent) && matchMedia("(display-mode:standalone)").matches;
   const POINT = installee ? FONDU + 105 : 275, BOUGE = 6900 - POINT, FIN = 7700, TOTAL = 8000, DEPART = .03;             // ms : le point seul, le mouvement, le logo complet jusqu'à FIN, il s'efface
   const FOND = "#141414", DESSUS = [240, 132, 58], DROITE = [199, 95, 27], GAUCHE = [147, 69, 15], CLAIR = [222, 114, 44], SOMBRE = [96, 44, 10], BLANC = "#F5F5F5", ORANGE = "#E8772A", RAIL = "#333333";
@@ -40,7 +39,7 @@ const ouverture = (() => {
     P.forEach((p, i) => { const q = P[(i + 1) % P.length], nx = q[1] - p[1], nz = p[0] - q[0], g = Math.hypot(nx, nz); if (g > 1e-7) F.push([p[0], p[1], q[0], q[1], nx / g, nz / g]); });
     return [cx - a, cx + a, y0, y1, cz - c, cz + c, F];
   };
-  const forme0 = t => {                                    // [boîtes de l'arrière vers l'avant, lignes blanches, points]
+  const forme = t => {                                    // [boîtes de l'arrière vers l'avant, lignes blanches, points]
     const x = courbe(LONG, t), y = courbe(LARG, t), n = NB, I = [...Array(n).keys()];
     if (t >= 1 || t <= VOLEE1[0]){
       const h = t >= 1 ? 1 : courbe(PLAQUE, t), A = [x, y, h], G = [0, y, h], D = [x, 0, h], P = [x, y, 0];
@@ -67,23 +66,13 @@ const ouverture = (() => {
     }
     const cote = []; for (let i = n - 1; i >= 0; i--) cote.push([X[i + 1], y, S[i]], [X[i], y, S[i]]);
     const A = cote[0], P = [x, y, 0], bout = [A, [x, y0, S[n - 1]]]; if (V && y0 > 0) bout.push([x, y0, V[n - 1]], [x, 0, V[n - 1]]);
-    const marches = I.map(i => [(X[n - 1 - i] + X[n - i]) / 2, y, S[n - 1 - i]]), haute = y0 > 0 ? I.map(i => [(X[i] + X[i + 1]) / 2, y0, V[i]]) : [];      // le milieu des marches, en montant
-    return [B, [cote, bout, [A, P]], [A, cote[cote.length - 1], bout[bout.length - 1], P], marches, haute];
-  };
-  const forme = t => {                                    // … et les garde-corps, par volée : [x, y, z du pied, hauteur, 0 à 1]
-    const r = forme0(courbe(TEMPS, t)); if (r.length === 3 || !(t > GC[0] && t < GC_FIN[1])) return [r[0], r[1], r[2], []];
-    const retire = 1 - doux(t, ...GC_FIN), G = [];
-    for (const [m, k0] of [[r[4], NB], [r[3], 0]]){
-      const g = m.map((_, k) => doux(t, GC[0] + GC[1] * (k0 + k), GC[0] + GC[1] * (k0 + k) + GC[2]) * retire);
-      if (m.length && Math.max(...g) > 0) G.push(m.map((a, k) => [...a, GC_H * g[k], g[k]]));
-    }
-    return [r[0], r[1], r[2], G];
+    return [B, [cote, bout, [A, P]], [A, cote[cote.length - 1], bout[bout.length - 1], P]];
   };
   const centres = () => {                                 // le milieu de la forme à chaque moment, adouci : elle reste à sa place sans secousse
     const n = 160, r = 7, c = [], g = []; for (let d = -r; d <= r; d++) g.push(Math.exp(-((d / 3) ** 2) / 2));
     for (let i = 0; i <= n; i++){
       let a = 1e9, b = -1e9, e = 1e9, f = -1e9;
-      const f0 = forme(i / n), cs = angle(i / n), T = f0[0].concat(...f0[3].map(g => g.map(q => [q[0], q[0], q[1], q[1], q[2], q[2] + q[3]])));
+      const T = forme(i / n)[0], cs = angle(i / n);
       for (const q of T) for (let m = 0; m < 8; m++){ const v = vue(q[m & 1], q[2 + (m >> 1 & 1)], q[4 + (m >> 2)], ...cs); a = Math.min(a, v[0]); b = Math.max(b, v[0]); e = Math.min(e, v[1]); f = Math.max(f, v[1]); }
       c.push([(a + b) / 2, (e + f) / 2]);
     }
@@ -107,7 +96,7 @@ const ouverture = (() => {
     g.setTransform(k, 0, 0, k, 0, 0); g.globalAlpha = 1;
     const ferme = installee ? doux(ms, 0, FONDU) : 1; g.fillStyle = ferme < 1 ? `rgb(${[30, 30, 30].map(c => Math.round(c - 10 * ferme))})` : FOND; g.fillRect(0, 0, L, H);
     const E = debout ? Math.min(L * .2, H * .11) : Math.min(L / 7.6, H / 6.4, 96), cx = debout ? L / 2 : L / 2 - 1.842 * E, cy = debout ? H / 2 - .8 * E : H / 2 - .45 * E;
-    const v = borne((ms - POINT) / BOUGE), t = v > 0 ? DEPART + (1 - DEPART) * borne(v / CUBE) : 0, [B, lignes, points, GCS] = forme(t), cs = angle(t), droite = teinte(1, 0, 0, ...cs), gauche = teinte(0, 1, 0, ...cs), i = Math.min(159, Math.floor(t * 160)), u = t * 160 - i;
+    const v = borne((ms - POINT) / BOUGE), t = v > 0 ? DEPART + (1 - DEPART) * borne(v / CUBE) : 0, [B, lignes, points] = forme(t), cs = angle(t), droite = teinte(1, 0, 0, ...cs), gauche = teinte(0, 1, 0, ...cs), i = Math.min(159, Math.floor(t * 160)), u = t * 160 - i;
     const ox = C[i][0] + (C[i + 1][0] - C[i][0]) * u, oy = C[i][1] + (C[i + 1][1] - C[i][1]) * u, p = a => { const b = vue(a[0], a[1], a[2], ...cs); return [cx + (b[0] - ox) * E, cy + (b[1] - oy) * E]; };
     const chemin = q => { g.beginPath(); q.forEach((a, j) => { const b = p(a); if (j) g.lineTo(b[0], b[1]); else g.moveTo(b[0], b[1]); }); };
     const face = (coul, ...q) => { g.fillStyle = g.strokeStyle = coul; chemin(q); g.closePath(); g.fill(); g.stroke(); };
@@ -132,15 +121,11 @@ const ouverture = (() => {
     }
     g.strokeStyle = g.fillStyle = BLANC; g.lineWidth = .08 * E;
     if (ferme >= 1) for (const q of lignes){ chemin(q); g.stroke(); }
-    for (const G of GCS){                                 // les garde-corps : un barreau par marche, puis la main courante
-      const q = G.map(([x, y, z, h, u]) => [p([x, y, z]), p([x, y, z + h]), u]), trait = (a, b, w) => { if (w < .02 * E * .03) return; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); };
-      q.forEach(([a, b, u], j) => trait(a, b, E * (j === 0 || j === q.length - 1 ? .05 : .036) * u)); for (let j = 1; j < q.length; j++) trait(q[j - 1][1], q[j][1], E * .055 * Math.min(q[j - 1][2], q[j][2]));
-    }
     if (ferme >= 1) for (const a of points){ const b = p(a); g.beginPath(); g.arc(b[0], b[1], .13 * E, 0, 7); g.fill(); }
     const s = debout ? .0144 * E : .02 * E, [d0, d1, d2] = debout ? [.875, .03, .065] : [.83, .04, .09];      // S, M, J (tracés du logo : arête de 50, coin avant à x = 50)
     traces.forEach((d, j) => {
       const w = doux(v, d0 + d1 * j, d0 + d1 * j + d2); if (!w) return;
-      g.save(); g.globalAlpha = w; g.translate(debout ? cx - 208.3 * s : cx - 50 * s - .15 * E * (1 - w), debout ? cy + 1.85 * E + .12 * E * (1 - w) : cy); g.scale(s, s); g.fill(d); g.restore();
+      g.save(); g.globalAlpha = w; g.translate(debout ? cx - 211.45 * s : cx - 50 * s - .15 * E * (1 - w), debout ? cy + 1.85 * E + .12 * E * (1 - w) : cy); g.scale(s, s); g.fill(d); g.restore();
     });
     g.globalAlpha = installee ? doux(ms, FONDU / 2, FONDU + 200) : 1;
     const f = borne(ms / (POINT + BOUGE)), av = f * f * (3 - 2 * f), lb = 1.36 * E, by = cy + (debout ? 2.95 : 2.25) * E, mx = L / 2;       // la petite barre et le pourcentage
