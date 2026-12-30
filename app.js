@@ -1,11 +1,11 @@
 /* SMJ 3D — visionneuse des assemblages SMJ (codes QR des plans, fichiers de job .smj3d).
    Aucune bibliothèque externe, aucun compte, rien envoyé sur Internet : tout reste sur le téléphone. */
 "use strict";
-const VERSION_APP = "1.0.87";
+const VERSION_APP = "1.0.88";
 
 /* ================================================================ L'OUVERTURE (Jean-Julien 2026-12-27 : « J'aimerais avoir cette animation dans SMJ 3D aussi à l'ouverture »)
    La même que celle de SMJ sur le PC (smj/demarrage.py, mêmes nombres : un changement là-bas se refait ici) : un point blanc, une ligne, une plaque,
-   l'escalier marche par marche, la cage en U, les marches deviennent les barreaux de l'échelle, le cube, S M J. 8 secondes. Téléphone en hauteur : S M J
+   l'escalier marche par marche, la cage en U, les marches deviennent les barreaux de l'échelle, le cube, S M J. 5 secondes (le PC : 8). Téléphone en hauteur : S M J
    sous le cube. L'application se prépare derrière. Une fois par ouverture : la page que la mise à jour recharge ne la rejoue pas. */
 const ouverture = (() => {
   const LONG = [[0, 0], [.09, 2.2], [.58, 1.95], [.63, 1.9], [.81, .26], [.89, .26], [1, 1]], LARG = [[0, 0], [.055, 0], [.17, .78], [.36, .78], [.48, 1.45], [.61, 1.45], [.78, 1], [1, 1]],
@@ -14,7 +14,7 @@ const ouverture = (() => {
   // (2026-12-28) les barotins de l'échelle sont ronds ; la vue tourne dans un seul sens et finit en face, sur le logo
   const ROND = [.785, .848, .884, .955], BAROTIN = .125, TOURNE = [[0, -43], [.10, -41], [.72, -9], [.985, 0], [1, 0]];
   const FONDU = 560, installee = /Android/.test(navigator.userAgent) && matchMedia("(display-mode:standalone)").matches;
-  const POINT = installee ? FONDU + 105 : 275, BOUGE = 6900 - POINT, FIN = 7700, TOTAL = 8000, DEPART = .03;             // ms : le point seul, le mouvement, le logo complet jusqu'à FIN, il s'efface
+  const POINT = installee ? FONDU + 105 : 275, BOUGE = 4310 - POINT, FIN = 4800, TOTAL = 5000, DEPART = .03;             // ms : le point seul, le mouvement, le logo complet jusqu'à FIN, il s'efface
   const FOND = "#141414", DESSUS = [240, 132, 58], DROITE = [199, 95, 27], GAUCHE = [147, 69, 15], CLAIR = [222, 114, 44], SOMBRE = [96, 44, 10], BLANC = "#F5F5F5", ORANGE = "#E8772A", RAIL = "#333333";
   const SMJ = ["M148.10 21.00Q143.32 21.00 138.94 19.63Q134.57 18.26 132.00 16.10L134.62 10.21Q137.07 12.13 140.69 13.42Q144.31 14.70 148.10 14.70Q151.31 14.70 153.29 14.00Q155.27 13.30 156.21 12.10Q157.14 10.91 157.14 9.39Q157.14 7.53 155.80 6.39Q154.46 5.25 152.33 4.58Q150.20 3.91 147.60 3.33Q145.01 2.74 142.41 1.95Q139.82 1.17 137.69 -0.09Q135.56 -1.34 134.22 -3.44Q132.87 -5.54 132.87 -8.81Q132.87 -12.13 134.65 -14.90Q136.43 -17.68 140.08 -19.34Q143.72 -21.00 149.32 -21.00Q153.00 -21.00 156.62 -20.07Q160.23 -19.13 162.92 -17.38L160.52 -11.49Q157.78 -13.12 154.87 -13.91Q151.95 -14.70 149.27 -14.70Q146.12 -14.70 144.16 -13.94Q142.21 -13.18 141.30 -11.96Q140.40 -10.73 140.40 -9.16Q140.40 -7.29 141.71 -6.15Q143.02 -5.02 145.15 -4.38Q147.28 -3.73 149.91 -3.12Q152.53 -2.51 155.13 -1.75Q157.72 -0.99 159.85 0.23Q161.98 1.46 163.30 3.56Q164.61 5.66 164.61 8.87Q164.61 12.13 162.83 14.90Q161.05 17.68 157.38 19.34Q153.70 21.00 148.10 21.00Z", "M189.11 20.42V-20.42H195.35L213.20 9.39H209.93L227.49 -20.42H233.73L233.79 20.42H226.62L226.56 -9.16H228.07L213.14 15.75H209.76L194.59 -9.16H196.34V20.42Z", "M270.89 21.00Q266.98 21.00 263.69 19.48Q260.39 17.97 258.29 15.11L262.61 9.92Q264.30 12.25 266.31 13.42Q268.32 14.58 270.72 14.58Q277.07 14.58 277.07 7.06V-14.06H262.55V-20.42H284.66V6.65Q284.66 13.88 281.13 17.44Q277.60 21.00 270.89 21.00Z"];
   const borne = u => Math.min(1, Math.max(0, u));
